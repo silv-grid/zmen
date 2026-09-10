@@ -1,0 +1,87 @@
+# Firestore Schema
+
+Scope: PRO assessments and history only. No URO, Care, or Chatbot
+collections — see `docs/ARCHITECTURE.md` §1.
+
+## Ownership is the path
+
+```text
+/users/{uid}
+  ├── pro_assessments/{docId}
+  └── history/{entryId}
+```
+
+`{uid}` is the Firebase Auth UID. A query rooted at `/users/{uid}` cannot
+return another user's data, and `firebase/firestore.rules` enforces
+`request.auth.uid == uid` at every level.
+
+## `/users/{uid}`
+
+```json
+{
+  "uid": "abc123",
+  "email": "user@example.com",
+  "displayName": "Juan Dela Cruz",
+  "createdAt": "<serverTimestamp>",
+  "updatedAt": "<serverTimestamp>"
+}
+```
+
+Created by `AuthRepository.signUp` at signup, edited from the Account screen.
+
+## `/users/{uid}/pro_assessments/{docId}`
+
+Written by `ProAssessmentRepository.save` when the PRO results screen loads.
+Append-only per the security rules — a screening result is never edited or
+deleted after the fact.
+
+```json
+{
+  "assessmentType": "pro_assessment",
+  "classificationResult": "Normal",
+  "phLevel": 7.2,
+  "spermConcentration": 61.0,
+  "viscosity": 45.0,
+  "abnormalCount": 1,
+  "abnormalParameters": ["pH Level"],
+  "scoringVersion": "pro-assessment-v1",
+  "createdAt": "<serverTimestamp>"
+}
+```
+
+## `/users/{uid}/history/{entryId}`
+
+One document per entry, not one array-valued document per user — the
+one-document-per-user design in the legacy MongoDB spec would hit Firestore's
+1 MiB cap and rewrite the whole array on every append. Written in the same
+`WriteBatch` as the assessment it summarizes, so a partial write can't leave
+one without the other.
+
+```json
+{
+  "entryType": "pro_assessment",
+  "title": "ZMEN PRO Assessment",
+  "result": "Normal",
+  "resultBadge": "low",
+  "sourceCollection": "pro_assessments",
+  "sourceId": "<docId of the full record>",
+  "createdAt": "<serverTimestamp>"
+}
+```
+
+The History screen queries this collection with
+`orderBy('createdAt', descending: true).limit(20)` — a fixed-cost read
+regardless of how long the user has been enrolled.
+
+## What's not here
+
+No `care_content` — the doctor finder queries OpenStreetMap's Overpass API
+live and stores nothing (`docs/ARCHITECTURE.md`, doctor-finder section). No
+`chat_messages` — there is no chatbot in this build. No `uro_assessments` /
+`uro_strip_scans` — URO is out of scope entirely.
+
+## Field naming
+
+Firestore fields are `lowerCamelCase`. The legacy docs use `snake_case`
+throughout — expect the mismatch when cross-reading
+`docs/legacy-backend-core-spec.md`.

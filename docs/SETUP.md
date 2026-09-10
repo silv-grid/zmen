@@ -6,14 +6,40 @@
 |---|---|---|
 | Flutter | 3.x stable | `flutter doctor` should be clean for Android |
 | Python | **3.11** | Not 3.12+. TensorFlow 2.18 has no wheels above 3.11 |
+| Node.js | 18+ | Only for the Firebase CLI |
+| Firebase CLI | latest | `npm i -g firebase-tools` |
+| FlutterFire CLI | latest | `dart pub global activate flutterfire_cli` |
 
-> Your machine currently has Python 3.14, which **cannot install TensorFlow**.
-> Install 3.11 alongside it and point the AI server's venv at that.
+> Your machine's Python 3.14 **cannot install TensorFlow**. Install 3.11
+> alongside it and point the AI server's venv at that.
 
-There is no Firebase CLI, no Node dependency, no cloud project to create —
-this build has no backend beyond the AI server itself.
+## 1. Firebase project (Spark plan — free, no card)
 
-## 1. AI server, locally
+1. Create a project at <https://console.firebase.google.com>.
+2. **Stay on the Spark plan.** Nothing here needs Blaze.
+3. Enable **Authentication → Email/Password**.
+4. Create a **Firestore database** in production mode.
+5. Register an Android app; package name `health.zmen.zmen_mobile`.
+
+Then wire the app up:
+
+```bash
+cd apps/mobile
+flutterfire configure
+```
+
+This overwrites the placeholder `lib/firebase_options.dart` — it's gitignored
+and non-functional as committed (`Firebase.initializeApp` will fail until you
+run this). Every teammate generates their own.
+
+Deploy the rules and indexes:
+
+```bash
+cd firebase
+firebase deploy --only firestore:rules,firestore:indexes
+```
+
+## 2. AI server, locally
 
 ```bash
 cd services/ai-server
@@ -27,37 +53,27 @@ python main.py
 Docs at <http://127.0.0.1:8000/docs>, health at `/health`.
 
 For a phone on another network, set `ENABLE_NGROK=true` and supply
-`NGROK_AUTH_TOKEN` in `.env` — the tunnel hook from the original server is
-preserved.
+`NGROK_AUTH_TOKEN` in `.env`.
 
 ### The API key
 
-Every `/zmen-pro/*` route requires an `X-API-Key` header matching `API_KEY` in
-`.env`. There are no user accounts in this app, so this is abuse prevention on
-a public free host, not authentication — see `docs/ARCHITECTURE.md` §5.
+Every `/zmen-pro/*` route requires an `X-API-Key` header matching `API_KEY`
+in `.env`. There are no per-user accounts on the AI server side — auth for
+the app itself is Firebase Auth; this key is abuse prevention for the public
+free-tier host, not authentication (`docs/ARCHITECTURE.md` §5).
 
 To bypass while testing with curl: set `REQUIRE_API_KEY=false` in `.env`.
-**Never deploy with that false** — the server would be open to anyone.
+**Never deploy with that false.**
 
-```bash
-curl -X POST http://127.0.0.1:8000/zmen-pro/detect-ph/ \
-  -H "X-API-Key: <your API_KEY>" \
-  -F "file=@strip.jpg"
-```
+## 3. Deploying the AI server free (Hugging Face Spaces)
 
-## 2. Deploying the AI server free (Hugging Face Spaces)
-
-1. Create a Space → SDK **Docker** → hardware **CPU basic (free)**, no card
-   required.
+1. Create a Space → SDK **Docker** → hardware **CPU basic (free)**.
 2. Push `services/ai-server/` to it, with a `Dockerfile` on `python:3.11-slim`
    listening on port 7860.
-3. Add `API_KEY` as a **Repository secret**, not a plain variable.
-4. Note the Space URL — you'll pass it to the Flutter app as `AI_SERVER_URL`.
+3. Add `API_KEY` as a **Repository secret**.
+4. Note the Space URL for the Flutter app's `AI_SERVER_URL`.
 
-The Space sleeps when idle and takes 30-60s to wake; the app already accounts
-for this (`docs/USER_FLOWS.md`).
-
-## 3. Flutter app
+## 4. Flutter app
 
 ```bash
 cd apps/mobile
@@ -78,6 +94,15 @@ flutter run \
 (`10.0.2.2` is the Android emulator's alias for the host machine's
 `localhost`; use your LAN IP for a physical device.)
 
+### Permissions
+
+The app requests: **camera** (PRO scans), **location** (nearby doctor
+finder), **internet** (all network calls). Declared in
+`android/app/src/main/AndroidManifest.xml`; iOS needs the matching
+`NSCameraUsageDescription` / `NSLocationWhenInUseUsageDescription` entries in
+`Info.plist` before an iOS build — not yet added, since this project has only
+been run against Android.
+
 ## Verifying
 
 ```bash
@@ -85,8 +110,16 @@ cd apps/mobile && flutter analyze && flutter test
 cd services/ai-server && python -m compileall app main.py
 ```
 
+## Firestore emulator
+
+Develop against the emulator to avoid burning daily quota:
+
+```bash
+cd firebase && firebase emulators:start
+```
+
 ## Secrets — never commit
 
-`.env`, any `API_KEY` value, any ngrok token. Covered by `.gitignore`; check
-`git status` before every commit. `AI_SERVER_API_KEY` is baked into the
-Flutter binary via `--dart-define` at build time, not stored in source.
+`firebase_options.dart`, `.env`, `google-services.json`, any `API_KEY` or
+ngrok token. All covered by `.gitignore`; check `git status` before every
+commit.
