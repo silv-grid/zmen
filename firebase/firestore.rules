@@ -1,0 +1,79 @@
+rules_version = '2';
+
+// ZMEN Firestore security rules.
+//
+// Data model note: every collection is nested under /users/{uid} so that
+// ownership is structural rather than a field we have to remember to check.
+// This is deliberate for medical data — a query can never accidentally span
+// users, because the path itself is scoped.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    // Assessment records are append-only. Results are clinical history; once
+    // written they must not be edited or silently removed.
+    function isImmutableCreate(uid) {
+      return isOwner(uid) && isVerified();
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid);
+      // A user may edit their profile but never reassign ownership.
+      allow update: if isOwner(uid)
+                    && request.resource.data.uid == resource.data.uid;
+      allow delete: if false;
+
+      match /uro_assessments/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isImmutableCreate(uid);
+        allow update, delete: if false;
+      }
+
+      match /uro_strip_scans/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isImmutableCreate(uid);
+        allow update, delete: if false;
+      }
+
+      match /pro_assessments/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isImmutableCreate(uid);
+        allow update, delete: if false;
+      }
+
+      // Denormalised timeline across all three assessment types, so the
+      // History screen is a single indexed query instead of three merged reads.
+      match /history/{entryId} {
+        allow read: if isOwner(uid);
+        allow create: if isImmutableCreate(uid);
+        allow update, delete: if false;
+      }
+
+      match /chat_messages/{messageId} {
+        allow read, create: if isOwner(uid);
+        allow update: if false;
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // Care content (doctors, educational articles, tips, testing-kit info) is
+    // editorial data curated in the console. Readable by any signed-in user,
+    // never writable from a client.
+    match /care_content/{docId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

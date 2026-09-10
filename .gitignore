@@ -1,0 +1,38 @@
+# Secrets — never commit
+.env
+.env.local
+**/firebase_options.dart
+**/google-services.json
+**/GoogleService-Info.plist
+*.keystore
+*.jks
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+uploads/
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+*.iml
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Node (Firebase CLI)
+node_modules/
+
+# Firebase local
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
