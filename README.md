@@ -1,0 +1,3 @@
+# ZMEN
+
+Monorepo bootstrap.
