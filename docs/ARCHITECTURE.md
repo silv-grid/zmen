@@ -3,144 +3,122 @@
 > Screening support only. Not a diagnosis. Every result surface in the app must
 > carry that disclaimer.
 
-## 1. Why this shape
+## 1. Scope
 
-The original ZMEN was three separate repositories:
+This build is deliberately narrow: **ZMEN PRO only** — the male fertility
+screening flow (pH strip scan → semen scan → viscosity → risk classification).
+That is the one part of the original product with real, working AI behind it.
 
-| Repo | State when imported |
-|---|---|
-| `Zmen-Mobile` | Expo/React Native. 23 screens, real design system, **all data mocked** |
-| `Zmen-Backend-Server` | FastAPI AI server. pH + sperm count + ONNX classifier. Real, working |
-| `Zmen_Backend` | Core API (FastAPI + MongoDB). **Empty repo — documentation only** |
+The original three repositories, and what came of each:
 
-This monorepo keeps all of it in one place with history intact (both non-empty
-repos were imported via `git subtree`, so their original commits are in
-`git log`). The core backend never existed as code, so there is nothing to port
-there — only a specification, which is preserved in
-`docs/legacy-backend-core-spec.md` and is the source of truth for the Firestore
-schema and scoring rules.
+| Repo | State when imported | What happened to it |
+|---|---|---|
+| `Zmen-Mobile` | Expo/React Native, 23 screens across URO/PRO/Care/History/Chat, **all data mocked** | PRO screens rebuilt in Flutter with real network calls. Everything else dropped |
+| `Zmen-Backend-Server` | FastAPI AI server: pH + sperm count + ONNX classifier. Real, working | Kept and refactored |
+| `Zmen_Backend` | **Empty repo — zero commits.** Core API existed only as a 1,471-line spec | Dropped along with it. There was no database, no auth, no history to port — Firebase never entered this build |
 
-## 2. Target stack
+URO, Care content, History, Chatbot and user accounts are **out of scope**.
+They existed in the original only as unwired UI or as documentation for a
+backend that was never written. Building them now would mean building an app
+around features with no working AI or data behind them.
+
+## 2. Stack
 
 ```text
-┌──────────────────────────────────────────────┐
-│  Flutter app  (apps/mobile)                  │
-│  Riverpod · go_router · camera               │
-└───────┬──────────────────────────┬───────────┘
-        │                          │
-        │ Firebase SDK             │ HTTPS + Firebase ID token
-        ▼                          ▼
-┌───────────────────────┐  ┌───────────────────────────────┐
-│ Firebase (Spark/free) │  │ ZMEN AI Server                │
-│ • Auth (email/pw)     │  │ (services/ai-server, FastAPI) │
-│ • Firestore           │  │ • TFLite sperm detector       │
-│   – assessments       │  │ • OpenCV/SciPy pH bands       │
-│   – history timeline  │  │ • ONNX random forest          │
-│   – care content      │  │ • Gemini chat proxy           │
-└───────────────────────┘  └───────────────────────────────┘
+┌────────────────────────────┐
+│  Flutter app (apps/mobile)  │
+│  4 screens, no accounts     │
+└──────────────┬──────────────┘
+               │ HTTPS + shared API key header
+               ▼
+┌──────────────────────────────────┐
+│  ZMEN AI Server                  │
+│  (services/ai-server, FastAPI)   │
+│  • TFLite sperm detector         │
+│  • OpenCV/SciPy pH bands         │
+│  • ONNX random forest classifier │
+└──────────────────────────────────┘
 ```
 
-**Firebase is the backend.** It replaces the entire MongoDB core server: Auth
-replaces the JWT/bcrypt module, Firestore replaces the five collections, and
-security rules replace the per-route ownership checks.
+No backend, no database, no accounts. The app is a client for one inference
+service. State lives only for the duration of the PRO flow (in memory,
+screen to screen) and is discarded when it finishes — there is nowhere to
+persist a result even if you wanted to, since there is no Firestore. If a
+History feature returns later, it needs a data layer added deliberately, not
+inherited from this build.
 
-**The AI server stays Python** because the models cannot move. The TFLite
-detector, the ONNX random forest and the OpenCV/SciPy colour pipelines have no
-Dart or JavaScript equivalent, and rewriting them would invalidate the trained
-artefacts. It is a stateless inference box: it holds no data and owns no users.
+## 3. Zero-cost constraint
 
-## 3. The zero-cost constraint
-
-This project must cost nothing, including no credit card on file. That rules
-out two things people normally reach for:
-
-- **Cloud Functions and Cloud Run require the Blaze plan**, which requires a
-  card even though the free tier would cover this workload. Not used.
-- **Cloud Storage for Firebase requires Blaze** on projects created after
-  October 2024. Not used.
-
-What we use instead:
+No credit card, ever. That is why there is no Firebase Blaze, no Cloud
+Functions, no Cloud Run in this design — all three require a card even though
+their free tiers would cover this workload.
 
 | Need | Choice | Why it is free |
 |---|---|---|
-| Auth + database | Firebase **Spark** plan | 50k reads/20k writes per day, no card |
 | AI inference host | **Hugging Face Spaces**, free CPU | No card. Sleeps when idle, wakes on request |
-| Chatbot LLM | **Gemini API free tier** (AI Studio key) | Rate-limited but free, no card |
 | Dev tunnel | **ngrok free** | Already used by the original server |
 
 ### Scan images are never stored
 
-Because there is no Cloud Storage, scan images go straight from the phone to the
-AI server in memory, and only the *derived result* is written to Firestore. The
-refactored services decode from bytes and never touch disk.
+There is no Firestore and no Cloud Storage. Images go from the phone straight
+to the AI server in memory; the server decodes from bytes and never writes to
+disk. Only the derived numbers (pH value, concentration, classification) ever
+leave the AI server, and they go back to the phone, not to any database.
 
-This started as a cost constraint and turned out to be the better design — the
-legacy AI spec independently recommends "avoid storing raw medical images longer
-than required".
+### What the free tier costs you
 
-### What the free tier actually costs you
-
-Be honest about the trade-offs in your writeup:
-
-- **Cold starts.** A sleeping Space loading TensorFlow takes roughly 30-60s to
-  answer its first request. Call `GET /health` when the user opens a scan screen
-  to wake it early, and show a warming state.
-- **Gemini rate limits.** Free-tier requests per minute are low. Fine for a demo,
-  not for a class of 40 hammering it at once.
-- **Firestore daily quotas.** Ample here, but a runaway listener can burn them.
+- **Cold starts.** A sleeping Space loading TensorFlow takes ~30-60s to answer
+  its first request. The app calls `GET /health` when the pH scan screen opens
+  so it wakes while the user positions the strip.
+- No accounts means no rate limiting per user — see the API key note below.
 
 ## 4. Repository layout
 
 ```text
 zmen/
-├── apps/mobile/          Flutter app (the deliverable)
+├── apps/mobile/          Flutter app (the deliverable) — PRO flow only
 ├── services/ai-server/   FastAPI inference service
-├── firebase/             Firestore rules, indexes, emulator config
 ├── legacy/               Imported originals, kept for reference
 │   └── mobile-react-native/
 └── docs/
     ├── ARCHITECTURE.md            this file
-    ├── FIRESTORE_SCHEMA.md        collections, documents, indexes
-    ├── SCORING.md                 every scoring rule, and what is unvalidated
-    ├── USER_FLOWS.md              screen-by-screen flows
+    ├── SCORING.md                 every scoring/reference rule, validation status
+    ├── USER_FLOWS.md              the PRO screen flow
     ├── SETUP.md                   getting it running
     ├── ROADMAP.md                 phased build plan
-    ├── legacy-ai-server-spec.md   original AI docs (908 lines)
-    └── legacy-backend-core-spec.md original core docs (1471 lines)
+    ├── legacy-ai-server-spec.md   original AI docs (908 lines, URO+PRO)
+    └── legacy-backend-core-spec.md original core docs (1471 lines, never built)
 ```
 
-`legacy/` is reference material, not a build target. Port from it, then delete
-it once the Flutter app reaches parity.
+`legacy/` is reference material only — the design system and the four PRO
+screens were ported from it. Delete it once nothing in `apps/mobile` still
+needs the visual reference.
 
 ## 5. Boundaries
 
-**The app owns** presentation, questionnaire scoring (pure Dart, testable, no
-network), Firestore reads and writes, and camera capture.
+**The app owns** presentation, camera capture, calling the AI server, and
+showing the result. It holds no persistent state.
 
-**Firebase owns** identity, persistence and access control. Ownership is
-structural: everything lives under `/users/{uid}/…`, so a query cannot span
-users even by mistake.
+**The AI server owns** inference only. It checks a shared API key (see below),
+runs a model, returns a result, and remembers nothing between requests.
 
-**The AI server owns** inference only. It verifies the caller's Firebase ID
-token, runs a model, and returns a result. It never writes to Firestore — the
-app does that, so there is exactly one writer and the security rules are the
-only thing standing between a user and their data.
+### Why a shared API key instead of Firebase Auth
 
-### Why questionnaire scoring lives in the app
-
-The URO questionnaire score is deterministic arithmetic over six answers. Putting
-it in Dart means it is unit-tested (`test/widget_test.dart`), works offline, and
-costs no quota. The *model* inference cannot move, but this can, and should.
+There are no user accounts, so there is nothing to authenticate *as*. But the
+server is a public URL on a free host, and open inference endpoints get
+scraped or abused. `API_KEY` is a single secret compiled into the Flutter
+build and sent as an `X-API-Key` header — abuse prevention, not
+authentication. Anyone who decompiles the app has the key; that is an accepted
+limitation of a free, accountless demo, not a security boundary for real
+patient data. If this app ever handles real users, that changes everything
+about this document.
 
 ## 6. Known gaps inherited from the original
 
-1. **The URO strip analyser does not exist.** The legacy AI spec describes a
-   10-pad colorimetric pipeline in detail — LAB colour matching, per-pad
-   confidence, UTI pattern flags — but there is no such code in the AI server.
-   Only pH, sperm count and the classifier were ever built. This is the single
-   largest piece of unbuilt work; see `docs/ROADMAP.md`.
-2. **Questionnaire weights are unvalidated.** See `docs/SCORING.md`.
-3. **Motility and image-derived viscosity are unimplemented.** Viscosity is
-   entered by hand. The legacy spec lists both as desired but absent.
-4. **The pH threshold tree is uncalibrated magic numbers.** It was tuned against
-   one specific brand of litmus strip under unknown lighting.
+1. **The URO strip analyser does not exist** and is out of scope for this
+   build entirely — see §1.
+2. **Motility and image-derived viscosity are unimplemented** in the original
+   and stay that way. Viscosity is entered by hand.
+3. **The pH threshold tree is uncalibrated magic numbers**, preserved as-is
+   from the original `pHLevel.py`. See `docs/SCORING.md`.
+4. **The concentration formula has an inherited bug** — see `docs/SCORING.md` §2.

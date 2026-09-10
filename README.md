@@ -1,57 +1,54 @@
 # ZMEN
 
-Men's health screening app. Elective 3 — Mobile Development.
+Men's fertility screening app. Elective 3 — Mobile Development.
 
 > **Screening support only. Not a diagnosis.**
 
-Two flows: **ZMEN URO** (urinary symptom assessment + urine strip analysis) and
-**ZMEN PRO** (semen analysis — pH, sperm concentration, viscosity → risk
-classification), plus history, care content and an assistant.
+**ZMEN PRO**: semen analysis — pH strip scan, sperm concentration scan,
+manual viscosity entry → AI risk classification (Normal / BPH), with
+WHO-referenced per-metric status. This build focuses on that one flow — see
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §1 for why.
 
 ## Stack
 
 | Layer | Technology |
 |---|---|
-| App | Flutter |
-| Auth · Database | Firebase (Spark — free, no card) |
+| App | Flutter, no accounts, no local persistence |
 | AI inference | Python FastAPI · TFLite · ONNX · OpenCV |
-| Assistant | Gemini free tier, proxied server-side |
 
-Everything is chosen to run at **zero cost with no credit card**. See
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §3 for what that rules out and why.
+Runs at **zero cost with no credit card**. See
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §3.
 
 ## Layout
 
 ```text
 apps/mobile/          Flutter app — the deliverable
 services/ai-server/   FastAPI inference service
-firebase/             Firestore rules, indexes, emulator config
 legacy/               The original Expo app, imported with history
-docs/                 Architecture, schema, scoring, flows, roadmap
+docs/                 Architecture, scoring, flow, setup, roadmap
 ```
 
-Both original repos were imported with `git subtree`, so `git log` contains
-their full history.
+The original two non-empty repos (`Zmen-Mobile`, `Zmen-Backend-Server`) were
+imported via `git subtree`, so `git log` contains their full history. A third
+repo, `Zmen_Backend`, was empty — it never became code, only documentation,
+preserved at `docs/legacy-backend-core-spec.md`.
 
 ## Start here
 
 1. [`docs/SETUP.md`](docs/SETUP.md) — get it running
-2. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how it fits together
-3. [`docs/ROADMAP.md`](docs/ROADMAP.md) — what to build next
+2. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how it fits together and why URO/Care/History/Chat are out of scope
+3. [`docs/USER_FLOWS.md`](docs/USER_FLOWS.md) — the PRO screen flow
+4. [`docs/SCORING.md`](docs/SCORING.md) — every threshold and reference range, and what's unvalidated
 
 ## Status
 
-Phase 0 complete: monorepo, refactored AI server, design system, URO scoring
-engine with tests, Firestore rules, docs. The Flutter app is a scaffold — flows
-start at Phase 1.
-
-**Known gap:** the URO strip analyser described in the legacy docs was never
-built, and needs the physical kit's reference colour chart before it can be.
-See [`docs/ROADMAP.md`](docs/ROADMAP.md) Phase 5.
+Four PRO screens, working end to end against the refactored AI server: real
+camera capture, real network calls, real WHO reference ranges — replacing the
+legacy prototype's mocked camera and invented scoring math.
 
 ## Verify
 
 ```bash
-cd apps/mobile      && flutter analyze && flutter test
+cd apps/mobile        && flutter analyze && flutter test
 cd services/ai-server && python -m compileall app main.py
 ```

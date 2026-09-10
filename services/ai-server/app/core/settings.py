@@ -41,13 +41,10 @@ class Settings:
     ngrok_auth_token: str | None = getenv("NGROK_AUTH_TOKEN")
     ngrok_domain: str | None = getenv("NGROK_DOMAIN")
 
-    # Gemini free tier powers the chatbot; the key stays server-side.
-    gemini_api_key: str | None = getenv("GEMINI_API_KEY")
-    gemini_model: str = getenv("GEMINI_MODEL", "gemini-2.0-flash")
-
-    # Firebase project used to verify incoming ID tokens.
-    firebase_project_id: str | None = getenv("FIREBASE_PROJECT_ID")
-    require_auth: bool = _flag("REQUIRE_AUTH", "true")
+    # Shared-secret guard against random internet traffic on the free host.
+    # There are no user accounts, so this is abuse prevention, not auth.
+    api_key: str | None = getenv("API_KEY")
+    require_api_key: bool = _flag("REQUIRE_API_KEY", "true")
 
     cors_allow_origins: list[str] = field(
         default_factory=lambda: _csv("CORS_ALLOW_ORIGINS", "*")

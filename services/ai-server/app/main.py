@@ -33,7 +33,8 @@ app = FastAPI(
     title="ZMEN AI Server",
     version="2.0.0",
     description=(
-        "Inference service for the ZMEN screening flows. "
+        "Inference service for the ZMEN PRO screening flow "
+        "(pH, sperm concentration, risk classification). "
         "Screening support only - not a diagnosis."
     ),
     lifespan=lifespan,

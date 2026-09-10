@@ -13,12 +13,9 @@ abstract final class AppColors {
   static const warning = Color(0xFFF4B400);
   static const danger = Color(0xFFDB4437);
 
-  /// Risk tier colors. The tiers themselves are defined in
-  /// `docs/SCORING.md` and must stay in sync with the AI server.
+  /// Risk tier colors for the PRO classifier's binary output
+  /// (see `docs/SCORING.md` §3).
   static const riskLow = success;
-  static const riskMild = Color(0xFF7CB342);
-  static const riskMedium = warning;
-  static const riskModerate = Color(0xFFEF6C00);
   static const riskHigh = danger;
   static const riskUnknown = muted;
 }

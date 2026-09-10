@@ -1,13 +1,13 @@
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from ..core.auth import current_user
+from ..core.api_key import ApiKeyDep
 from ..core.settings import get_settings
 from ..schemas.predict import PredictRequest, PredictResponse
 from ..services.classifier_service import RiskClassifier
 from ..services.ph_service import LitmusPaper
 from ..services.sperm_service import SpermDetector
 
-router = APIRouter(prefix="/zmen-pro", tags=["ZMEN PRO"])
+router = APIRouter(prefix="/zmen-pro", tags=["ZMEN PRO"], dependencies=[ApiKeyDep])
 
 _settings = get_settings()
 _detector = SpermDetector(
@@ -24,9 +24,7 @@ async def _read_upload(file: UploadFile) -> bytes:
 
 
 @router.post("/detect-ph/")
-async def detect_ph(
-    file: UploadFile = File(...), user: dict = Depends(current_user)
-) -> dict:
+async def detect_ph(file: UploadFile = File(...)) -> dict:
     payload = await _read_upload(file)
     try:
         litmus = LitmusPaper(payload)
@@ -41,9 +39,7 @@ async def detect_ph(
 
 
 @router.post("/sperm-count/")
-async def sperm_count(
-    file: UploadFile = File(...), user: dict = Depends(current_user)
-) -> dict:
+async def sperm_count(file: UploadFile = File(...)) -> dict:
     payload = await _read_upload(file)
     try:
         return _detector.detect(payload)
@@ -52,9 +48,7 @@ async def sperm_count(
 
 
 @router.post("/predict/", response_model=PredictResponse)
-async def predict(
-    request: PredictRequest, user: dict = Depends(current_user)
-) -> PredictResponse:
+async def predict(request: PredictRequest) -> PredictResponse:
     return PredictResponse(
         classification_result=_classifier.predict(
             request.sperm_concentration, request.viscosity, request.ph_level

@@ -1,91 +1,52 @@
 # Roadmap
 
-Ordered so that something demonstrable exists early and the riskiest unknown
-(the missing strip pipeline) does not block everything else.
+Scope is ZMEN PRO only (`docs/ARCHITECTURE.md` §1). No accounts, no backend
+beyond the AI server.
 
 ## Phase 0 — Foundation ✅ done
 
-- Monorepo with both original repos imported, history intact
+- Monorepo with both non-empty original repos imported, history intact
 - AI server restructured into `app/` package; models load once, not per request
+- Shared API-key guard replacing the earlier Firebase-auth design (no
+  accounts exist in this scope, so there is nothing to authenticate as)
 - Design tokens ported 1:1 from the RN app
-- URO questionnaire scoring in Dart, 5 unit tests passing
-- Firestore rules and indexes written
-- Architecture, schema, scoring and flow docs
+- Four PRO screens built with real camera capture and real network calls
+  (not the legacy prototype's `mockCapture()`)
+- WHO reference-range metric logic in Dart, 4 unit tests passing
+- Architecture, scoring, flow, and setup docs
 
-## Phase 1 — Auth + shell
+## Phase 1 — Harden the PRO flow
 
-Dependencies: `firebase_core`, `firebase_auth`, `cloud_firestore`,
-`flutter_riverpod`, `go_router`.
+- Loading/error states are in place per screen; add retry affordance
+  specifically for a cold-start timeout vs. a genuine 400
+- Compress images client-side before upload (currently relies on
+  `image_picker`'s `imageQuality: 85`; verify it's enough on a real device)
+- Handle "Unknown" pH gracefully — currently surfaces as a retake prompt;
+  confirm the copy is clear to a non-technical user
+- Widget tests for each screen's loading/error/success states
 
-- `flutterfire configure`
-- Sign in / sign up / email verification / reset
-- `go_router` with auth redirect and the `ShellRoute` tab scaffold
-- Create `/users/{uid}` on signup
-- Port `Card`, `PrimaryButton`, `InputField`, `SectionHeader`, `ResultCard`,
-  `ScannerFrame` into `core/widgets`
+## Phase 2 — Deploy
 
-**Exit:** sign up, land on Home, sign out, sign back in.
+- Stand up the Hugging Face Space (`docs/SETUP.md` §2)
+- Build and side-load an APK pointed at the deployed Space
+- Confirm cold-start wake-up actually works end to end on a physical device,
+  not just the emulator against localhost
 
-## Phase 2 — URO questionnaire end to end
+## Not planned in this scope
 
-- Six-question wizard driven by `UroScoring.questions`
-- Results screen: score, tier, per-question breakdown, flags, disclaimer
-- `WriteBatch`: `uro_assessments` + `history` entry atomically
-- History list (paginated) and detail
+- **URO** — no strip-analysis AI exists; would need the physical kit's
+  reference colour chart before any code could be written
+- **Care content, History, Chatbot, Profile, accounts** — all existed in the
+  original only as unwired UI or as documentation for a backend that was
+  never built. Reintroducing any of them means designing the data layer from
+  scratch, not restoring something that used to work
+- **Motility, image-derived viscosity** — no model, no dataset, in either repo
 
-**Exit:** a full assessment persists and reappears in History after restart.
-This is the first genuinely working flow — no models needed.
-
-## Phase 3 — PRO
-
-- `camera` + `image_picker`, real capture replacing `mockCapture()`
-- Dio client attaching the Firebase ID token
-- Wire the three endpoints; resumable flow state
-- WHO metric statuses; results screen
-- Health-check warm-up before the first scan
-
-**Exit:** a real photo produces a real model prediction, stored in Firestore.
-
-## Phase 4 — Care + Profile + Chatbot
-
-- Seed `care_content` from the hardcoded legacy lists
-- Care tab, four filtered categories
-- Profile read/edit; port Privacy and Terms verbatim
-- `/chat` route on the AI server → Gemini, grounded in recent results,
-  system-prompted to never diagnose
-
-## Phase 5 — URO strip pipeline (the big unknown)
-
-Not scheduled — it needs an input that does not exist yet.
-
-1. **Source the reference colour chart** from the physical test kit. Ten
-   analytes × their levels, as RGB or LAB. Without this there is nothing to
-   match against and no amount of code substitutes.
-2. Implement ROI detection, 10-pad segmentation, LAB nearest-match, per-pad
-   confidence.
-3. Severity × weight scoring, four tiers.
-4. Wire `ScanUrineScreen`; combined score activates automatically.
-
-Start step 1 now — it is a procurement problem, not a coding one, and it is on
-the critical path for the URO half of the product.
-
-## Phase 6 — Hardening
-
-- Delete `legacy/` once parity is reached
-- Widget and integration tests
-- Rules tests against the emulator
-- Loading, error and offline states everywhere
-- Confirm the disclaimer appears on every result surface
-
-## Not planned
-
-- **Motility detection** — no model, no dataset
-- **Viscosity from image** — no model; manual entry stays
-- **Web/desktop** — this is a mobile subject
-
-## Decisions to revisit
+## Decisions to revisit if scope expands later
 
 - The concentration formula's `num_detections` vs `valid_detections` bug
-  (`docs/SCORING.md` §3) — someone must decide which is intended
-- Questionnaire weights are placeholders and need calibrating
+  (`docs/SCORING.md` §2) — someone must decide which is intended before this
+  goes in front of real users
 - The classifier has no training script; it cannot be retrained or audited
+- The pH threshold tree is uncalibrated for any strip but whatever the
+  original was tuned against

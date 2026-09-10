@@ -1,61 +1,45 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zmen_mobile/features/uro/domain/uro_scoring.dart';
+import 'package:zmen_mobile/data/models/risk_level.dart';
+import 'package:zmen_mobile/features/pro/domain/pro_reference.dart';
 
 void main() {
-  group('UroScoring', () {
-    test('question weights sum to 100', () {
-      final total = UroScoring.questions.fold<double>(
-        0,
-        (sum, question) => sum + question.weight,
+  group('ProReference.buildMetrics', () {
+    test('flags a normal sample as normal on both metrics', () {
+      final metrics = ProReference.buildMetrics(
+        spermConcentration: 60,
+        phLevel: 7.4,
       );
-      expect(total, 100);
+
+      expect(metrics, hasLength(2));
+      expect(metrics.every((m) => m.isNormal), isTrue);
     });
 
-    test('all-best answers score zero and land in the low tier', () {
-      final answers = {
-        for (final question in UroScoring.questions)
-          question.id: question.choices.first.id,
-      };
-
-      final result = UroScoring.score(answers);
-
-      expect(result.scorePercentage, 0);
-      expect(result.riskLevel.label, 'Low');
-      expect(result.riskFlags, isEmpty);
-    });
-
-    test('all-worst answers score 100 and land in the high tier', () {
-      final answers = {
-        for (final question in UroScoring.questions)
-          question.id: question.choices.last.id,
-      };
-
-      final result = UroScoring.score(answers);
-
-      expect(result.scorePercentage, 100);
-      expect(result.riskLevel.label, 'High');
-    });
-
-    test('a severe indicator escalates the tier by one', () {
-      // Otherwise-clean answers, but blood reported frequently.
-      final answers = {
-        for (final question in UroScoring.questions)
-          question.id: question.choices.first.id,
-      }..['blood'] = 'frequently';
-
-      final result = UroScoring.score(answers);
-
-      expect(result.riskFlags, contains('blood_in_urine_reported'));
-      // 20 points alone is a "low" score, but the flag lifts it to medium.
-      expect(result.riskLevel.label, 'Medium');
-    });
-
-    test('combined score falls back to assessment-only without a strip', () {
-      expect(UroScoring.combined(assessmentScore: 40), 40);
-      expect(
-        UroScoring.combined(assessmentScore: 40, stripScore: 60),
-        closeTo(48, 0.001),
+    test('flags low concentration as abnormal at the WHO 2021 boundary', () {
+      final metrics = ProReference.buildMetrics(
+        spermConcentration: 15.9,
+        phLevel: 7.4,
       );
+
+      final concentration = metrics.firstWhere(
+        (m) => m.parameter == 'Sperm Concentration',
+      );
+      expect(concentration.isNormal, isFalse);
+    });
+
+    test('flags low pH as abnormal at the WHO 2021 boundary', () {
+      final metrics = ProReference.buildMetrics(
+        spermConcentration: 60,
+        phLevel: 7.1,
+      );
+
+      final ph = metrics.firstWhere((m) => m.parameter == 'pH Level');
+      expect(ph.isNormal, isFalse);
+    });
+  });
+
+  group('RiskLevel', () {
+    test('has no Medium tier — the classifier is binary', () {
+      expect(RiskLevel.values, [RiskLevel.low, RiskLevel.high, RiskLevel.unknown]);
     });
   });
 }
