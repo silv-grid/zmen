@@ -1,21 +1,22 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
 
 /// Camera capture guide with corner brackets. Ported from `ScannerFrame.js`.
-/// [imagePath] shows the captured photo once available; null shows the empty
-/// guide.
+/// [imageBytes] shows the captured photo once available; null shows the
+/// empty guide. Bytes rather than a `dart:io` path — this widget must render
+/// on Flutter Web too, where there is no filesystem to read a path from.
 class ScannerFrame extends StatelessWidget {
-  const ScannerFrame({super.key, required this.label, this.imagePath});
+  const ScannerFrame({super.key, required this.label, this.imageBytes});
 
   final String label;
-  final String? imagePath;
+  final Uint8List? imageBytes;
 
   @override
   Widget build(BuildContext context) {
-    final path = imagePath;
+    final bytes = imageBytes;
 
     return Container(
       height: 288,
@@ -30,8 +31,8 @@ class ScannerFrame extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (path != null)
-            Positioned.fill(child: Image.file(File(path), fit: BoxFit.cover)),
+          if (bytes != null)
+            Positioned.fill(child: Image.memory(bytes, fit: BoxFit.cover)),
           const Align(
             alignment: Alignment.topLeft,
             child: _CornerBracket(top: true, left: true),
@@ -48,7 +49,7 @@ class ScannerFrame extends StatelessWidget {
             alignment: Alignment.bottomRight,
             child: _CornerBracket(top: false, left: false),
           ),
-          if (path == null)
+          if (bytes == null)
             Text(
               label,
               textAlign: TextAlign.center,

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../../features/doctors/domain/nearby_facility.dart';
+import '../../features/doctor/domain/nearby_facility.dart';
 
 /// Queries OpenStreetMap's free, keyless Overpass API for nearby hospitals,
 /// clinics, and urology-tagged facilities. Chosen over Google Places

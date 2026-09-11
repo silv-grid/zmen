@@ -36,3 +36,6 @@ ui-debug.log
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local Chrome profiles used by flutter run -d chrome
+.chrome-profile*/

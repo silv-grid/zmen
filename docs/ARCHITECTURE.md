@@ -13,26 +13,42 @@ app's screens for them were unwired UI, and the legacy core backend that
 would have served them was never built (`Zmen_Backend` is an empty repo — see
 §0).
 
-Around that flow sits a full app shell, restored after an earlier pass
-trimmed it too far: **Home, History, Settings, Account, Privacy Policy**, plus
-one feature that didn't exist in either original repo — a **nearby
-urologist/hospital finder**.
+Around that flow sits the full app shell: **Home, History, Account Settings,
+Edit Profile, Privacy, Terms, Help & Guides**, and a **Call a Doctor / Find a
+Hospital** pair.
 
 ## 0. What came from where
 
-| Repo | State when imported | What happened to it |
+There are two design sources, and they are not the same thing:
+
+| Source | What it is | Role here |
 |---|---|---|
-| `Zmen-Mobile` | Expo/React Native, 23 screens, **all data mocked** | PRO screens and the shell (Home/History/Settings/Profile→Account/Privacy) rebuilt in Flutter with real logic. URO/Care/Chatbot dropped |
-| `Zmen-Backend-Server` | FastAPI AI server: pH + sperm count + ONNX classifier. Real, working | Kept and refactored |
-| `Zmen_Backend` | **Empty repo — zero commits.** Core API existed only as a 1,471-line spec | The spec's Firestore-shaped design is what `docs/FIRESTORE_SCHEMA.md` is built from — Firebase Auth + Firestore fill the role this repo never did |
+| **FlutterFlow project `zmen-final-mylric`** | The team's own later design, ~30 pages, never pushed to GitHub | **The design source of truth.** Layout, copy, and navigation in `apps/mobile` are rebuilt to match it |
+| `Zmen-Mobile` (GitHub) | Expo/React Native, 23 screens, **all data mocked** | Superseded by the FlutterFlow design. Kept in `legacy/` for its design tokens, which the Flutter theme still uses |
+| `Zmen-Backend-Server` (GitHub) | FastAPI AI server: pH + sperm count + ONNX classifier. Real, working | Kept and refactored |
+| `Zmen_Backend` (GitHub) | **Empty repo — zero commits.** Core API existed only as a 1,471-line spec | The spec's data design is what `docs/FIRESTORE_SCHEMA.md` is built from — Firebase Auth + Firestore fill the role this repo never did |
+
+### Why the FlutterFlow project was rebuilt rather than exported
+
+FlutterFlow gates **Download Code, GitHub sync, Open in VS Code, project
+YAMLs, and APK export** behind a paid plan. With the zero-cost constraint in
+§3, none of those are available, and the free code viewer is canvas-rendered
+so its text cannot be copied out programmatically.
+
+Even with an export, FlutterFlow's generated code is welded to its own runtime
+(`flutter_flow_theme.dart`, `flutter_flow_widgets.dart`, `backend/backend.dart`,
+a `*_model.dart` per page), so adopting it would mean discarding the
+architecture, tests, and AI-server wiring here. The pages were therefore
+rebuilt from the design, screen by screen. `docs/USER_FLOWS.md` maps each
+Flutter page to its FlutterFlow original.
 
 ## 2. Stack
 
 ```text
 ┌──────────────────────────────────────────────┐
 │  Flutter app  (apps/mobile)                  │
-│  Home · History · Settings · Account ·       │
-│  Privacy · Nearby Doctors · ZMEN PRO         │
+│  Home · Test flow · History · Account ·      │
+│  Help · Legal · Call a Doctor                │
 └───────┬──────────────────┬───────────┬───────┘
         │ Firebase SDK      │ HTTPS      │ HTTPS (no key)
         ▼                  ▼           ▼

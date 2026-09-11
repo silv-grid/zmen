@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:cross_file/cross_file.dart';
 import 'package:http/http.dart' as http;
 
 /// Thin client for the ZMEN AI server's PRO endpoints.
@@ -8,6 +8,11 @@ import 'package:http/http.dart' as http;
 /// The base URL and API key are compiled in via `--dart-define` (see
 /// `docs/SETUP.md`) rather than hardcoded, since the free-tier host URL
 /// changes and the key must not be committed.
+///
+/// Images are handled as [XFile] and read via `readAsBytes()` rather than
+/// `dart:io File` + a filesystem path — `dart:io` has no file access on
+/// Flutter Web, so a path-based upload works on Android/iOS and throws on
+/// web. Reading bytes works identically on every platform.
 class AiClientException implements Exception {
   AiClientException(this.message);
   final String message;
@@ -42,10 +47,10 @@ class AiClient {
     }
   }
 
-  Future<Map<String, dynamic>> detectPh(File image) =>
+  Future<Map<String, dynamic>> detectPh(XFile image) =>
       _uploadImage('/zmen-pro/detect-ph/', image);
 
-  Future<Map<String, dynamic>> spermCount(File image) =>
+  Future<Map<String, dynamic>> spermCount(XFile image) =>
       _uploadImage('/zmen-pro/sperm-count/', image);
 
   Future<Map<String, dynamic>> predict({
@@ -65,10 +70,17 @@ class AiClient {
     return _decode(response);
   }
 
-  Future<Map<String, dynamic>> _uploadImage(String path, File image) async {
+  Future<Map<String, dynamic>> _uploadImage(String path, XFile image) async {
+    final bytes = await image.readAsBytes();
     final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'))
       ..headers.addAll(_headers)
-      ..files.add(await http.MultipartFile.fromPath('file', image.path));
+      ..files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          bytes,
+          filename: image.name.isEmpty ? 'upload.jpg' : image.name,
+        ),
+      );
 
     final streamed = await request.send().timeout(
       const Duration(seconds: 60),

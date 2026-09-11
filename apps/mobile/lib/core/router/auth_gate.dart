@@ -2,13 +2,16 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/repositories/auth_repository.dart';
-import '../../features/auth/presentation/sign_in_screen.dart';
+import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
-import 'main_shell.dart';
+import '../../features/home/presentation/home_page.dart';
 
 /// Root of the widget tree below `MaterialApp`. Listens to Firebase's
-/// auth-state stream and routes to sign-in, email verification, or the main
-/// tab shell accordingly (docs/USER_FLOWS.md, Flow 1).
+/// auth-state stream and routes to log in, email verification, or Home.
+///
+/// There is no bottom tab bar: the FlutterFlow design navigates from Home
+/// outward (avatar to Account Settings, "View More" to History, "Start a Test"
+/// into the phase flow), so this app does the same.
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -26,9 +29,9 @@ class AuthGate extends StatelessWidget {
         }
 
         final user = snapshot.data;
-        if (user == null) return const SignInScreen();
+        if (user == null) return const LoginPage();
         if (!user.emailVerified) return const VerifyEmailScreen();
-        return const MainShell();
+        return const HomePage();
       },
     );
   }
