@@ -2,10 +2,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
+import '../../../core/router/main_shell.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
-import '../../home/presentation/home_page.dart';
 import 'signup_page.dart';
 
 /// Matches `LogInPage`: centred ZMEN wordmark, two fields, a filled Log In
@@ -60,23 +60,28 @@ class _LoginPageState extends State<LoginPage> {
                 const ZmenLogo(fontSize: 34),
                 const SizedBox(height: AppSpacing.xxl),
                 AppInputField(
-                  label: '',
                   controller: _email,
                   placeholder: 'Email Address',
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  enabled: !_loading,
                 ),
                 AppInputField(
-                  label: '',
                   controller: _password,
                   placeholder: 'Password',
                   obscureText: true,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
+                  enabled: !_loading,
+                  onSubmitted: (_) => _submit(),
                 ),
                 if (_error != null) ...[
                   Text(
                     _error!,
                     textAlign: TextAlign.center,
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.danger,
+                      color: AppColors.dangerOnLight,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -107,10 +112,10 @@ class _LoginPageState extends State<LoginPage> {
                   const Divider(),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'DEBUG ONLY — no Firebase project configured yet',
+                    'DEBUG ONLY — Firebase is not connected',
                     textAlign: TextAlign.center,
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.warning,
+                      color: AppColors.warningOnLight,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
@@ -118,7 +123,7 @@ class _LoginPageState extends State<LoginPage> {
                     label: 'Preview UI (skip sign-in)',
                     variant: AppButtonVariant.secondary,
                     onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const HomePage()),
+                      MaterialPageRoute(builder: (_) => const MainShell()),
                     ),
                   ),
                 ],

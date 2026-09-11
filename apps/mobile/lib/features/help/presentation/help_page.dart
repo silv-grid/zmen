@@ -33,12 +33,7 @@ class HelpPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.arrow_back, color: AppColors.primary),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
+              const PageBackButton(),
               const SizedBox(height: AppSpacing.sm),
               Text('Help & Guides', style: AppTypography.subheading),
               const SizedBox(height: AppSpacing.lg),
@@ -73,7 +68,7 @@ class HelpPage extends StatelessWidget {
                     Text(
                       'FEATURED VIDEO',
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.secondary,
+                        color: AppColors.secondaryOnLight,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1,
                       ),

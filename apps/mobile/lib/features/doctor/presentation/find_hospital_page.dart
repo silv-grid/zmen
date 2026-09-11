@@ -115,7 +115,9 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: AppTypography.caption.copyWith(color: AppColors.danger),
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.dangerOnLight,
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               PrimaryButton(label: 'Try Again', onPressed: _load),

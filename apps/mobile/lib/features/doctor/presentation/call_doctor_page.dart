@@ -25,12 +25,7 @@ class CallDoctorPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.arrow_back, color: AppColors.primary),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
+              const PageBackButton(),
               const SizedBox(height: AppSpacing.md),
               Center(
                 child: Text('Call a Doctor', style: AppTypography.heading),

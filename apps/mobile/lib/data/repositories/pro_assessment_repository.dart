@@ -2,19 +2,32 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/history_entry.dart';
+import '../models/risk_level.dart';
+import '../services/firebase_status.dart';
 
-/// Persists a completed PRO assessment and its history-timeline entry
-/// together, so a partial write can't leave one without the other
+/// Persists a completed test and its history-timeline entry together, so a
+/// partial write cannot leave one without the other
 /// (docs/FIRESTORE_SCHEMA.md).
+///
+/// Every method degrades quietly when Firebase is not configured: reads yield
+/// an empty stream and writes throw a message the UI can show. That keeps the
+/// app demoable before `flutterfire configure` has been run.
 class ProAssessmentRepository {
   ProAssessmentRepository({FirebaseFirestore? firestore, FirebaseAuth? auth})
-    : _firestore = firestore ?? FirebaseFirestore.instance,
-      _auth = auth ?? FirebaseAuth.instance;
+    : _injectedFirestore = firestore,
+      _injectedAuth = auth;
 
-  final FirebaseFirestore _firestore;
-  final FirebaseAuth _auth;
+  final FirebaseFirestore? _injectedFirestore;
+  final FirebaseAuth? _injectedAuth;
 
-  String? get _uid => _auth.currentUser?.uid;
+  bool get _available => FirebaseStatus.isReady || _injectedFirestore != null;
+
+  FirebaseFirestore get _firestore =>
+      _injectedFirestore ?? FirebaseFirestore.instance;
+
+  FirebaseAuth get _auth => _injectedAuth ?? FirebaseAuth.instance;
+
+  String? get _uid => _available ? _auth.currentUser?.uid : null;
 
   Future<void> save({
     required String classificationResult,
@@ -24,9 +37,13 @@ class ProAssessmentRepository {
     required int abnormalCount,
     required List<String> abnormalParameters,
   }) async {
+    if (!_available) {
+      throw StateError(FirebaseStatus.notConfiguredMessage);
+    }
+
     final uid = _uid;
     if (uid == null) {
-      throw StateError('Cannot save an assessment while signed out.');
+      throw StateError('Cannot save a result while signed out.');
     }
 
     final userDoc = _firestore.collection('users').doc(uid);
@@ -49,7 +66,9 @@ class ProAssessmentRepository {
       'entryType': 'pro_assessment',
       'title': 'ZMEN PRO Assessment',
       'result': classificationResult,
-      'resultBadge': classificationResult == 'Normal' ? 'low' : 'high',
+      'resultBadge': RiskLevel.fromClassification(
+        classificationResult,
+      ).badge,
       'sourceCollection': 'pro_assessments',
       'sourceId': assessmentRef.id,
       'createdAt': FieldValue.serverTimestamp(),
@@ -60,7 +79,7 @@ class ProAssessmentRepository {
 
   Stream<List<HistoryEntry>> watchHistory({int limit = 20}) {
     final uid = _uid;
-    if (uid == null) return const Stream.empty();
+    if (uid == null) return Stream.value(const <HistoryEntry>[]);
 
     return _firestore
         .collection('users')

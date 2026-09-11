@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/history_entry.dart';
+import '../../../data/models/risk_level.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
 
 /// Matches `HistoryPage`: "Previous Tests", then results grouped by where they
@@ -11,13 +12,22 @@ import '../../../data/repositories/pro_assessment_repository.dart';
 /// Only the app group is populated today; nothing in this codebase writes
 /// device-kit results, so that section renders its empty state rather than
 /// being hidden, to keep the structure honest about what exists.
-class HistoryPage extends StatelessWidget {
+class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final repo = ProAssessmentRepository();
+  State<HistoryPage> createState() => _HistoryPageState();
+}
 
+class _HistoryPageState extends State<HistoryPage> {
+  /// Subscribed once. Building the stream inside `build` would resubscribe on
+  /// every rebuild, resetting the StreamBuilder to its waiting state and
+  /// leaving the spinner up forever.
+  late final Stream<List<HistoryEntry>> _history =
+      ProAssessmentRepository().watchHistory();
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.white,
       body: SafeArea(
@@ -31,12 +41,7 @@ class HistoryPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.arrow_back, color: AppColors.primary),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
+              const PageBackButton(),
               const SizedBox(height: AppSpacing.sm),
               Text('Previous Tests', style: AppTypography.subheading),
               const SizedBox(height: AppSpacing.lg),
@@ -48,7 +53,7 @@ class HistoryPage extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               StreamBuilder<List<HistoryEntry>>(
-                stream: repo.watchHistory(),
+                stream: _history,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Padding(
@@ -63,7 +68,7 @@ class HistoryPage extends StatelessWidget {
                       child: Text(
                         'Could not load history: ${snapshot.error}',
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.danger,
+                          color: AppColors.dangerOnLight,
                         ),
                       ),
                     );
@@ -89,6 +94,7 @@ class HistoryPage extends StatelessWidget {
                         PreviousTestTile(
                           date: _formatDate(entry.createdAt),
                           diagnosis: entry.result,
+                          risk: RiskLevel.fromBadge(entry.resultBadge),
                         ),
                     ],
                   );

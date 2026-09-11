@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../data/models/risk_level.dart';
 import '../../doctor/presentation/call_doctor_page.dart';
 import '../domain/test_flow_state.dart';
 import '../domain/who_reference.dart';
@@ -20,7 +21,7 @@ class TestResultPage extends StatelessWidget {
   final String classificationResult;
   final String? saveError;
 
-  bool get _isNormal => classificationResult == 'Normal';
+  RiskLevel get _risk => RiskLevel.fromClassification(classificationResult);
 
   @override
   Widget build(BuildContext context) {
@@ -46,30 +47,14 @@ class TestResultPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton(
-                    onPressed: () =>
-                        Navigator.of(context).popUntil((r) => r.isFirst),
-                    icon: const Icon(
-                      Icons.arrow_back,
-                      color: AppColors.primary,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                  IconButton(
-                    onPressed: () =>
-                        Navigator.of(context).popUntil((r) => r.isFirst),
-                    icon: const Icon(
-                      Icons.exit_to_app,
-                      color: AppColors.primary,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                ],
+              Align(
+                alignment: Alignment.centerRight,
+                child: HeaderIconButton(
+                  icon: Icons.close,
+                  tooltip: 'Done',
+                  onPressed: () =>
+                      Navigator.of(context).popUntil((r) => r.isFirst),
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
               Center(
@@ -78,14 +63,14 @@ class TestResultPage extends StatelessWidget {
                     Text(
                       _formatDate(DateTime.now()),
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.secondary,
+                        color: AppColors.secondaryOnLight,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     Text('ZMEN Analysis Report', style: AppTypography.heading),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
-                      _isNormal ? '✅' : '⚠️',
+                      _risk == RiskLevel.low ? '✅' : '⚠️',
                       style: const TextStyle(fontSize: 56),
                     ),
                   ],
@@ -155,9 +140,7 @@ class TestResultPage extends StatelessWidget {
                             classificationResult,
                             style: AppTypography.body.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: _isNormal
-                                  ? AppColors.success
-                                  : AppColors.danger,
+                              color: _risk.color,
                             ),
                           ),
                         ],
@@ -186,8 +169,8 @@ class TestResultPage extends StatelessWidget {
                         style: AppTypography.caption.copyWith(
                           fontWeight: FontWeight.w700,
                           color: metric.isNormal
-                              ? AppColors.success
-                              : AppColors.danger,
+                              ? AppColors.successOnLight
+                              : AppColors.dangerOnLight,
                         ),
                       ),
                     ],
@@ -198,7 +181,7 @@ class TestResultPage extends StatelessWidget {
                 Text(
                   saveError!,
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.danger,
+                    color: AppColors.dangerOnLight,
                   ),
                 ),
               ],

@@ -35,7 +35,7 @@ abstract final class AppTypography {
   static const caption = TextStyle(
     fontSize: 14,
     height: 1.43,
-    color: AppColors.muted,
+    color: AppColors.textSecondary,
   );
 
   static const button = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);

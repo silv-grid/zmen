@@ -113,7 +113,9 @@ class _ViscosityTestPageState extends State<ViscosityTestPage> {
             const SizedBox(height: AppSpacing.sm),
             Text(
               _error!,
-              style: AppTypography.caption.copyWith(color: AppColors.danger),
+              style: AppTypography.caption.copyWith(
+                color: AppColors.dangerOnLight,
+              ),
             ),
           ],
           const SizedBox(height: AppSpacing.md),

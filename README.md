@@ -46,11 +46,21 @@ preserved at `docs/legacy-backend-core-spec.md`.
 
 ## Status
 
-Auth, the full app shell (Home / History / Settings / Account / Privacy),
-the PRO flow with Firestore persistence, and the nearby-doctors finder are
-built and passing `flutter analyze` + `flutter test`. **Not yet wired to a
-real Firebase project** — `firebase_options.dart` is a placeholder until
-`flutterfire configure` is run against a live project (`docs/SETUP.md` §1).
+The app is rebuilt to match the team's FlutterFlow design: a five-slot
+navigation bar (Home · History · Test · Maps · Settings), the three-phase test
+flow, the ZMEN Analysis Report, history, account settings, help, and legal
+pages. `flutter analyze` is clean and 26 tests pass; the AI server passes 51.
+
+**The AI pipelines are verified working** — the pH reader and the ONNX
+classifier are exercised end-to-end over HTTP in `services/ai-server/tests`.
+The TFLite sperm detector cannot run locally because TensorFlow publishes no
+wheels for Python 3.12+; the server reports it as degraded rather than
+failing to start.
+
+**Not yet wired to a real Firebase project** — `firebase_options.dart` is a
+placeholder until `flutterfire configure` is run (`docs/SETUP.md` §1). Until
+then the app still launches and runs the test flow; it just cannot sign in or
+save results.
 
 **Known gap:** the URO strip analyser described in the legacy docs was never
 built and is out of scope for this build — see
@@ -59,6 +69,6 @@ built and is out of scope for this build — see
 ## Verify
 
 ```bash
-cd apps/mobile      && flutter analyze && flutter test
-cd services/ai-server && python -m compileall app main.py
+cd apps/mobile        && flutter analyze && flutter test
+cd services/ai-server && python -m pytest
 ```

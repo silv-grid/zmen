@@ -68,8 +68,8 @@ To bypass while testing with curl: set `REQUIRE_API_KEY=false` in `.env`.
 ## 3. Deploying the AI server free (Hugging Face Spaces)
 
 1. Create a Space → SDK **Docker** → hardware **CPU basic (free)**.
-2. Push `services/ai-server/` to it, with a `Dockerfile` on `python:3.11-slim`
-   listening on port 7860.
+2. Push `services/ai-server/` to it. The `Dockerfile` is already there and
+   targets `python:3.11-slim` on port 7860.
 3. Add `API_KEY` as a **Repository secret**.
 4. Note the Space URL for the Flutter app's `AI_SERVER_URL`.
 
@@ -106,9 +106,34 @@ been run against Android.
 ## Verifying
 
 ```bash
-cd apps/mobile && flutter analyze && flutter test
-cd services/ai-server && python -m compileall app main.py
+cd apps/mobile         && flutter analyze && flutter test
+cd services/ai-server  && python -m pytest
 ```
+
+Render the screen PNGs used to review layout without a device:
+
+```bash
+cd apps/mobile
+flutter test test/screens_golden_test.dart --update-goldens --run-skipped
+# writes test/goldens/*.png
+```
+
+### What runs without TensorFlow
+
+`pytest` passes on any Python 3.11+, including versions TensorFlow does not
+support: the pH pipeline and the ONNX classifier are exercised for real, and
+the TFLite detector is covered only for its failure path. Models load lazily,
+so the server starts and `/health` answers even when one cannot load —
+reporting which, and why:
+
+```json
+{"status": "degraded",
+ "models": {"sperm_detector": "... No module named 'tensorflow'",
+            "risk_classifier": "ready"}}
+```
+
+A route whose model is missing returns **503**, not 500 — the request was
+fine, the dependency is not.
 
 ## Firestore emulator
 

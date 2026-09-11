@@ -4,8 +4,12 @@ import '../theme/theme.dart';
 
 enum AppButtonVariant { primary, secondary, ghost }
 
-/// Ported from `PrimaryButton.js` (variant + loading + disabled states).
-class PrimaryButton extends StatelessWidget {
+/// The app's button. Ported from `PrimaryButton.js`, with the state coverage
+/// the original lacked: disabled, loading, pressed, and a visible focus ring.
+///
+/// Loading keeps the button's own height and swaps the label for a spinner, so
+/// the layout does not jump while a scan is uploading.
+class PrimaryButton extends StatefulWidget {
   const PrimaryButton({
     super.key,
     required this.label,
@@ -20,10 +24,23 @@ class PrimaryButton extends StatelessWidget {
   final bool loading;
 
   @override
+  State<PrimaryButton> createState() => _PrimaryButtonState();
+}
+
+class _PrimaryButtonState extends State<PrimaryButton> {
+  bool _pressed = false;
+
+  bool get _disabled => widget.onPressed == null || widget.loading;
+
+  void _setPressed(bool value) {
+    if (_disabled || _pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final disabled = onPressed == null || loading;
-    final isGhost = variant == AppButtonVariant.ghost;
-    final isSecondary = variant == AppButtonVariant.secondary;
+    final isGhost = widget.variant == AppButtonVariant.ghost;
+    final isSecondary = widget.variant == AppButtonVariant.secondary;
 
     final background = isGhost
         ? Colors.transparent
@@ -32,32 +49,59 @@ class PrimaryButton extends StatelessWidget {
         : AppColors.primary;
     final foreground = isGhost ? AppColors.primary : AppColors.white;
 
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: FilledButton(
-        onPressed: disabled ? null : onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: background,
-          foregroundColor: foreground,
-          disabledBackgroundColor: background.withValues(alpha: 0.6),
-          side: isGhost
-              ? const BorderSide(color: AppColors.primary)
-              : BorderSide.none,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+    return Semantics(
+      button: true,
+      enabled: !_disabled,
+      label: widget.label,
+      child: Opacity(
+        // A ghost button has no fill to dim, so the whole control fades —
+        // otherwise a disabled ghost button looks identical to an enabled one.
+        opacity: _disabled ? 0.55 : 1,
+        child: AnimatedScale(
+          scale: _pressed ? 0.985 : 1,
+          duration: const Duration(milliseconds: 90),
+          curve: Curves.easeOut,
+          child: GestureDetector(
+            onTapDown: (_) => _setPressed(true),
+            onTapUp: (_) => _setPressed(false),
+            onTapCancel: () => _setPressed(false),
+            child: SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: FilledButton(
+                onPressed: _disabled ? null : widget.onPressed,
+                style: FilledButton.styleFrom(
+                  backgroundColor: background,
+                  foregroundColor: foreground,
+                  // Dimming is handled by the Opacity above so all three
+                  // variants read as disabled the same way.
+                  disabledBackgroundColor: background,
+                  disabledForegroundColor: foreground,
+                  side: isGhost
+                      ? const BorderSide(color: AppColors.primary)
+                      : BorderSide.none,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                  ),
+                ),
+                child: widget.loading
+                    ? SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: foreground,
+                        ),
+                      )
+                    : Text(
+                        widget.label,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.button.copyWith(color: foreground),
+                      ),
+              ),
+            ),
           ),
         ),
-        child: loading
-            ? SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: foreground,
-                ),
-              )
-            : Text(label, style: AppTypography.button.copyWith(color: foreground)),
       ),
     );
   }

@@ -1,17 +1,18 @@
 """Sperm detection and concentration estimation via the TFLite detector.
 
 Ported from the original `detector.py`. Changes:
-  * the interpreter is built once at import instead of per request (the old
-    code reloaded a 4.5 MB model on every upload);
+  * the interpreter is built once per process rather than rebuilt on every
+    upload (the old code reloaded a 4.5 MB model per request);
   * images are read from bytes, never written to disk;
-  * the concentration formula is named and documented rather than inlined.
+  * the concentration formula is named and documented rather than inlined;
+  * TensorFlow is imported inside the detector, so this module — and the
+    formula below — can be imported and tested without it.
 """
 
 from pathlib import Path
 
 import cv2
 import numpy as np
-import tensorflow as tf
 
 # Original formula, preserved exactly:
 #     round((((count * 20) / (0.2 * 0.1)) * 1000) / 1_000_000)
@@ -32,6 +33,11 @@ def estimate_concentration(detection_count: int) -> int:
 
 class SpermDetector:
     def __init__(self, model_path: Path, confidence_threshold: float = 0.3) -> None:
+        # Imported here rather than at module scope: TensorFlow is a heavy,
+        # version-sensitive dependency, and the concentration formula above
+        # must stay importable (and testable) without it.
+        import tensorflow as tf
+
         self._interpreter = tf.lite.Interpreter(str(model_path))
         self._interpreter.allocate_tensors()
         self._input_details = self._interpreter.get_input_details()
@@ -59,6 +65,8 @@ class SpermDetector:
             "num_detections": num_detections,
             "valid_detections": valid_detections,
             "confidence_threshold": self._confidence_threshold,
+            # NOTE: derived from num_detections, not valid_detections — the
+            # inherited behaviour, kept deliberately. See docs/SCORING.md §2.
             "concentration": estimate_concentration(num_detections),
         }
 

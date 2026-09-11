@@ -1,25 +1,50 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-/// Wraps Firebase Auth + the `/users/{uid}` profile document created on
-/// signup. See docs/FIRESTORE_SCHEMA.md.
+import '../services/firebase_status.dart';
+
+/// Wraps Firebase Auth plus the `/users/{uid}` profile document created at
+/// signup (docs/FIRESTORE_SCHEMA.md).
+///
+/// When Firebase is not configured, [authStateChanges] emits a single null so
+/// `AuthGate` settles on the login screen instead of hanging on a spinner
+/// forever, and the write methods throw a message the UI can show.
 class AuthRepository {
   AuthRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
-    : _auth = auth ?? FirebaseAuth.instance,
-      _firestore = firestore ?? FirebaseFirestore.instance;
+    : _injectedAuth = auth,
+      _injectedFirestore = firestore;
 
-  final FirebaseAuth _auth;
-  final FirebaseFirestore _firestore;
+  final FirebaseAuth? _injectedAuth;
+  final FirebaseFirestore? _injectedFirestore;
 
-  Stream<User?> get authStateChanges => _auth.authStateChanges();
+  bool get _available => FirebaseStatus.isReady || _injectedAuth != null;
 
-  User? get currentUser => _auth.currentUser;
+  FirebaseAuth get _auth => _injectedAuth ?? FirebaseAuth.instance;
+
+  FirebaseFirestore get _firestore =>
+      _injectedFirestore ?? FirebaseFirestore.instance;
+
+  Stream<User?> get authStateChanges =>
+      _available ? _auth.authStateChanges() : Stream.value(null);
+
+  User? get currentUser => _available ? _auth.currentUser : null;
+
+  void _requireFirebase() {
+    if (!_available) {
+      throw FirebaseAuthException(
+        code: 'not-configured',
+        message: FirebaseStatus.notConfiguredMessage,
+      );
+    }
+  }
 
   Future<void> signUp({
     required String email,
     required String password,
     required String displayName,
   }) async {
+    _requireFirebase();
+
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email,
       password: password,
@@ -40,14 +65,19 @@ class AuthRepository {
     });
   }
 
-  Future<void> signIn({required String email, required String password}) =>
-      _auth.signInWithEmailAndPassword(email: email, password: password);
+  Future<void> signIn({required String email, required String password}) {
+    _requireFirebase();
+    return _auth.signInWithEmailAndPassword(email: email, password: password);
+  }
 
-  Future<void> sendPasswordReset(String email) =>
-      _auth.sendPasswordResetEmail(email: email);
+  Future<void> sendPasswordReset(String email) {
+    _requireFirebase();
+    return _auth.sendPasswordResetEmail(email: email);
+  }
 
   Future<void> resendVerificationEmail() =>
-      _auth.currentUser?.sendEmailVerification() ?? Future.value();
+      _available ? (_auth.currentUser?.sendEmailVerification() ?? Future.value())
+                 : Future.value();
 
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() => _available ? _auth.signOut() : Future.value();
 }

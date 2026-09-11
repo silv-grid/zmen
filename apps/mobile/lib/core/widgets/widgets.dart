@@ -1,10 +1,9 @@
 export 'app_card.dart';
 export 'app_input_field.dart';
 export 'note_card.dart';
+export 'page_back_button.dart';
 export 'phase_header.dart';
 export 'previous_test_tile.dart';
 export 'primary_button.dart';
-export 'result_card.dart';
-export 'scanner_frame.dart';
-export 'section_header.dart';
 export 'zmen_logo.dart';
+export 'phone_frame.dart';

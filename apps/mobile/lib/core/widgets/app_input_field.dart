@@ -2,45 +2,76 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
 
-/// Ported from `InputField.js`.
+/// Text field with an optional label above it.
+///
+/// The login and sign-up screens label their fields with the placeholder
+/// alone, matching the FlutterFlow design, so [label] is omitted there rather
+/// than passed as an empty string that would reserve blank vertical space.
 class AppInputField extends StatelessWidget {
   const AppInputField({
     super.key,
-    required this.label,
     required this.controller,
+    this.label,
     this.placeholder,
     this.obscureText = false,
     this.keyboardType = TextInputType.text,
     this.errorText,
+    this.textInputAction,
+    this.onSubmitted,
+    this.autofillHints,
+    this.enabled = true,
   });
 
-  final String label;
   final TextEditingController controller;
+  final String? label;
   final String? placeholder;
   final bool obscureText;
   final TextInputType keyboardType;
   final String? errorText;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final Iterable<String>? autofillHints;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
+    final labelText = label;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: AppTypography.caption.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: AppSpacing.xs),
+          if (labelText != null && labelText.isNotEmpty) ...[
+            Text(
+              labelText,
+              style: AppTypography.caption.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.text,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
           TextField(
             controller: controller,
             obscureText: obscureText,
             keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            onSubmitted: onSubmitted,
+            autofillHints: autofillHints,
+            enabled: enabled,
             style: AppTypography.body,
             decoration: InputDecoration(
               hintText: placeholder,
+              // The theme's placeholder colour must clear 4.5:1 like any
+              // other text, so it uses the secondary text token.
+              hintStyle: AppTypography.body.copyWith(
+                color: AppColors.textSecondary,
+              ),
               errorText: errorText,
+              // A field labelled only by its placeholder still needs an
+              // accessible name for screen readers.
+              labelText: null,
             ),
           ),
         ],

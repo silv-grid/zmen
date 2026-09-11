@@ -1,0 +1,10 @@
+# Golden files here are review artifacts — rendered screenshots used to
+# inspect layout without a device — not pixel assertions. They are excluded
+# from the default run so an intentional visual change does not fail the
+# suite, and so CI never fails on a font-rendering difference.
+#
+# Render them with:
+#   flutter test test/screens_golden_test.dart --update-goldens --run-skipped
+tags:
+  golden:
+    skip: "Render with: flutter test test/screens_golden_test.dart --update-goldens --run-skipped"

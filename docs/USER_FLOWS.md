@@ -6,24 +6,38 @@ map our Flutter file to its FlutterFlow original.
 
 ## Navigation shape
 
-There is **no bottom tab bar** — the FlutterFlow design navigates outward from
-Home, so this app does the same.
+A persistent five-slot navigation bar, matching FlutterFlow's shared navbar
+component: **Home · History · Test · Maps · Settings**.
+
+`Test` sits in the middle and is an *action*, not a tab: it pushes the phase
+flow over the shell as a full-screen route, so the progress bar and exit
+affordance own the chrome and a stray tab tap cannot abandon a half-finished
+test.
 
 ```text
 AuthGate  (listens to Firebase auth state)
 ├── signed out            → LoginPage ⇄ SignUpPage
 ├── signed in, unverified → VerifyEmailScreen
-└── signed in, verified   → HomePage
-    ├── avatar (top right)        → AccountSettingsPage
-    │     ├── Edit Profile        → EditProfilePage
-    │     ├── Privacy             → PrivacyPage
-    │     ├── Terms and Conditions→ TermsPage
-    │     ├── Help & Guides       → HelpPage
-    │     └── Log Out
-    ├── View More                 → HistoryPage
-    ├── Call a Doctor             → CallDoctorPage → FindHospitalPage
-    └── Start a Test Now          → the test flow (below)
+└── signed in, verified   → MainShell
+    ├── Home      → HomePage
+    │     ├── avatar (top right)  → AccountSettingsPage
+    │     ├── View More           → History tab
+    │     ├── Call a Doctor       → CallDoctorPage
+    │     └── Start a Test Now    → the test flow (below)
+    ├── History   → HistoryPage
+    ├── Test      → pushes StartTestPage over the shell
+    ├── Maps      → FindHospitalPage
+    └── Settings  → AccountSettingsPage
+          ├── Edit Profile         → EditProfilePage
+          ├── Privacy              → PrivacyPage
+          ├── Terms and Conditions → TermsPage
+          ├── Help & Guides        → HelpPage
+          └── Log Out
 ```
+
+Each tab keeps its own back stack, and tabs mount on first visit rather than
+at startup — Maps requests the device's location as soon as it builds, and
+firing that the instant someone signs in is a surprising permission prompt.
 
 ## Screen map
 
@@ -63,7 +77,7 @@ commerce that does not exist in this repo.
 Launch → authStateChanges()
   ├── signed out                  → LoginPage ⇄ SignUpPage
   ├── signed in, unverified       → VerifyEmailScreen
-  └── signed in, verified         → HomePage
+  └── signed in, verified         → MainShell (Home tab)
 Sign up → createUserWithEmailAndPassword
         → send verification email
         → create /users/{uid}
@@ -73,7 +87,13 @@ Email verification is not cosmetic: the Firestore rules require
 `email_verified == true` before any assessment or history write succeeds.
 
 While Firebase is unconfigured, `LoginPage` shows a debug-only **Preview UI
-(skip sign-in)** button. It is compiled out of release builds by `kDebugMode`.
+(skip sign-in)** button that opens the shell directly. It is compiled out of
+release builds by `kDebugMode`.
+
+The app never blocks on Firebase: `FirebaseStatus` reports whether
+`flutterfire configure` has been run, and the repositories return empty rather
+than throwing when it has not. An unconfigured build still launches, navigates,
+and runs the test flow — it just cannot sign in or save results.
 
 ## Flow 2 — The test
 
@@ -126,6 +146,13 @@ CallDoctorPage
 ```
 
 Nothing here is persisted — a fresh open means a fresh query.
+
+## Layout
+
+The design's reference frame is 393x852. On the web — how this gets demoed
+before an APK exists — `PhoneFrame` caps the app at 480pt and centres it, so a
+desktop browser shows the phone layout rather than buttons stretched to 1500px
+and a reminder grid blown up to full-screen cards.
 
 ## Error handling
 

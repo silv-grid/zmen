@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../data/repositories/auth_repository.dart';
+import '../../../data/services/firebase_status.dart';
 
 /// Matches `EditProfile_Page`: the editable fields shown on the profile card.
 class EditProfilePage extends StatefulWidget {
@@ -22,7 +24,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   bool _saving = false;
   String? _message;
 
-  User? get _user => FirebaseAuth.instance.currentUser;
+  User? get _user => AuthRepository().currentUser;
 
   @override
   void initState() {
@@ -62,7 +64,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Future<void> _save() async {
     final user = _user;
     if (user == null) {
-      setState(() => _message = 'You are not signed in.');
+      setState(
+        () => _message = FirebaseStatus.isReady
+            ? 'You are not signed in.'
+            : FirebaseStatus.notConfiguredMessage,
+      );
       return;
     }
 

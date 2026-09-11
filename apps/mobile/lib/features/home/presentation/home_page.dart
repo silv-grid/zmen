@@ -1,9 +1,10 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/history_entry.dart';
+import '../../../data/models/risk_level.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
 import '../../doctor/presentation/call_doctor_page.dart';
 import '../../history/presentation/history_page.dart';
@@ -12,13 +13,21 @@ import '../../test/presentation/start_test_page.dart';
 
 /// Matches `HomePage`: ZMEN wordmark with an account avatar, a greeting, the
 /// primary "Start a Test Now" card, then a Previous Tests preview.
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  /// See `HistoryPage`: subscribed once, not rebuilt into a new stream.
+  late final Stream<List<HistoryEntry>> _recent =
+      ProAssessmentRepository().watchHistory(limit: 4);
+
+  @override
   Widget build(BuildContext context) {
-    final name = FirebaseAuth.instance.currentUser?.displayName;
-    final repo = ProAssessmentRepository();
+    final name = AuthRepository().currentUser?.displayName;
 
     return Scaffold(
       backgroundColor: AppColors.white,
@@ -66,7 +75,15 @@ class HomePage extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('Previous Tests', style: AppTypography.subheading),
+                  // Flexible so a large text scale wraps rather than pushing
+                  // "View More" off the edge.
+                  Flexible(
+                    child: Text(
+                      'Previous Tests',
+                      style: AppTypography.subheading,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
                   GestureDetector(
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const HistoryPage()),
@@ -74,7 +91,7 @@ class HomePage extends StatelessWidget {
                     child: Text(
                       'View More',
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.secondary,
+                        color: AppColors.secondaryOnLight,
                         decoration: TextDecoration.underline,
                       ),
                     ),
@@ -83,7 +100,7 @@ class HomePage extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               StreamBuilder<List<HistoryEntry>>(
-                stream: repo.watchHistory(limit: 4),
+                stream: _recent,
                 builder: (context, snapshot) {
                   final entries = snapshot.data ?? const <HistoryEntry>[];
 
@@ -113,6 +130,7 @@ class HomePage extends StatelessWidget {
                         PreviousTestTile(
                           date: _formatDate(entry.createdAt),
                           diagnosis: entry.result,
+                          risk: RiskLevel.fromBadge(entry.resultBadge),
                         ),
                     ],
                   );

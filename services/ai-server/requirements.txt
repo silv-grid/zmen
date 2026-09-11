@@ -15,3 +15,6 @@ scipy==1.15.2
 
 # Optional dev tunnel
 ngrok==1.4.0
+
+# Test-only
+pytest==8.3.4

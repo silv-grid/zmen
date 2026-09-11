@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
+import 'page_back_button.dart';
 
 /// Header shared by the three test phases: a progress bar pinned to the top,
 /// a back arrow and an exit affordance, then the phase label and title —
@@ -25,53 +26,82 @@ class PhaseHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 4,
-            backgroundColor: AppColors.secondary.withValues(alpha: 0.3),
-            valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+        Semantics(
+          label: 'Test progress',
+          value: '${(progress * 100).round()} percent',
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 4,
+              backgroundColor: AppColors.secondary.withValues(alpha: 0.3),
+              valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+            ),
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.xs),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            IconButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: const Icon(Icons.arrow_back, color: AppColors.primary),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-            ),
-            IconButton(
-              onPressed:
-                  onExit ??
-                  () => Navigator.of(context).popUntil((r) => r.isFirst),
-              icon: const Icon(Icons.exit_to_app, color: AppColors.primary),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
+            const PageBackButton(),
+            HeaderIconButton(
+              icon: Icons.close,
+              tooltip: 'Exit test',
+              onPressed: () => _confirmExit(context),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.md),
         Center(
           child: Column(
             children: [
               Text(
                 phaseLabel.toUpperCase(),
                 style: AppTypography.caption.copyWith(
-                  color: AppColors.secondary,
+                  color: AppColors.secondaryOnLight,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.2,
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
-              Text(title, style: AppTypography.heading),
+              Text(title, textAlign: TextAlign.center, style: AppTypography.heading),
             ],
           ),
         ),
       ],
     );
+  }
+
+  /// Leaving mid-test discards the scans already taken, so it asks first.
+  Future<void> _confirmExit(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.white,
+        title: const Text('Exit the test?'),
+        content: const Text(
+          'Your progress in this test will be discarded. The scans you have '
+          'already taken will not be saved.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep testing'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.dangerOnLight,
+            ),
+            child: const Text('Exit'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed ?? false) {
+      (onExit ?? () => navigator.popUntil((route) => route.isFirst))();
+    }
   }
 }

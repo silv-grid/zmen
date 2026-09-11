@@ -1,10 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/services/firebase_status.dart';
 import '../../help/presentation/help_page.dart';
 import '../../legal/presentation/privacy_page.dart';
 import '../../legal/presentation/terms_page.dart';
@@ -17,7 +17,7 @@ class AccountSettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = AuthRepository().currentUser;
 
     return Scaffold(
       backgroundColor: AppColors.white,
@@ -34,15 +34,7 @@ class AccountSettingsPage extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(
-                      Icons.arrow_back,
-                      color: AppColors.primary,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
+                  const PageBackButton(),
                   Expanded(
                     child: Center(
                       child: Text(
@@ -77,7 +69,7 @@ class AccountSettingsPage extends StatelessWidget {
               ),
               _SettingsTile(
                 label: 'Log Out',
-                color: AppColors.danger,
+                color: AppColors.dangerOnLight,
                 onTap: () => AuthRepository().signOut(),
               ),
             ],
@@ -119,21 +111,28 @@ class _ProfileCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Icon(
                 Icons.lock_outline,
                 size: 14,
-                color: AppColors.secondary,
+                color: AppColors.secondaryOnLight,
               ),
               const SizedBox(width: AppSpacing.xxs),
-              Text(
-                'Only you and your doctor can see your information',
-                style: AppTypography.caption.copyWith(fontSize: 11),
+              // Flexible so the sentence wraps instead of overflowing the
+              // card on a narrow phone.
+              Flexible(
+                child: Text(
+                  'Only you and your doctor can see your information',
+                  style: AppTypography.caption.copyWith(fontSize: 11),
+                ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
           if (id == null)
+            _ProfileDetails(name: fallbackName ?? 'Username')
+          else if (!FirebaseStatus.isReady)
             _ProfileDetails(name: fallbackName ?? 'Username')
           else
             StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(

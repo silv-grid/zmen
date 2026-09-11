@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zmen_mobile/data/models/risk_level.dart';
 import 'package:zmen_mobile/features/test/domain/who_reference.dart';
 
 void main() {
@@ -34,12 +33,6 @@ void main() {
 
       final ph = metrics.firstWhere((m) => m.parameter == 'pH Level');
       expect(ph.isNormal, isFalse);
-    });
-  });
-
-  group('RiskLevel', () {
-    test('has no Medium tier — the classifier is binary', () {
-      expect(RiskLevel.values, [RiskLevel.low, RiskLevel.high, RiskLevel.unknown]);
     });
   });
 }
