@@ -71,22 +71,38 @@ def get_risk_classifier():
         raise ModelUnavailable("risk classifier", str(exc)) from exc
 
 
+_LOADERS = {
+    "sperm_detector": get_sperm_detector,
+    "risk_classifier": get_risk_classifier,
+}
+
+
+def _probe(loader) -> str:
+    try:
+        loader()
+        return "ready"
+    except HTTPException as exc:
+        return str(exc.detail)
+    except Exception as exc:  # noqa: BLE001 - a probe must never propagate
+        return str(exc)
+
+
 def warm_up() -> dict[str, str]:
     """Build both models up front, reporting rather than raising.
 
     Called at startup so a cold container does its loading before the first
     real request, and so the logs say immediately which models are usable.
     """
-    report: dict[str, str] = {}
-    for name, loader in (
-        ("sperm_detector", get_sperm_detector),
-        ("risk_classifier", get_risk_classifier),
-    ):
-        try:
-            loader()
-            report[name] = "ready"
-        except HTTPException as exc:
-            report[name] = str(exc.detail)
-        except Exception as exc:  # noqa: BLE001 - startup must not crash
-            report[name] = str(exc)
-    return report
+    return {name: _probe(loader) for name, loader in _LOADERS.items()}
+
+
+def current_model_status() -> dict[str, str]:
+    """Live loader state, for `/health`.
+
+    A model already built is reported from the cache for free. One that failed
+    is retried here — `lru_cache` does not cache exceptions — so a transient
+    failure can clear without restarting the process. That retry is the reason
+    a health probe should not be hammered: a genuinely missing TensorFlow means
+    re-attempting the import on every call.
+    """
+    return {name: _probe(loader) for name, loader in _LOADERS.items()}

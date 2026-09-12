@@ -5,14 +5,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from loguru import logger
 
-from .core.models import warm_up
+from .core.models import current_model_status, warm_up
 from .core.settings import get_settings
 from .routes import zmen_pro
 
 settings = get_settings()
-
-# Populated at startup so /health can report which models actually loaded.
-_model_status: dict[str, str] = {}
 
 
 @asynccontextmanager
@@ -20,9 +17,7 @@ async def lifespan(app: FastAPI):
     # Load the models before the first request rather than during it — on a
     # free-tier host that moves the TensorFlow import out of the user's
     # first scan and into the cold start they are already waiting through.
-    global _model_status
-    _model_status = warm_up()
-    for name, state in _model_status.items():
+    for name, state in warm_up().items():
         if state == "ready":
             logger.info(f"{name}: ready")
         else:
@@ -73,13 +68,21 @@ async def health() -> dict:
 
     Unauthenticated on purpose: the client fires this before it has anything
     to send, and it exposes nothing beyond whether the models loaded.
+
+    Re-reads the loader state on every call rather than serving the startup
+    snapshot. `lru_cache` does not cache exceptions, so a model that failed at
+    warm-up is retried on its next use and can become ready later; a frozen
+    snapshot would keep reporting the stale verdict for the life of the
+    process.
     """
-    ready = all(state == "ready" for state in _model_status.values())
+    status = current_model_status()
+
+    # `all()` over an empty mapping is True, which would report a server that
+    # has loaded nothing as "ok" — and both the Docker HEALTHCHECK and the
+    # Flutter client read that as ready.
+    ready = bool(status) and all(state == "ready" for state in status.values())
+
     return {
         "status": "ok" if ready else "degraded",
-        "models": _model_status
-        or {
-            "sperm_detector": "not yet loaded",
-            "risk_classifier": "not yet loaded",
-        },
+        "models": status,
     }

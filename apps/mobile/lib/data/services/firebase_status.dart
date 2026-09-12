@@ -19,8 +19,20 @@ abstract final class FirebaseStatus {
   static bool get isReady => _initialised;
 
   /// True when `flutterfire configure` has not been run yet.
-  static bool get isPlaceholderConfig =>
-      DefaultFirebaseOptions.android.apiKey == 'REPLACE_ME';
+  ///
+  /// Reads the options for the platform actually in use rather than naming
+  /// one: `firebase_options.dart` is gitignored and regenerated per teammate,
+  /// and a configure run that excludes a platform emits no getter for it —
+  /// hard-coding `.android` here would stop the app compiling for anyone who
+  /// configured only iOS. `currentPlatform` throws on an unconfigured
+  /// platform, which is itself the answer this getter wants.
+  static bool get isPlaceholderConfig {
+    try {
+      return DefaultFirebaseOptions.currentPlatform.apiKey == 'REPLACE_ME';
+    } catch (_) {
+      return true;
+    }
+  }
 
   /// Starts Firebase unless the config is still the committed placeholder.
   /// Never throws: a failure here must not stop the app from launching.

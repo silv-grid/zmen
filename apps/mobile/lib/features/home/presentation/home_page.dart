@@ -184,7 +184,11 @@ class _StartTestCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           PrimaryButton(
             label: 'Start a Test Now',
-            onPressed: () => Navigator.of(context).push(
+            // rootNavigator: the flow must sit above the shell, not inside
+            // the Home tab. Pushed into the tab it keeps the navigation bar
+            // visible, and tapping Home mid-scan pops the whole test without
+            // the exit confirmation PhaseHeader exists to enforce.
+            onPressed: () => Navigator.of(context, rootNavigator: true).push(
               MaterialPageRoute(builder: (_) => const StartTestPage()),
             ),
           ),

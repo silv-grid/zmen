@@ -61,10 +61,15 @@ class _PrimaryButtonState extends State<PrimaryButton> {
           scale: _pressed ? 0.985 : 1,
           duration: const Duration(milliseconds: 90),
           curve: Curves.easeOut,
-          child: GestureDetector(
-            onTapDown: (_) => _setPressed(true),
-            onTapUp: (_) => _setPressed(false),
-            onTapCancel: () => _setPressed(false),
+          // Listener, not GestureDetector: a tap recognizer here would
+          // compete in the gesture arena with the button's own InkWell and
+          // lose, so the press state would only appear after the ~100ms
+          // long-press deadline — never on a normal tap. Listener sees the
+          // raw pointer events and does not enter the arena at all.
+          child: Listener(
+            onPointerDown: (_) => _setPressed(true),
+            onPointerUp: (_) => _setPressed(false),
+            onPointerCancel: (_) => _setPressed(false),
             child: SizedBox(
               width: double.infinity,
               height: 52,

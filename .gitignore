@@ -39,3 +39,6 @@ Thumbs.db
 
 # Local Chrome profiles used by flutter run -d chrome
 .chrome-profile*/
+
+# Golden mismatch artifacts written by `flutter test`
+apps/mobile/test/failures/

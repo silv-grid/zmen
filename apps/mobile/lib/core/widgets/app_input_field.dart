@@ -52,26 +52,31 @@ class AppInputField extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xs),
           ],
-          TextField(
-            controller: controller,
-            obscureText: obscureText,
-            keyboardType: keyboardType,
-            textInputAction: textInputAction,
-            onSubmitted: onSubmitted,
-            autofillHints: autofillHints,
-            enabled: enabled,
-            style: AppTypography.body,
-            decoration: InputDecoration(
-              hintText: placeholder,
-              // The theme's placeholder colour must clear 4.5:1 like any
-              // other text, so it uses the secondary text token.
-              hintStyle: AppTypography.body.copyWith(
-                color: AppColors.textSecondary,
+          // A field labelled only by its placeholder exposes no accessible
+          // name — a screen reader announces a bare edit box. The visible
+          // label is used when there is one, and the placeholder stands in
+          // when there is not, so login and sign-up are still navigable.
+          Semantics(
+            textField: true,
+            label: labelText?.isNotEmpty ?? false ? labelText : placeholder,
+            child: TextField(
+              controller: controller,
+              obscureText: obscureText,
+              keyboardType: keyboardType,
+              textInputAction: textInputAction,
+              onSubmitted: onSubmitted,
+              autofillHints: autofillHints,
+              enabled: enabled,
+              style: AppTypography.body,
+              decoration: InputDecoration(
+                hintText: placeholder,
+                // The theme's placeholder colour must clear 4.5:1 like any
+                // other text, so it uses the secondary text token.
+                hintStyle: AppTypography.body.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+                errorText: errorText,
               ),
-              errorText: errorText,
-              // A field labelled only by its placeholder still needs an
-              // accessible name for screen readers.
-              labelText: null,
             ),
           ),
         ],

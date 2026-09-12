@@ -16,5 +16,8 @@ scipy==1.15.2
 # Optional dev tunnel
 ngrok==1.4.0
 
-# Test-only
+# Test-only. httpx backs fastapi.testclient.TestClient and is not pulled in
+# by fastapi itself; pytest-env provides the `env` key used in pytest.ini.
 pytest==8.3.4
+pytest-env==1.1.5
+httpx==0.28.1

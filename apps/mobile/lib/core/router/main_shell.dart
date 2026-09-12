@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../features/doctor/presentation/find_hospital_page.dart';
 import '../../features/history/presentation/history_page.dart';
@@ -74,8 +75,11 @@ class _MainShellState extends State<MainShell> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        if (await _handleBack() && context.mounted) {
-          Navigator.of(context).pop();
+        if (await _handleBack()) {
+          // MainShell is the only route in the root navigator, so popping it
+          // would leave an empty navigator and a blank screen. Background the
+          // app, which is what a back press at a tab root should do.
+          await SystemNavigator.pop();
         }
       },
       child: Scaffold(

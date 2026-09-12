@@ -66,6 +66,46 @@ void main() {
       expect(busy, idle);
     });
 
+    testWidgets('shows the press state on a normal tap', (tester) async {
+      await tester.pumpWidget(
+        _host(PrimaryButton(label: 'Continue', onPressed: () {})),
+      );
+
+      double scaleOf() => tester
+          .widget<AnimatedScale>(find.byType(AnimatedScale))
+          .scale;
+
+      expect(scaleOf(), 1);
+
+      // Pointer down only — no long press. A tap recognizer here would lose
+      // the gesture arena to the button's own InkWell and never fire on a
+      // quick tap, which is what this guards.
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(FilledButton)),
+      );
+      await tester.pump();
+      expect(scaleOf(), lessThan(1));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(scaleOf(), 1);
+    });
+
+    testWidgets('a disabled button does not react to a press', (tester) async {
+      await tester.pumpWidget(_host(const PrimaryButton(label: 'Continue')));
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(FilledButton)),
+      );
+      await tester.pump();
+
+      expect(
+        tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale,
+        1,
+      );
+      await gesture.up();
+    });
+
     testWidgets('every variant is reachable to a screen reader', (
       tester,
     ) async {
