@@ -77,9 +77,11 @@ class TestResultPage extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xxs),
                     Text('ZMEN Analysis Report', style: AppTypography.heading),
                     const SizedBox(height: AppSpacing.lg),
-                    Text(
-                      _risk == RiskLevel.low ? '✅' : '⚠️',
-                      style: const TextStyle(fontSize: 56),
+                    _Arrival(
+                      child: Text(
+                        _risk == RiskLevel.low ? '✅' : '⚠️',
+                        style: AppTypography.emoji(56),
+                      ),
                     ),
                   ],
                 ),
@@ -137,21 +139,26 @@ class TestResultPage extends StatelessWidget {
                     const _ResultRow(label: 'Sperm Motility', value: 'n/a'),
                     const SizedBox(height: AppSpacing.lg),
                     Center(
-                      child: Column(
-                        children: [
-                          Text(
-                            'Possible Diagnosis:',
-                            style: AppTypography.subheading,
-                          ),
-                          const SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            classificationResult,
-                            style: AppTypography.body.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: _risk.color,
+                      child: _Arrival(
+                        // Just behind the glyph, so the verdict reads as one
+                        // arrival rather than two things appearing at once.
+                        delay: const Duration(milliseconds: 90),
+                        child: Column(
+                          children: [
+                            Text(
+                              'Possible Diagnosis:',
+                              style: AppTypography.subheading,
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: AppSpacing.xxs),
+                            Text(
+                              classificationResult,
+                              style: AppTypography.body.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: _risk.color,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -265,6 +272,84 @@ class _ResultRow extends StatelessWidget {
           Text(value, style: AppTypography.caption),
         ],
       ),
+    );
+  }
+}
+
+/// The report's one authored moment.
+///
+/// Three scans lead here, so the verdict settles in rather than appearing
+/// already placed. Nothing else on this page animates — a second effect would
+/// turn an arrival into decoration.
+class _Arrival extends StatefulWidget {
+  const _Arrival({required this.child, this.delay = Duration.zero});
+
+  final Widget child;
+  final Duration delay;
+
+  @override
+  State<_Arrival> createState() => _ArrivalState();
+}
+
+class _ArrivalState extends State<_Arrival>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: AppMotion.focal,
+  );
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+
+    // Read here rather than in initState: the decision depends on MediaQuery,
+    // and under reduced motion no timer should be scheduled at all — the
+    // verdict is simply already arrived.
+    if (AppMotion.isReduced(context)) {
+      _controller.value = 1;
+      return;
+    }
+    _begin();
+  }
+
+  Future<void> _begin() async {
+    if (widget.delay > Duration.zero) {
+      await Future<void>.delayed(widget.delay);
+    }
+    if (mounted) _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Reduced motion gets the result immediately. The verdict is the content;
+    // it must never be gated behind an animation that was asked not to run.
+    if (AppMotion.isReduced(context)) return widget.child;
+
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: AppMotion.decelerate,
+    );
+
+    return AnimatedBuilder(
+      animation: curved,
+      builder: (context, child) => Opacity(
+        opacity: curved.value,
+        child: Transform.translate(
+          offset: Offset(0, (1 - curved.value) * 10),
+          child: child,
+        ),
+      ),
+      child: widget.child,
     );
   }
 }

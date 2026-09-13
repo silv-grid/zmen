@@ -31,11 +31,19 @@ class PhaseHeader extends StatelessWidget {
           value: '${(progress * 100).round()} percent',
           child: ClipRRect(
             borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 4,
-              backgroundColor: AppColors.secondary.withValues(alpha: 0.3),
-              valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+            // Tweened rather than set: each phase is a separate route, so
+            // without this the bar cuts from a third to two thirds and the
+            // progress it is reporting is never actually seen to happen.
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: progress),
+              duration: AppMotion.scale(context, AppMotion.transition),
+              curve: AppMotion.decelerate,
+              builder: (context, value, _) => LinearProgressIndicator(
+                value: value,
+                minHeight: 4,
+                backgroundColor: AppColors.secondary.withValues(alpha: 0.3),
+                valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+              ),
             ),
           ),
         ),

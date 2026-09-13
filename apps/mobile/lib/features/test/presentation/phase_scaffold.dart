@@ -97,9 +97,27 @@ class _Hero extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
           border: Border.all(color: AppColors.muted),
         ),
-        child: data == null
-            ? Icon(placeholderIcon, size: 64, color: AppColors.muted)
-            : Image.memory(data, fit: BoxFit.cover),
+        // The photo replacing the placeholder is the only confirmation the
+        // capture worked, so it is worth making legible as a change.
+        child: AnimatedSwitcher(
+          duration: AppMotion.scale(context, AppMotion.state),
+          switchInCurve: AppMotion.decelerate,
+          switchOutCurve: AppMotion.accelerate,
+          child: data == null
+              ? Icon(
+                  placeholderIcon,
+                  key: const ValueKey('placeholder'),
+                  size: 64,
+                  color: AppColors.muted,
+                )
+              : Image.memory(
+                  data,
+                  key: ValueKey(data.lengthInBytes),
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                ),
+        ),
       ),
     );
   }

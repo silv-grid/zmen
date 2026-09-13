@@ -41,7 +41,7 @@ class CallDoctorPage extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    const Text('👨‍⚕️', style: TextStyle(fontSize: 56)),
+                    Text('👨‍⚕️', style: AppTypography.emoji(56)),
                     const SizedBox(height: AppSpacing.md),
                     Text(
                       'Even with great advancements in AI and technologies '

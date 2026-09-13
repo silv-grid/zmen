@@ -136,6 +136,24 @@ reporting which, and why:
 A route whose model is missing returns **503**, not 500 — the request was
 fine, the dependency is not.
 
+### Why a lightweight TFLite runtime is not enough
+
+`ai-edge-litert` and `tflite-runtime` install on any modern Python and look
+like a way around TensorFlow's 3.11 ceiling. They are not:
+`sperm_detect_version1.tflite` was converted with **Select TensorFlow ops**, so
+loading it under a builtin-only interpreter fails at the first node:
+
+```
+Select TensorFlow op(s), included in the given model, is(are) not supported by
+this interpreter ... Node number 0 (FlexTensorListReserve) failed to prepare.
+```
+
+Running the detector needs the Flex delegate, which means full TensorFlow and
+therefore Python 3.11. The Dockerfile already targets `python:3.11-slim`, so
+the Hugging Face Space is unaffected — this only bites when running the server
+on a newer local Python. The same applies to any future on-device port: an
+Android build would need `org.tensorflow:tensorflow-lite-select-tf-ops`.
+
 ## Firestore emulator
 
 Develop against the emulator to avoid burning daily quota:

@@ -87,7 +87,7 @@ class _FinishedTestPageState extends State<FinishedTestPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text('🎉', style: TextStyle(fontSize: 72)),
+              Text('🎉', style: AppTypography.emoji(72)),
               const SizedBox(height: AppSpacing.lg),
               Text(
                 'Test complete',

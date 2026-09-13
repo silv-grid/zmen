@@ -1,7 +1,10 @@
 @Tags(['golden'])
 library;
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/router/main_shell.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
@@ -23,7 +26,83 @@ import 'package:zmen_mobile/features/test/presentation/viscosity_test_page.dart'
 ///
 /// These are review artifacts, not assertions about pixels — they are tagged
 /// `golden` so a normal `flutter test` run skips them and they cannot fail CI
-/// over a font-rendering difference.
+/// over a font-rendering difference. They double as the screenshots in the
+/// README, which is why real fonts are loaded below.
+///
+/// `flutter test` ships no fonts, so text renders as filled boxes by default.
+/// Roboto and the Material icon font are taken from the Flutter SDK's own
+/// cache, located relative to the running Dart executable so this works on any
+/// machine rather than only where the SDK happens to live here.
+Future<void> _loadFonts() async {
+  // `flutter test` ships no fonts, so text renders as filled boxes unless the
+  // families the app asks for are registered. Roboto and the Material icon
+  // font are taken from the Flutter SDK's own cache. The layout of that cache
+  // relative to the Dart executable differs between SDK installs, so several
+  // candidates are tried rather than assuming one.
+  final exe = Directory(File(Platform.resolvedExecutable).parent.path);
+  final candidates = <Directory>[
+    exe.parent.parent, // <flutter>/bin/cache  (dart-sdk/bin/dart)
+    exe.parent.parent.parent,
+    exe.parent,
+  ];
+
+  Directory? fonts;
+  for (final base in candidates) {
+    final dir = Directory('${base.path}/artifacts/material_fonts');
+    if (dir.existsSync()) {
+      fonts = dir;
+      break;
+    }
+  }
+
+  if (fonts == null) {
+    // Loud on purpose: silently falling back produces box-glyph screenshots
+    // that look like a rendering bug rather than a missing font.
+    // ignore: avoid_print
+    print('WARNING: material_fonts not found; text will render as boxes.');
+    return;
+  }
+
+  Future<void> load(String family, List<String> files) async {
+    final loader = FontLoader(family);
+    var added = 0;
+    for (final file in files) {
+      final f = File('${fonts!.path}/$file');
+      if (!f.existsSync()) continue;
+      // Synchronous read wrapped in a completed Future: testWidgets runs in
+      // a fake-async zone where real async I/O never settles.
+      loader.addFont(Future.value(ByteData.view(f.readAsBytesSync().buffer)));
+      added++;
+    }
+    if (added > 0) await loader.load();
+  }
+
+  await load('Roboto', [
+    'roboto-regular.ttf',
+    'roboto-medium.ttf',
+    'roboto-bold.ttf',
+    'roboto-black.ttf',
+  ]);
+  await load('MaterialIcons', ['materialicons-regular.otf']);
+
+  // Roboto carries no emoji glyphs, and the design uses a few (the greeting
+  // wave, the result verdict). Registering the OS emoji font into the same
+  // family group lets the shaper fall back for those codepoints instead of
+  // drawing tofu boxes in the screenshots.
+  for (final (family, path) in const [
+    ('Segoe UI Emoji', r'C:\Windows\Fonts\seguiemj.ttf'),
+    ('Apple Color Emoji', '/System/Library/Fonts/Apple Color Emoji.ttc'),
+    ('Noto Color Emoji', '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf'),
+  ]) {
+    final f = File(path);
+    if (!f.existsSync()) continue;
+    final loader = FontLoader(family)
+      ..addFont(Future.value(ByteData.view(f.readAsBytesSync().buffer)));
+    await loader.load();
+    break;
+  }
+}
+
 Future<void> _shoot(
   WidgetTester tester,
   String name,
@@ -37,7 +116,10 @@ Future<void> _shoot(
   await tester.pumpWidget(
     MaterialApp(theme: AppTheme.light, home: page, debugShowCheckedModeBanner: false),
   );
-  await tester.pump(const Duration(milliseconds: 400));
+  // Settle rather than pump a fixed slice: the report's verdict arrives on a
+  // delayed curve, and a fixed pump captured it mid-fade — an empty gap in the
+  // screenshot that looked like missing content.
+  await tester.pumpAndSettle();
 
   await expectLater(
     find.byType(MaterialApp),
@@ -46,6 +128,9 @@ Future<void> _shoot(
 }
 
 void main() {
+  // Once for the suite, outside any test's fake-async zone.
+  setUpAll(_loadFonts);
+
   testWidgets('login', (t) => _shoot(t, 'login', const LoginPage()));
   testWidgets('signup', (t) => _shoot(t, 'signup', const SignUpPage()));
   testWidgets('shell_home', (t) => _shoot(t, 'shell_home', const MainShell()));

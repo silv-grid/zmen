@@ -186,7 +186,7 @@ class _StartTestCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Text('👋', style: TextStyle(fontSize: 64)),
+          Text('👋', style: AppTypography.emoji(64)),
           const SizedBox(height: AppSpacing.md),
           Text(
             'Be there for your wife and kids.\n'
