@@ -49,7 +49,7 @@ preserved at `docs/legacy-backend-core-spec.md`.
 The app is rebuilt to match the team's FlutterFlow design: a five-slot
 navigation bar (Home · History · Test · Maps · Settings), the three-phase test
 flow, the ZMEN Analysis Report, history, account settings, help, and legal
-pages. `flutter analyze` is clean and 26 tests pass; the AI server passes 51.
+pages. `flutter analyze` is clean and 35 tests pass; the AI server passes 51.
 
 **The AI pipelines are verified working** — the pH reader and the ONNX
 classifier are exercised end-to-end over HTTP in `services/ai-server/tests`.

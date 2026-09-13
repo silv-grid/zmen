@@ -13,6 +13,16 @@ class TestFlowState {
     this.viscosity,
   });
 
+  /// Rebuilds the measured values from a stored `pro_assessments` document,
+  /// so a result reopened from History renders through the same report page.
+  /// Images are not stored (docs/ARCHITECTURE.md §3), so they stay null.
+  factory TestFlowState.fromAssessment(Map<String, dynamic> data) =>
+      TestFlowState(
+        phLevel: (data['phLevel'] as num?)?.toDouble(),
+        spermConcentration: (data['spermConcentration'] as num?)?.toDouble(),
+        viscosity: (data['viscosity'] as num?)?.toDouble(),
+      );
+
   final XFile? phImage;
   final double? phLevel;
   final XFile? semenImage;

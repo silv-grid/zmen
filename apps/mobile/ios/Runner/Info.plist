@@ -53,6 +53,12 @@
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
+	<key>NSCameraUsageDescription</key>
+	<string>ZMEN uses the camera to photograph your pH strip and semen sample for analysis.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ZMEN can analyse a strip or sample photo you have already taken.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>ZMEN uses your location to find hospitals and urologists near you.</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

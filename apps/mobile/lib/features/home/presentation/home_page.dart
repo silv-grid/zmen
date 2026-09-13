@@ -7,6 +7,7 @@ import '../../../data/models/risk_level.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
 import '../../doctor/presentation/call_doctor_page.dart';
+import '../../history/presentation/history_detail_page.dart';
 import '../../history/presentation/history_page.dart';
 import '../../profile/presentation/account_settings_page.dart';
 import '../../test/presentation/start_test_page.dart';
@@ -131,10 +132,22 @@ class _HomePageState extends State<HomePage> {
                           date: _formatDate(entry.createdAt),
                           diagnosis: entry.result,
                           risk: RiskLevel.fromBadge(entry.resultBadge),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => HistoryDetailPage(entry: entry),
+                            ),
+                          ),
                         ),
                     ],
                   );
                 },
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              // A listed diagnosis is still a result, so it carries the same
+              // disclaimer the full report does.
+              Text(
+                'Screening support only. Not a diagnosis.',
+                style: AppTypography.caption,
               ),
               const SizedBox(height: AppSpacing.xl),
               PrimaryButton(

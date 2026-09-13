@@ -98,10 +98,11 @@ flutter run \
 
 The app requests: **camera** (PRO scans), **location** (nearby doctor
 finder), **internet** (all network calls). Declared in
-`android/app/src/main/AndroidManifest.xml`; iOS needs the matching
-`NSCameraUsageDescription` / `NSLocationWhenInUseUsageDescription` entries in
-`Info.plist` before an iOS build — not yet added, since this project has only
-been run against Android.
+`android/app/src/main/AndroidManifest.xml` and, for iOS, as
+`NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, and
+`NSLocationWhenInUseUsageDescription` in `ios/Runner/Info.plist`. Those strings
+are not optional on iOS: the system terminates an app that requests a
+permission without one. No iOS build has been run yet.
 
 ## Verifying
 

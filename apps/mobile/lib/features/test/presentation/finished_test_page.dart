@@ -54,7 +54,7 @@ class _FinishedTestPageState extends State<FinishedTestPage> {
         classificationResult: widget.classificationResult,
         phLevel: phLevel,
         spermConcentration: concentration,
-        viscosity: state.viscosity ?? 0,
+        viscosity: state.viscosity,
         abnormalCount: abnormal.length,
         abnormalParameters: abnormal,
       );

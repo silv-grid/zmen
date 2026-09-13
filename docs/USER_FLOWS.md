@@ -54,6 +54,7 @@ firing that the instant someone signs in is a surprising permission prompt.
 | `FinishedTestPage` | `H_FinishedTestPage` | Persists the assessment |
 | `TestResultPage` | `I_TestResultPage` | ZMEN Analysis Report |
 | `HistoryPage` | `HistoryPage` | App results / device kit results |
+| `HistoryDetailPage` | `History_TestResult_Page` | A past result reopened as its full report |
 | `AccountSettingsPage` | `ProfilePage` | Profile card + settings list |
 | `EditProfilePage` | `EditProfile_Page` | Username, age, address |
 | `CallDoctorPage` | `CallDoctorPage` | Call a Doctor / Find a Hospital |
@@ -127,8 +128,16 @@ The AI server sleeps on the free tier. `PhTestPage` fires `GET /health` in
 HomePage  Previous Tests preview (limit 4)
   → "View More" → HistoryPage
        Zmen Mobile App Results   ← /users/{uid}/history, limit 20
+         → tap a row → HistoryDetailPage
+              fetch pro_assessments/{sourceId}
+              → TestResultPage, dated when the test was taken
        Zmen Device Kit Results   ← always empty; no hardware sync exists
 ```
+
+A history entry stores only a summary; the measured values live in the
+assessment it points at. The detail view renders them through the same report
+page a fresh test ends on, so the two cannot drift apart. Both lists carry the
+not-a-diagnosis disclaimer, since a listed diagnosis is still a result.
 
 The device-kit section renders its empty state rather than being hidden, so the
 structure stays honest about what is and is not wired up.

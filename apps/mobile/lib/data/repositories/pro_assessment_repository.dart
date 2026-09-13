@@ -33,7 +33,10 @@ class ProAssessmentRepository {
     required String classificationResult,
     required double phLevel,
     required double spermConcentration,
-    required double viscosity,
+    // Null when the user skipped the optional viscosity phase. Persisting 0
+    // instead would make a skipped step indistinguishable from a real reading
+    // once the report is reopened from History.
+    required double? viscosity,
     required int abnormalCount,
     required List<String> abnormalParameters,
   }) async {

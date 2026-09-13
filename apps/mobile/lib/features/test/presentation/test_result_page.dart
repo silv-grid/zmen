@@ -15,11 +15,19 @@ class TestResultPage extends StatelessWidget {
     required this.flowState,
     required this.classificationResult,
     this.saveError,
+    this.date,
+    this.closeLabel = 'Back to Home',
   });
 
   final TestFlowState flowState;
   final String classificationResult;
   final String? saveError;
+
+  /// When the test was taken. Null means just now; History passes the stored
+  /// timestamp so a reopened report does not show today's date.
+  final DateTime? date;
+
+  final String closeLabel;
 
   RiskLevel get _risk => RiskLevel.fromClassification(classificationResult);
 
@@ -61,7 +69,7 @@ class TestResultPage extends StatelessWidget {
                 child: Column(
                   children: [
                     Text(
-                      _formatDate(DateTime.now()),
+                      _formatDate(date ?? DateTime.now()),
                       style: AppTypography.caption.copyWith(
                         color: AppColors.secondaryOnLight,
                       ),
@@ -203,7 +211,7 @@ class TestResultPage extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               PrimaryButton(
-                label: 'Back to Home',
+                label: closeLabel,
                 variant: AppButtonVariant.ghost,
                 onPressed: () =>
                     Navigator.of(context).popUntil((r) => r.isFirst),

@@ -5,6 +5,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/history_entry.dart';
 import '../../../data/models/risk_level.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
+import 'history_detail_page.dart';
 
 /// Matches `HistoryPage`: "Previous Tests", then results grouped by where they
 /// came from — the app itself versus the ZMEN device kit.
@@ -95,10 +96,22 @@ class _HistoryPageState extends State<HistoryPage> {
                           date: _formatDate(entry.createdAt),
                           diagnosis: entry.result,
                           risk: RiskLevel.fromBadge(entry.resultBadge),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => HistoryDetailPage(entry: entry),
+                            ),
+                          ),
                         ),
                     ],
                   );
                 },
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              // A listed diagnosis is still a result, so it carries the same
+              // disclaimer the full report does.
+              Text(
+                'Screening support only. Not a diagnosis.',
+                style: AppTypography.caption,
               ),
               const SizedBox(height: AppSpacing.xl),
               Center(
