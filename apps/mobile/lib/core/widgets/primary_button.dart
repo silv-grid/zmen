@@ -47,7 +47,13 @@ class _PrimaryButtonState extends State<PrimaryButton> {
         : isSecondary
         ? AppColors.secondary
         : AppColors.primary;
-    final foreground = isGhost ? AppColors.primary : AppColors.white;
+
+    // The secondary variant is a Material tonal button: a light fill carries
+    // dark text. White on the light periwinkle measured 2.8:1, under the 4.5:1
+    // floor for a 16px label; navy on the same fill is 5.3:1.
+    final foreground = isGhost || isSecondary
+        ? AppColors.primary
+        : AppColors.white;
 
     return Semantics(
       button: true,

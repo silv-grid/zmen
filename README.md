@@ -12,29 +12,115 @@ and get a risk classification from models running on a small inference server.
 
 ---
 
-## The app
+## Contents
 
-| Home | The test | The report |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/shell_home.png" width="240" alt="Home screen with the ZMEN wordmark, a greeting, a Start a Test Now card, and the bottom navigation bar"> | <img src="docs/screenshots/start_test.png" width="240" alt="Important reminders before the test, as four cards above a not-a-diagnosis caution"> | <img src="docs/screenshots/result_normal.png" width="240" alt="ZMEN Analysis Report showing sperm count, viscosity, pH and the possible diagnosis"> |
+- [Every screen](#every-screen)
+- [How a test works](#how-a-test-works)
+- [Architecture](#architecture)
+- [Built to cost nothing](#built-to-cost-nothing)
+- [Repository layout](#repository-layout)
+- [Getting it running](#getting-it-running)
+- [Testing and verification](#testing-and-verification)
+- [The models](#the-models)
+- [Design system](#design-system)
+- [Status and known limits](#status-and-known-limits)
 
-| Sign in | Viscosity phase | Call a doctor |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/login.png" width="240" alt="Sign in screen with email and password fields"> | <img src="docs/screenshots/viscosity.png" width="240" alt="Phase three viscosity screen with a slider and a skip option"> | <img src="docs/screenshots/call_doctor.png" width="240" alt="Call a Doctor screen offering to call a doctor or find a hospital"> |
+---
 
-More in [`docs/screenshots/`](docs/screenshots) — account settings, help,
-privacy, sign-up, and the BPH result.
+## Every screen
 
-These are rendered from the widget tests, so they cannot drift from the code:
+All screenshots are rendered from the widget tests, so they cannot drift away
+from the code. Regenerate them with:
 
 ```bash
 cd apps/mobile
 flutter test test/screens_golden_test.dart --update-goldens --run-skipped
 ```
 
+### Getting in
+
+| Sign in | Sign up | Verify email |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/login.png" width="230" alt="Sign in screen: ZMEN wordmark above email and password fields, a Log In button, and a Sign Up link"> | <img src="docs/screenshots/signup.png" width="230" alt="Sign up screen with username, email, password and confirm password fields"> | <img src="docs/screenshots/verify_email.png" width="230" alt="Verify your email screen with resend and sign out options"> |
+
+Email verification is not cosmetic: the Firestore rules require a verified
+address before any result can be written, so an unverified account genuinely
+cannot complete a test.
+
+### Home and history
+
+| Home | History | A past report |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/shell_home.png" width="230" alt="Home screen with a greeting, a Start a Test Now card, a Previous Tests preview, and the five-slot navigation bar"> | <img src="docs/screenshots/history.png" width="230" alt="History screen grouped into Zmen Mobile App Results and Zmen Device Kit Results"> | <img src="docs/screenshots/result_normal.png" width="230" alt="ZMEN Analysis Report showing sperm count, viscosity, pH and a Normal diagnosis"> |
+
+Home shows the four most recent results; History shows twenty. Tapping any row
+reopens that test's full report, dated when it was taken. The device-kit
+section shows its empty state rather than hiding, because no hardware sync
+exists yet and pretending otherwise would be dishonest.
+
+### The test
+
+| Reminders | Phase one — pH | Phase two — semen |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/start_test.png" width="230" alt="Important reminders before the test as four cards above a caution note"> | <img src="docs/screenshots/ph_test.png" width="230" alt="Phase one pH testing with an explainer and a capture button"> | <img src="docs/screenshots/semen_test.png" width="230" alt="Phase two semen image processing with an explainer and a capture button"> |
+
+| Phase three — viscosity | Normal result | BPH result |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/viscosity.png" width="230" alt="Phase three viscosity with a slider and a skip option"> | <img src="docs/screenshots/result_normal.png" width="230" alt="Report with a Normal diagnosis"> | <img src="docs/screenshots/result_bph.png" width="230" alt="Report with a BPH diagnosis and abnormal metrics"> |
+
+### Care and settings
+
+| Call a doctor | Find a hospital | Account settings |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/call_doctor.png" width="230" alt="Call a Doctor screen with call and find-a-hospital actions above a disclaimer"> | <img src="docs/screenshots/maps.png" width="230" alt="Nearby Care showing the location permission required state with a Try Again button"> | <img src="docs/screenshots/account.png" width="230" alt="Account Settings with a profile card and links to privacy, terms, help and log out"> |
+
+| Edit profile | Help and guides | Privacy |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/edit_profile.png" width="230" alt="Edit Profile with username, age and address fields"> | <img src="docs/screenshots/help.png" width="230" alt="Help and Guides with a featured video and a tutorial list"> | <img src="docs/screenshots/privacy.png" width="230" alt="Privacy page describing what the app collects"> |
+
+[Terms](docs/screenshots/terms.png) is in the same place.
+
+The Maps shot above is the permission-refused state on purpose — it is the one
+users actually hit when they decline the prompt, and the recovery path matters
+more than a happy-path map.
+
 ---
 
-## How it works
+## How a test works
+
+```text
+Home ─ "Start a Test Now" ─┐          the flow is pushed over the shell, so a
+                           │          stray tab tap cannot abandon it midway
+                           ▼
+  Reminders ──▶ pH ──▶ Semen ──▶ Viscosity ──▶ Saving ──▶ Report
+                │        │          (optional)      │
+                │        │                          └─ one atomic write:
+                ▼        ▼                             the assessment and its
+        POST /detect-ph  POST /sperm-count             history row together
+                                    │
+                                    ▼
+                          POST /predict → Normal | BPH
+```
+
+| Phase | Input | How it is read |
+|---|---|---|
+| One | Litmus strip photo | OpenCV + SciPy: four band hues through a threshold tree |
+| Two | Microscopy photo | TFLite object detector; detections become a concentration |
+| Three | Slider, **optional** | Entered by hand — no model estimates viscosity |
+
+All three feed an ONNX random forest returning `Normal` or `BPH`. The measured
+values are *also* checked against WHO 2021 reference ranges independently of
+the model, so a passing classification with an out-of-range value is still
+visible. Full detail and validation status in [`docs/SCORING.md`](docs/SCORING.md).
+
+Results carry forward between phases, so a failure at the viscosity step never
+costs the two scans already taken. Skipping viscosity records it as blank
+rather than zero — a stored `0` would be indistinguishable from a real reading
+when the report is reopened later.
+
+---
+
+## Architecture
 
 ```text
 ┌─────────────────────────────┐
@@ -51,44 +137,51 @@ flutter test test/screens_golden_test.dart --update-goldens --run-skipped
 └────────┘ └──────────┘ └──────────────┘
 ```
 
-Three backends, each doing one job. Firebase owns identity and the two
-collections that must persist. The AI server is stateless and never touches
-the database — the app is the only writer, so the security rules are the only
-thing between a user and their data. Overpass is queried live and stores
-nothing.
+Three backends, each with one job:
 
-**Scan photos are never stored.** They go to the AI server in memory, are
-analysed, and discarded; only the resulting numbers are saved.
+- **Firebase** owns identity and the two collections that must persist. Every
+  record lives under `/users/{uid}/…`, so ownership is structural — a query
+  cannot span users even by mistake. Assessments are append-only.
+- **The AI server** is stateless and never touches the database. The app is the
+  only writer, which keeps the security rules the single thing standing
+  between a user and their data.
+- **Overpass** is queried live and stores nothing.
 
-### The three phases
+**Scan photos are never stored.** They reach the AI server in memory, are
+analysed, and discarded; only the resulting numbers are saved. That began as a
+cost constraint and turned out to be the better design for medical images.
 
-| Phase | Input | How it is read |
-|---|---|---|
-| pH | Litmus strip photo | OpenCV + SciPy: four band hues through a threshold tree |
-| Semen | Microscopy photo | TFLite object detector, count converted to concentration |
-| Viscosity | Slider, **optional** | Entered by hand; no model estimates it |
-
-All three feed an ONNX random forest that returns `Normal` or `BPH`. Measured
-values are also checked against WHO 2021 reference ranges independently of the
-model. Full detail and validation status in [`docs/SCORING.md`](docs/SCORING.md).
+More in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
+[`docs/FIRESTORE_SCHEMA.md`](docs/FIRESTORE_SCHEMA.md) and
+[`docs/USER_FLOWS.md`](docs/USER_FLOWS.md).
 
 ---
 
 ## Built to cost nothing
 
-No credit card, anywhere. Firebase stays on the free **Spark** plan (Auth and
-Firestore only — Blaze, Cloud Functions, and Cloud Storage all require a card
-and are not used). The AI server is sized for a free Hugging Face Space, and
-the hospital finder uses OpenStreetMap rather than Google Places, which would
-need billing. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §3.
+No credit card, anywhere.
+
+| Need | Choice | Why it is free |
+|---|---|---|
+| Auth and data | Firebase **Spark** | 50k reads/day, no card. Blaze, Cloud Functions and Cloud Storage all need one and are unused |
+| AI inference | Hugging Face Space, free CPU | No card. Sleeps when idle; the app wakes it on the pH screen |
+| Nearby care | OpenStreetMap Overpass | Free and keyless. Google Places would need billing |
+| Dev tunnel | ngrok free | Already used by the original server |
+
+The trade-offs are real and documented: cold starts of 30–60s on a sleeping
+Space, and Overpass coverage that varies by region.
 
 ---
 
-## Layout
+## Repository layout
 
 ```text
 apps/mobile/          Flutter app — the deliverable
-services/ai-server/   FastAPI inference service and the model files
+  lib/core/           theme, motion tokens, shared widgets, the nav shell
+  lib/data/           models, repositories, AI and Overpass clients
+  lib/features/       auth, home, test, history, doctor, profile, help, legal
+  test/               42 tests, plus the screenshot renders
+services/ai-server/   FastAPI inference service, the model files, 51 tests
 firebase/             Firestore rules, indexes, emulator config
 legacy/               The original Expo app, imported with its history
 docs/                 Architecture, scoring, flows, setup, roadmap, screenshots
@@ -101,47 +194,153 @@ code, only a specification, preserved at
 
 ---
 
-## Running it
+## Getting it running
 
-Full instructions in [`docs/SETUP.md`](docs/SETUP.md). In short:
+Full instructions in [`docs/SETUP.md`](docs/SETUP.md). The short version:
+
+### 1. AI server
+
+Needs **Python 3.11** — TensorFlow publishes no wheels above it, and the
+detector cannot run without full TensorFlow (see [The models](#the-models)).
 
 ```bash
-# AI server — needs Python 3.11 (TensorFlow ships no wheels above it)
-cd services/ai-server && pip install -r requirements.txt && python main.py
-
-# App
-cd apps/mobile && flutter pub get
-flutter run --dart-define=AI_SERVER_URL=http://10.0.2.2:8000 \
-            --dart-define=AI_SERVER_API_KEY=<your key>
+cd services/ai-server
+py -3.11 -m venv .venv && source .venv/Scripts/activate   # Git Bash on Windows
+pip install -r requirements.txt
+cp .env.example .env          # set API_KEY to a long random string
+python main.py                # docs at http://127.0.0.1:8000/docs
 ```
 
-### Verify
+### 2. Firebase (free Spark plan)
+
+Create a project, enable **Email/Password** auth, create a Firestore database,
+then:
+
+```bash
+cd apps/mobile && flutterfire configure    # writes firebase_options.dart
+cd ../../firebase && firebase deploy --only firestore:rules,firestore:indexes
+```
+
+`firebase_options.dart` is gitignored and ships as a placeholder, so everyone
+generates their own.
+
+### 3. The app
+
+```bash
+cd apps/mobile && flutter pub get
+flutter run --dart-define=AI_SERVER_URL=http://10.0.2.2:8000 \
+            --dart-define=AI_SERVER_API_KEY=<the same key as the server>
+```
+
+`10.0.2.2` is the Android emulator's alias for your machine; use your LAN IP
+for a physical device, or the Space URL once deployed.
+
+**Permissions:** camera (scans), location (hospital finder), internet. Declared
+in the Android manifest and in `ios/Runner/Info.plist` — iOS terminates an app
+that requests a permission without a usage string.
+
+---
+
+## Testing and verification
 
 ```bash
 cd apps/mobile        && flutter analyze && flutter test   # 42 tests
 cd services/ai-server && python -m pytest                  # 51 tests
 ```
 
+What the tests actually cover:
+
+- **The pH reader and the ONNX classifier end-to-end over HTTP**, against
+  generated strip images — these are real inference runs, not mocks.
+- WHO reference boundaries, risk-tier mapping, and rebuilding a report from a
+  stored assessment.
+- Navigation: the five destinations, and that starting a test pushes over the
+  shell rather than inside a tab.
+- Button states, the reduced-motion path, and the phone-width frame.
+- The TFLite detector is covered only for its failure path, for the reason
+  below.
+
 ---
 
-## Status
+## The models
 
-Everything in the screenshots is built and wired: authentication, the full
-three-phase test, the report, history with each row reopening its full report,
-account settings, help, legal, and the hospital finder.
+Both live in `services/ai-server/models/` and came from the original
+`Zmen-Backend-Server` repository unchanged.
 
-**Verified working:** the pH reader and the ONNX classifier are exercised
-end-to-end over HTTP against generated strip images in
-`services/ai-server/tests`.
+| File | Size | Role |
+|---|---|---|
+| `sperm_detect_version1.tflite` | 4.7 MB | Object detector; detections become a concentration |
+| `random_forest_huawei.onnx` | 31 KB | Classifies `Normal` vs `BPH` from three features |
+
+**The detector needs full TensorFlow.** A lightweight runtime such as
+`ai-edge-litert` installs on any modern Python but refuses the model:
+
+```
+Node number 0 (FlexTensorListReserve) failed to prepare.
+```
+
+It was converted with **Select TensorFlow ops**, so it needs the Flex delegate
+— and therefore Python 3.11. The Dockerfile already targets `python:3.11-slim`,
+so a deployed Space is unaffected; this only bites when running the server on a
+newer local Python. Any future on-device port would need
+`org.tensorflow:tensorflow-lite-select-tf-ops`.
+
+Models load lazily, so one missing artefact no longer takes the server down
+with it. `/health` reports each model separately, and a route whose model is
+unavailable returns **503**, not 500:
+
+```json
+{"status": "degraded",
+ "models": {"sperm_detector": "... No module named 'tensorflow'",
+            "risk_classifier": "ready"}}
+```
+
+---
+
+## Design system
+
+Ported from the team's FlutterFlow project, which is the visual source of
+truth. Page-by-page mapping in [`docs/USER_FLOWS.md`](docs/USER_FLOWS.md).
+
+- **Colour.** Brand navy `#080890` and periwinkle `#8F8FF0`. Text uses darkened
+  `*OnLight` variants so every label clears WCAG AA — the raw periwinkle is
+  2.8:1 as text and is reserved for fills and icons.
+- **Type.** Roboto, pinned. Left unpinned it resolved to San Francisco on iOS
+  and to whatever a browser offered on web, which changes the metrics the
+  spacing was tuned against.
+- **Motion.** Three moments only: the progress bar advancing between phases,
+  a captured photo arriving, and the report's verdict settling in. All collapse
+  to nothing under the system's Remove-animations setting, and the verdict is
+  never gated behind an animation someone asked not to run.
+- **Layout.** The design's frame is 393×852. On the web the app is capped at
+  480pt and centred, so a desktop browser shows the phone layout rather than
+  buttons stretched across a monitor.
+
+---
+
+## Status and known limits
+
+Everything in the screenshots is built and wired.
 
 **Two things still need accounts**, and neither can be done from the code:
 
 1. `flutterfire configure` against a real Firebase project. Until then sign-in
-   and saved results do not work — the app still launches and runs the test.
-2. A Hugging Face Space for the AI server (`docs/SETUP.md` §3).
+   and saved results do not work — the app still launches and runs the test,
+   and says plainly that it is not connected.
+2. A Hugging Face Space for the AI server.
 
-**Known limits:** the sperm detector needs full TensorFlow, so it cannot run on
-Python 3.12+; the pH thresholds and the classifier are inherited uncalibrated;
-and the URO urine-strip analyser described in the legacy documentation was
-never built. All recorded in [`docs/ROADMAP.md`](docs/ROADMAP.md) and
+**Known limits, all deliberate and recorded:**
+
+- The pH thresholds were inherited uncalibrated — tuned against one brand of
+  strip under unknown lighting.
+- The classifier ships without a training script, so it cannot be retrained or
+  audited.
+- The concentration formula uses the raw detection count rather than the
+  confidence-filtered one. That is the original behaviour, kept so results do
+  not silently change; both counts are returned so it can be corrected.
+- Sperm motility and volume are not measured at all — no model exists for them.
+- The URO urine-strip analyser described in the legacy documentation was never
+  built. It needs the kit's reference colour chart before any code can be.
+
+Full list in [`docs/ROADMAP.md`](docs/ROADMAP.md) and
 [`docs/SCORING.md`](docs/SCORING.md).

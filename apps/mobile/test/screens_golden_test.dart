@@ -14,6 +14,13 @@ import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/help/presentation/help_page.dart';
 import 'package:zmen_mobile/features/legal/presentation/privacy_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
+import 'package:zmen_mobile/features/auth/presentation/verify_email_screen.dart';
+import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
+import 'package:zmen_mobile/features/history/presentation/history_page.dart';
+import 'package:zmen_mobile/features/legal/presentation/terms_page.dart';
+import 'package:zmen_mobile/features/profile/presentation/edit_profile_page.dart';
+import 'package:zmen_mobile/features/test/presentation/ph_test_page.dart';
+import 'package:zmen_mobile/features/test/presentation/semen_test_page.dart';
 import 'package:zmen_mobile/features/test/domain/test_flow_state.dart';
 import 'package:zmen_mobile/features/test/presentation/start_test_page.dart';
 import 'package:zmen_mobile/features/test/presentation/test_result_page.dart';
@@ -108,6 +115,7 @@ Future<void> _shoot(
   String name,
   Widget page, {
   Size size = const Size(393, 852), // the design's reference frame
+  bool settle = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -116,10 +124,18 @@ Future<void> _shoot(
   await tester.pumpWidget(
     MaterialApp(theme: AppTheme.light, home: page, debugShowCheckedModeBanner: false),
   );
-  // Settle rather than pump a fixed slice: the report's verdict arrives on a
-  // delayed curve, and a fixed pump captured it mid-fade — an empty gap in the
-  // screenshot that looked like missing content.
-  await tester.pumpAndSettle();
+  if (settle) {
+    // Settle rather than pump a fixed slice: the report's verdict arrives on a
+    // delayed curve, and a fixed pump captured it mid-fade — an empty gap in
+    // the screenshot that looked like missing content.
+    await tester.pumpAndSettle();
+  } else {
+    // Screens that kick off network or platform work on mount never settle in
+    // a test, so they are pumped a fixed number of frames instead.
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+  }
 
   await expectLater(
     find.byType(MaterialApp),
@@ -184,4 +200,50 @@ void main() {
     (t) => _shoot(t, 'account', const AccountSettingsPage()),
   );
   testWidgets('privacy', (t) => _shoot(t, 'privacy', const PrivacyPage()));
+  testWidgets('terms', (t) => _shoot(t, 'terms', const TermsPage()));
+  testWidgets(
+    'edit_profile',
+    (t) => _shoot(t, 'edit_profile', const EditProfilePage()),
+  );
+  testWidgets('history', (t) => _shoot(t, 'history', const HistoryPage()));
+  testWidgets(
+    'verify_email',
+    (t) => _shoot(t, 'verify_email', const VerifyEmailScreen()),
+  );
+  testWidgets(
+    'ph_test',
+    (t) => _shoot(t, 'ph_test', const PhTestPage(), settle: false),
+  );
+  testWidgets(
+    'semen_test',
+    (t) => _shoot(
+      t,
+      'semen_test',
+      SemenTestPage(flowState: TestFlowState(phLevel: 7.2)),
+      settle: false,
+    ),
+  );
+  testWidgets('maps', (t) async {
+    // The location plugin never answers in a test, so the screen would sit on
+    // a spinner forever. Answering "denied" captures the state a user
+    // actually meets when they decline the permission prompt.
+    const channel = MethodChannel('flutter.baseflow.com/geolocator');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          switch (call.method) {
+            case 'isLocationServiceEnabled':
+              return true;
+            case 'checkPermission':
+            case 'requestPermission':
+              return 0; // LocationPermission.denied
+          }
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+
+    await _shoot(t, 'maps', const FindHospitalPage(), settle: false);
+  });
 }
