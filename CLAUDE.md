@@ -64,7 +64,7 @@ The Firebase emulator needs Java 21 (ELE-8); until it is installed, emulator-bas
 
 - Start every issue in plan mode. The Lead approves the plan before code is written.
 - One issue at a time, one purpose per issue.
-- **Shell commands:** you already start in your own worktree. Never `cd` to an absolute path. Use paths relative to the worktree root, and run one simple command per call. Do not chain commands with `;`, `&&` or `|`. Simple commands match the permission allowlist; chains trigger a manual prompt.
+- **Shell commands:** agents run as subagents of the Lead's session, so a shell does not start in your worktree, and `cd` does not persist between calls. Use absolute paths into **your own** worktree only (for example `git -C /home/kariya/projects/zmen-qa status`), and run one simple command per call, with no `;`, `&&` or `|` chains. The only allowed chain is the Flutter form, which needs a working directory: `bash -ic 'cd /home/kariya/projects/<your-worktree>/apps/mobile && flutter <args>'`. Use the same form for `dart`.
 - Comment on the Linear issue when you start, when blocked, and when finished (with test output).
 - Move your issue to `In Review` when finished. Only QA moves issues to `Done`.
 - **Stuck:** same error after 2 attempts, or about 30 minutes without progress: stop, comment with what you tried and the exact error, add the `blocked` label, and wait.
