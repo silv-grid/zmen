@@ -84,30 +84,40 @@ Future<void> _shoot(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.light,
-      home: page,
-      debugShowCheckedModeBanner: false,
-    ),
-  );
-  if (settle) {
-    // Settle rather than pump a fixed slice: the report's verdict arrives on a
-    // delayed curve, and a fixed pump captured it mid-fade — an empty gap in
-    // the screenshot that looked like missing content.
-    await tester.pumpAndSettle();
-  } else {
-    // Screens that kick off network or platform work on mount never settle in
-    // a test, so they are pumped a fixed number of frames instead.
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 250));
+  // flutter_test disables shadow blur, which draws every BoxShadow as a hard
+  // band. Turn it on for the capture. The reset must happen inside the test
+  // body: resetting in tearDown trips the "painting debug variable was
+  // changed" invariant check.
+  final shadowsWereDisabled = debugDisableShadows;
+  debugDisableShadows = false;
+  try {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: page,
+        debugShowCheckedModeBanner: false,
+      ),
+    );
+    if (settle) {
+      // Settle rather than pump a fixed slice: the report's verdict arrives on a
+      // delayed curve, and a fixed pump captured it mid-fade — an empty gap in
+      // the screenshot that looked like missing content.
+      await tester.pumpAndSettle();
+    } else {
+      // Screens that kick off network or platform work on mount never settle in
+      // a test, so they are pumped a fixed number of frames instead.
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
     }
-  }
 
-  await expectLater(
-    find.byType(MaterialApp),
-    matchesGoldenFile('goldens/$name.png'),
-  );
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  } finally {
+    debugDisableShadows = shadowsWereDisabled;
+  }
 }
 
 /// The page is always pushed in the real app, so its back arrow (hidden when
@@ -126,9 +136,9 @@ class _PushedState extends State<_Pushed> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => widget.page),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => widget.page));
     });
   }
 
