@@ -46,9 +46,9 @@ class Facility {
 | `specialties` | `healthcare:speciality` split on `;`: `urology` → urology, `andrology` → andrology, `fertility`, `reproductive_medicine` or `infertility` → fertility (taginfo 2026-10-10: `fertility` 517 uses worldwide, the other two under 10 each), `general` → general |
 | `phone` | `phone`, then `contact:phone` |
 | `address` | `addr:street` + `addr:housenumber`, `addr:city` |
-| `lat` / `lon` | `lat`/`lon` for nodes, `center` for ways and relations (`out center`). A value of 0 is a valid coordinate and is kept; only missing coordinates drop the element |
+| `lat` / `lon` | `lat`/`lon` for nodes, `center` for ways and relations (`out center`). A value of 0 is a valid coordinate and is kept; missing coordinates, non-numeric values, or values outside lat -90..90 / lon -180..180 drop the element (ELE-77) |
 
-Elements without coordinates or without a `name` are dropped.
+Elements without valid coordinates or without a `name` are dropped.
 
 ## 3. Repository interface
 
