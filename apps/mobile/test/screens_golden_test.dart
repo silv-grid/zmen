@@ -27,6 +27,7 @@ import 'package:zmen_mobile/features/test/presentation/test_result_page.dart';
 import 'package:zmen_mobile/features/test/presentation/viscosity_test_page.dart';
 
 import 'helpers/bundled_fonts.dart';
+import 'helpers/sdk_fonts.dart';
 
 /// Renders each screen to a PNG so the layout can be reviewed without a
 /// device. Run with:
@@ -40,64 +41,17 @@ import 'helpers/bundled_fonts.dart';
 ///
 /// `flutter test` ships no fonts, so text renders as filled boxes by default.
 /// Roboto and the Material icon font are taken from the Flutter SDK's own
-/// cache, located relative to the running Dart executable so this works on any
-/// machine rather than only where the SDK happens to live here.
+/// cache (see helpers/sdk_fonts.dart).
 Future<void> _loadFonts() async {
   // The app's own fonts (PlusJakartaSans, Inter), straight from the asset
   // bundle so the harness and the pubspec cannot drift apart. First, so the
   // early return below for a missing SDK font cache cannot skip it.
   await loadBundledFonts();
 
-  // `flutter test` ships no fonts, so text renders as filled boxes unless the
-  // families the app asks for are registered. Roboto and the Material icon
-  // font are taken from the Flutter SDK's own cache. The layout of that cache
-  // relative to the Dart executable differs between SDK installs, so several
-  // candidates are tried rather than assuming one.
-  final exe = Directory(File(Platform.resolvedExecutable).parent.path);
-  final candidates = <Directory>[
-    exe.parent.parent, // <flutter>/bin/cache  (dart-sdk/bin/dart)
-    exe.parent.parent.parent,
-    exe.parent,
-  ];
-
-  Directory? fonts;
-  for (final base in candidates) {
-    final dir = Directory('${base.path}/artifacts/material_fonts');
-    if (dir.existsSync()) {
-      fonts = dir;
-      break;
-    }
-  }
-
-  if (fonts == null) {
-    // Loud on purpose: silently falling back produces box-glyph screenshots
-    // that look like a rendering bug rather than a missing font.
-    // ignore: avoid_print
-    print('WARNING: material_fonts not found; text will render as boxes.');
-    return;
-  }
-
-  Future<void> load(String family, List<String> files) async {
-    final loader = FontLoader(family);
-    var added = 0;
-    for (final file in files) {
-      final f = File('${fonts!.path}/$file');
-      if (!f.existsSync()) continue;
-      // Synchronous read wrapped in a completed Future: testWidgets runs in
-      // a fake-async zone where real async I/O never settles.
-      loader.addFont(Future.value(ByteData.view(f.readAsBytesSync().buffer)));
-      added++;
-    }
-    if (added > 0) await loader.load();
-  }
-
-  await load('Roboto', [
-    'roboto-regular.ttf',
-    'roboto-medium.ttf',
-    'roboto-bold.ttf',
-    'roboto-black.ttf',
-  ]);
-  await load('MaterialIcons', ['materialicons-regular.otf']);
+  // Roboto and the Material icon font come from the Flutter SDK's own cache.
+  // Throws if they are missing: silent box-glyph screenshots look like a
+  // rendering bug rather than a missing font.
+  await loadSdkFonts();
 
   // Roboto carries no emoji glyphs, and the design uses a few (the greeting
   // wave, the result verdict). Registering the OS emoji font into the same
