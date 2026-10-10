@@ -36,10 +36,23 @@ Emulator rules:
 - Production (`zmen-fc15b`) is never contacted.
 - Start the emulator first with `firebase emulators:start` from `firebase/`. It needs Java 21 (ELE-8).
 
+### Rules tests (ELE-25)
+
+One command, with the Firebase emulator running (project `demo-zmen`, firestore on localhost:8080):
+
+```bash
+bash -ic 'cd firebase && npm ci && npm test'
+```
+
+Tests are in `firebase/test/firestore.rules.test.js` (`@firebase/rules-unit-testing` and Node's built-in runner).
+They load `firebase/firestore.rules` from disk, use the project id `demo-zmen`, and refuse to run when `FIRESTORE_EMULATOR_HOST` is not localhost.
+`scripts/verify.sh` runs `npm ci` once if `firebase/node_modules` is missing, then `npm test`.
+
 Not included: AI server `pytest` (needs Python 3.11, see `docs/SETUP.md`).
 
-When rules or integration tests are added, the issue that adds them also fills in `run_rules_tests` or `run_integration_tests` in `scripts/verify.sh`.
-Until then those steps print a SKIP even if the emulator is up.
+`run_rules_tests` is wired (ELE-25).
+When integration tests are added, the issue that adds them also fills in `run_integration_tests` in `scripts/verify.sh`.
+Until then that step prints a SKIP even if the emulator is up.
 
 # Test plan
 
