@@ -16,6 +16,16 @@ import 'edit_profile_page.dart';
 /// Settings section are left out because nothing backs them (DESIGN.md D5,
 /// D6).
 ///
+/// The PNG cards are nearly flat, so this screen overrides AppCard's default
+/// shadow with a fainter one (AppCard itself is unchanged).
+final _softShadow = <BoxShadow>[
+  BoxShadow(
+    color: const Color(0xFF111C2D).withValues(alpha: 0.03),
+    offset: const Offset(0, 4),
+    blurRadius: 16,
+  ),
+];
+
 /// This page is the Settings tab root, so its back arrow only appears when it
 /// has been pushed.
 class AccountSettingsPage extends StatelessWidget {
@@ -104,6 +114,7 @@ class AccountSettingsPage extends StatelessWidget {
                     icon: Icons.shield_outlined,
                     title: 'Privacy & Terms',
                     subtitle: 'Scan photos are analyzed, not stored',
+                    tone: IconCircleTone.soft,
                     onTap: () => _open(context, const PrivacyPage()),
                   ),
                 ],
@@ -138,6 +149,7 @@ class _SettingsGroup extends StatelessWidget {
     );
 
     return AppCard(
+      shadows: _softShadow,
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Column(
         children: [
@@ -168,35 +180,33 @@ class _ProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final id = uid;
 
-    // Name and email on the left, Edit Profile on the right. The PNG puts Edit
-    // Profile on its own bottom row beside the Patient ID; with that gone, a
-    // lone row would leave dead space in the card.
+    // Name and email on top, Edit Profile on its own bottom row, right
+    // aligned. The PNG's Patient ID on the left of that row is out of scope.
+    final details = (id == null || !FirebaseStatus.isReady)
+        ? _ProfileDetails(name: fallbackName ?? 'Username', email: email)
+        : StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('users')
+                .doc(id)
+                .snapshots(),
+            builder: (context, snapshot) => _ProfileDetails(
+              name:
+                  snapshot.data?.data()?['displayName'] as String? ??
+                  fallbackName ??
+                  'Username',
+              email: email,
+            ),
+          );
+
     return AppCard(
-      child: Row(
+      shadows: _softShadow,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: (id == null || !FirebaseStatus.isReady)
-                ? _ProfileDetails(
-                    name: fallbackName ?? 'Username',
-                    email: email,
-                  )
-                : StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                    stream: FirebaseFirestore.instance
-                        .collection('users')
-                        .doc(id)
-                        .snapshots(),
-                    builder: (context, snapshot) => _ProfileDetails(
-                      name:
-                          snapshot.data?.data()?['displayName'] as String? ??
-                          fallbackName ??
-                          'Username',
-                      email: email,
-                    ),
-                  ),
-          ),
-          // Flexible so a large text scale squeezes the label instead of
-          // overflowing the card.
-          Flexible(
+          details,
+          const SizedBox(height: AppSpacing.xs),
+          Align(
+            alignment: Alignment.centerRight,
             child: TextButton.icon(
               onPressed: onEdit,
               iconAlignment: IconAlignment.end,
@@ -225,7 +235,7 @@ class _ProfileDetails extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(name, style: AppTypography.heading.copyWith(fontSize: 22)),
+        Text(name, style: AppTypography.titleSmall),
         if (email != null) ...[
           const SizedBox(height: AppSpacing.xxs),
           Text(email!, style: AppTypography.caption),

@@ -65,6 +65,62 @@ void main() {
       expect(find.text('Edit Profile'), findsOneWidget);
     });
 
+    testWidgets('Edit Profile sits on its own row below the name, right', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      final name = tester.getRect(find.text('Username'));
+      final edit = tester.getRect(find.text('Edit Profile'));
+      expect(edit.top, greaterThan(name.bottom));
+      expect(edit.center.dx, greaterThan(393 / 2));
+      final card = tester.getRect(
+        find.ancestor(
+          of: find.text('Username'),
+          matching: find.byType(AppCard),
+        ),
+      );
+      expect(card.right - edit.right, lessThan(70));
+    });
+
+    testWidgets('the name uses the 18 pt title token', (tester) async {
+      await _pump(tester);
+
+      final style = tester.widget<Text>(find.text('Username')).style!;
+      expect(style.fontSize, AppTypography.titleSmall.fontSize);
+    });
+
+    testWidgets('cards use the softer per-screen shadow, not the default', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      final cards = tester.widgetList<AppCard>(find.byType(AppCard));
+      expect(cards, isNotEmpty);
+      for (final card in cards) {
+        expect(card.shadows, isNotNull);
+        final alpha = card.shadows!.single.color.a;
+        expect(alpha, lessThan(AppShadows.card.single.color.a));
+      }
+    });
+
+    testWidgets('Privacy & Terms uses the same icon tone as Call a Doctor', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      IconCircleTone toneOf(String title) => tester
+          .widget<IconCircle>(
+            find.descendant(
+              of: find.widgetWithText(SettingsRow, title),
+              matching: find.byType(IconCircle),
+            ),
+          )
+          .tone;
+      await tester.ensureVisible(find.text('Privacy & Terms'));
+      expect(toneOf('Privacy & Terms'), toneOf('Call a Doctor'));
+    });
+
     testWidgets('groups the rows into the three sections', (tester) async {
       await _pump(tester);
 
