@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
+import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'package:zmen_mobile/data/services/ai_client.dart';
 import 'package:zmen_mobile/features/test/domain/test_flow_state.dart';
 import 'package:zmen_mobile/features/test/presentation/capture_phase_layout.dart';
@@ -206,5 +208,81 @@ void main() {
 
     expect(_requests, isEmpty);
     expect(find.byType(FinishedTestPage), findsNothing);
+  });
+
+  testWidgets('Exit in the confirmation leaves the flow back to the root', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ViscosityTestPage(
+                    flowState: TestFlowState(
+                      phLevel: 7.2,
+                      spermConcentration: 61,
+                    ),
+                    client: _client(),
+                  ),
+                ),
+              ),
+              child: const Text('root'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('root'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Exit'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ViscosityTestPage), findsNothing);
+    expect(find.text('root'), findsOneWidget);
+    expect(_requests, isEmpty);
+  });
+
+  testWidgets('while the prediction runs the slider and Skip are inert', (
+    tester,
+  ) async {
+    final reply = Completer<http.Response>();
+    final client = AiClient(
+      baseUrl: 'http://ai.test',
+      httpClient: MockClient((_) => reply.future),
+    );
+    await _pump(tester, client);
+
+    await _tapAsync(tester, find.text('Finish Test'));
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+    expect(
+      tester.widget<TonalButton>(find.byType(TonalButton)).onPressed,
+      isNull,
+    );
+
+    reply.complete(
+      http.Response(
+        jsonEncode({'classification_result': 'Normal'}),
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(FinishedTestPage), findsOneWidget);
   });
 }

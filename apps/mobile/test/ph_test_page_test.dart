@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,8 +9,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
+import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'package:zmen_mobile/data/services/ai_client.dart';
 import 'package:zmen_mobile/features/test/presentation/ph_test_page.dart';
+import 'package:zmen_mobile/features/test/presentation/semen_test_page.dart';
 
 const _pickerChannel = MethodChannel('plugins.flutter.io/image_picker');
 
@@ -79,6 +82,44 @@ Future<void> _tapAsync(WidgetTester tester, Finder finder) async {
     await Future<void>.delayed(const Duration(milliseconds: 200));
   });
   await tester.pump();
+}
+
+/// Holds detectPh open until [done] completes, to observe the loading state.
+class _SlowAiClient extends AiClient {
+  _SlowAiClient()
+    : super(
+        baseUrl: 'http://ai.test',
+        httpClient: MockClient((_) async => http.Response('{}', 200)),
+      );
+
+  final done = Completer<Map<String, dynamic>>();
+
+  @override
+  Future<Map<String, dynamic>> detectPh(XFile image) => done.future;
+}
+
+/// Pumps the page one route above a root page, so leaving the flow is visible.
+Future<void> _pumpPushed(WidgetTester tester, AiClient client) async {
+  tester.view.physicalSize = const Size(393, 852);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => PhTestPage(client: client)),
+            ),
+            child: const Text('root'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('root'));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -234,5 +275,82 @@ void main() {
     await _tapAsync(tester, find.text('Capture'));
     expect(find.textContaining('Could not open the camera'), findsOneWidget);
     expect(find.textContaining('Camera access is off'), findsNothing);
+  });
+
+  testWidgets('Exit in the confirmation leaves the flow back to the root', (
+    tester,
+  ) async {
+    await _pumpPushed(tester, _client());
+    expect(find.text('pH Strip Scan'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Exit'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PhTestPage), findsNothing);
+    expect(find.text('root'), findsOneWidget);
+  });
+
+  testWidgets('with no photo there is no Continue, only Capture', (
+    tester,
+  ) async {
+    await _pump(tester, _client());
+
+    expect(find.text('Continue'), findsNothing);
+    expect(find.text('Retake Photo'), findsNothing);
+    expect(find.text('Capture'), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('a cancelled picker leaves the empty state without an error', (
+    tester,
+  ) async {
+    _stubPicker((_) async => null);
+    await _pump(tester, _client());
+
+    await _tapAsync(tester, find.text('Capture'));
+
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('Capture'), findsOneWidget);
+    expect(find.textContaining('Could not'), findsNothing);
+    expect(find.textContaining('Camera access is off'), findsNothing);
+  });
+
+  testWidgets('a readable pH hands the value to the semen phase', (
+    tester,
+  ) async {
+    _stubPicker((_) async => _file.path);
+    await _pump(tester, _client(body: {'ph_level': 7.8}));
+
+    await _tapAsync(tester, find.text('Capture'));
+    await _tapAsync(tester, find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    final next = tester.widget<SemenTestPage>(find.byType(SemenTestPage));
+    expect(next.flowState.phLevel, 7.8);
+    expect(next.flowState.phImage?.path, _file.path);
+  });
+
+  testWidgets('while analysing, Continue shows a spinner and Retake is off', (
+    tester,
+  ) async {
+    _stubPicker((_) async => _file.path);
+    final slow = _SlowAiClient();
+    await _pump(tester, slow);
+
+    await _tapAsync(tester, find.text('Capture'));
+    await _tapAsync(tester, find.text('Continue'));
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Continue'), findsNothing);
+    expect(
+      tester.widget<TonalButton>(find.byType(TonalButton)).onPressed,
+      isNull,
+    );
+
+    slow.done.complete({'ph_level': 7.4});
+    await tester.pumpAndSettle();
+    expect(find.byType(SemenTestPage), findsOneWidget);
   });
 }
