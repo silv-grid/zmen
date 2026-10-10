@@ -86,6 +86,7 @@ class SettingsRow extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       label: subtitle == null ? title : '$title, $subtitle',
+      onTap: onTap,
       excludeSemantics: true,
       child: InkWell(onTap: onTap, child: row),
     );

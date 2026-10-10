@@ -100,6 +100,7 @@ class AppChip extends StatelessWidget {
       button: true,
       selected: isSelected,
       label: label,
+      onTap: onSelected == null ? null : () => onSelected!(!isSelected),
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
