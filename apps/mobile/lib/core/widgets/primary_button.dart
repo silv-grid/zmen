@@ -53,7 +53,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
     // floor for a 16px label; navy on the same fill is 5.3:1.
     final foreground = isGhost || isSecondary
         ? AppColors.primary
-        : AppColors.white;
+        : AppColors.surfaceContainerLowest;
 
     return Semantics(
       button: true,

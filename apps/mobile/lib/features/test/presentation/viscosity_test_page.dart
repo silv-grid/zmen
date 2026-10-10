@@ -97,14 +97,14 @@ class _ViscosityTestPageState extends State<ViscosityTestPage> {
             'Viscosity (${_viscosity.round()})',
             style: AppTypography.caption.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.text,
+              color: AppColors.onSurface,
             ),
           ),
           Slider(
             value: _viscosity,
             max: 100,
             activeColor: AppColors.primary,
-            inactiveColor: AppColors.muted,
+            inactiveColor: AppColors.surfaceContainerHighest,
             onChanged: _loading
                 ? null
                 : (value) => setState(() => _viscosity = value),
@@ -113,9 +113,7 @@ class _ViscosityTestPageState extends State<ViscosityTestPage> {
             const SizedBox(height: AppSpacing.sm),
             Text(
               _error!,
-              style: AppTypography.caption.copyWith(
-                color: AppColors.dangerOnLight,
-              ),
+              style: AppTypography.caption.copyWith(color: AppColors.error),
             ),
           ],
           const SizedBox(height: AppSpacing.md),

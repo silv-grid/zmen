@@ -31,7 +31,10 @@ class PreviousTestTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           decoration: const BoxDecoration(
             border: Border(
-              bottom: BorderSide(color: AppColors.muted, width: 0.5),
+              bottom: BorderSide(
+                color: AppColors.surfaceContainerHighest,
+                width: 0.5,
+              ),
             ),
           ),
           child: Row(
@@ -58,7 +61,10 @@ class PreviousTestTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+              const Icon(
+                Icons.chevron_right,
+                color: AppColors.onSurfaceVariant,
+              ),
             ],
           ),
         ),

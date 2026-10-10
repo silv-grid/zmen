@@ -115,9 +115,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: AppTypography.caption.copyWith(
-                  color: AppColors.dangerOnLight,
-                ),
+                style: AppTypography.caption.copyWith(color: AppColors.error),
               ),
               const SizedBox(height: AppSpacing.md),
               PrimaryButton(label: 'Try Again', onPressed: _load),
@@ -177,7 +175,9 @@ class _FacilityCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     facility.name,
-                    style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
+                    style: AppTypography.body.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 Container(
