@@ -11,6 +11,48 @@ import '../../../data/services/image_source_policy.dart';
 import '../domain/test_flow_state.dart';
 import 'semen_test_page.dart';
 
+const _instructionRadius = 4.0;
+
+/// Soft teal glow under Capture, as in the PNG.
+final _captureShadow = <BoxShadow>[
+  BoxShadow(
+    color: AppColors.primary.withValues(alpha: 0.25),
+    offset: const Offset(0, 4),
+    blurRadius: 12,
+  ),
+];
+
+/// Short, quiet help pill: 40 dp, 13 pt medium grey label and icon.
+class _GuideHelpButton extends StatelessWidget {
+  const _GuideHelpButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final grey = scheme.onSurfaceVariant;
+
+    return SizedBox(
+      height: 40,
+      child: TextButton.icon(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          backgroundColor: scheme.secondaryContainer,
+          foregroundColor: grey,
+          shape: const StadiumBorder(),
+          textStyle: AppTypography.button.copyWith(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        icon: Icon(Icons.help_outline, size: 16, color: grey),
+        label: const Text('Card Guide Help'),
+      ),
+    );
+  }
+}
+
 /// Phase one: pH strip scan. Matches `ui/test/Phase 1.png`.
 class PhTestPage extends StatefulWidget {
   const PhTestPage({super.key, this.client});
@@ -136,38 +178,49 @@ class _PhTestPageState extends State<PhTestPage> {
             children: [
               const PhaseProgress(done: 1),
               const SizedBox(height: AppSpacing.md),
-              AppCard(
-                shadows: const [],
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const IconCircle(
-                      icon: Icons.science_outlined,
-                      tone: IconCircleTone.primary,
-                      size: 40,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'pH Strip Scan',
-                            style: AppTypography.titleSmall,
-                          ),
-                          const SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            'Dip the pH strip into the specimen for 1 second, '
-                            'tap off excess liquid, and place it directly onto '
-                            'the calibration card under bright, even lighting.',
-                            style: AppTypography.body.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
+              // The PNG card is flat white with near-square corners, unlike
+              // AppCard's radius 24.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(_instructionRadius),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.cardPadding),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const IconCircle(
+                        icon: Icons.science_outlined,
+                        tone: IconCircleTone.primary,
+                        size: 40,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'pH Strip Scan',
+                              style: AppTypography.titleSmall,
+                            ),
+                            const SizedBox(height: AppSpacing.xxs),
+                            Text(
+                              'Dip the pH strip into the specimen for 1 '
+                              'second, tap off excess liquid, and place it '
+                              'directly onto the calibration card under '
+                              'bright, even lighting.',
+                              style: AppTypography.body.copyWith(
+                                fontSize: 14,
+                                height: 1.4,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -191,11 +244,17 @@ class _PhTestPageState extends State<PhTestPage> {
                   onPressed: _analyze,
                 )
               else
-                PrimaryButton(
-                  label: 'Capture',
-                  icon: Icons.photo_camera,
-                  tone: PrimaryButtonTone.action,
-                  onPressed: _capture,
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    boxShadow: _captureShadow,
+                  ),
+                  child: PrimaryButton(
+                    label: 'Capture',
+                    icon: Icons.photo_camera,
+                    tone: PrimaryButtonTone.action,
+                    onPressed: _capture,
+                  ),
                 ),
               const SizedBox(height: AppSpacing.sm),
               if (hasImage)
@@ -205,10 +264,11 @@ class _PhTestPageState extends State<PhTestPage> {
                   onPressed: _loading ? null : _capture,
                 )
               else
-                TonalButton(
-                  label: 'Card Guide Help',
-                  icon: Icons.help_outline,
-                  onPressed: () => _showCardGuide(context),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _GuideHelpButton(
+                    onPressed: () => _showCardGuide(context),
+                  ),
                 ),
             ],
           ),

@@ -124,6 +124,32 @@ void main() {
     expect(_requests, contains('/health'));
   });
 
+  testWidgets('instruction card is near-square and Card Guide Help is slim', (
+    tester,
+  ) async {
+    await _pump(tester, _client());
+
+    final card = tester.widget<DecoratedBox>(
+      find
+          .ancestor(
+            of: find.text('pH Strip Scan'),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    final radius = (card.decoration as BoxDecoration).borderRadius;
+    expect(radius, BorderRadius.circular(4));
+
+    await tester.ensureVisible(find.text('Card Guide Help'));
+    await tester.pump();
+    final button = find.ancestor(
+      of: find.text('Card Guide Help'),
+      matching: find.byType(TextButton),
+    );
+    expect(tester.getSize(button).height, 40);
+    expect(tester.getSize(button).width, 393 - 2 * 20 - 2 * 4);
+  });
+
   testWidgets('close asks before exiting and Keep testing stays', (
     tester,
   ) async {
