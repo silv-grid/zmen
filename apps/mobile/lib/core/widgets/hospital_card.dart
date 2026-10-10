@@ -1,0 +1,121 @@
+import 'package:flutter/material.dart';
+
+import '../theme/theme.dart';
+import 'app_card.dart';
+import 'icon_circle.dart';
+import 'primary_button.dart';
+import 'tonal_button.dart';
+
+/// A facility in the "Verified Centers" list: type icon, name, distance and
+/// category, then Call (tonal) and Directions (filled).
+///
+/// Takes plain fields, not a data model: the facility contract belongs to the
+/// data layer, and the screen maps its model onto this.
+class HospitalCard extends StatelessWidget {
+  const HospitalCard({
+    super.key,
+    required this.name,
+    required this.distanceLabel,
+    required this.categoryLabel,
+    required this.typeIcon,
+    this.phone,
+    this.onCall,
+    this.onDirections,
+    this.onTap,
+  });
+
+  final String name;
+  final String distanceLabel;
+  final String categoryLabel;
+  final IconData typeIcon;
+
+  /// Without a phone number Call is disabled.
+  final String? phone;
+  final VoidCallback? onCall;
+  final VoidCallback? onDirections;
+
+  /// Tapping the card body (select on the map, open the details sheet).
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return AppCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              IconCircle(icon: typeIcon, size: 48),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.titleSmall,
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(distanceLabel, style: AppTypography.caption),
+                        const SizedBox(width: AppSpacing.xs),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: scheme.outlineVariant,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const SizedBox.square(dimension: 4),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Flexible(
+                          child: Text(
+                            categoryLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.caption,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: TonalButton(
+                  label: 'Call',
+                  icon: Icons.call_outlined,
+                  onPressed: phone == null ? null : onCall,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: PrimaryButton(
+                  label: 'Directions',
+                  icon: Icons.directions_outlined,
+                  onPressed: onDirections,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
