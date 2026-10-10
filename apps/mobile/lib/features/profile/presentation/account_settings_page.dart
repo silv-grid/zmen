@@ -123,7 +123,7 @@ class AccountSettingsPage extends StatelessWidget {
               DangerTonalButton(
                 label: 'Log Out',
                 icon: Icons.logout,
-                onPressed: () => AuthRepository().signOut(),
+                onPressed: () => (auth ?? AuthRepository()).signOut(),
               ),
             ],
           ),
