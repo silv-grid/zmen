@@ -22,7 +22,7 @@ class StartTestPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -70,9 +70,9 @@ class StartTestPage extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
               PrimaryButton(
                 label: 'I Understand, Begin Test',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PhTestPage()),
-                ),
+                onPressed: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const PhTestPage())),
               ),
             ],
           ),

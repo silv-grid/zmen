@@ -20,7 +20,7 @@ class AccountSettingsPage extends StatelessWidget {
     final user = AuthRepository().currentUser;
 
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -51,21 +51,21 @@ class AccountSettingsPage extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
               _SettingsTile(
                 label: 'Privacy',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PrivacyPage()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const PrivacyPage())),
               ),
               _SettingsTile(
                 label: 'Terms and Conditions',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const TermsPage()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const TermsPage())),
               ),
               _SettingsTile(
                 label: 'Help & Guides',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const HelpPage()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const HelpPage())),
               ),
               _SettingsTile(
                 label: 'Log Out',
@@ -103,10 +103,14 @@ class _ProfileCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 44,
-            backgroundColor: Color(0xFFE4E4EC),
-            child: Icon(Icons.person, size: 48, color: Color(0xFF6E6E7A)),
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+            child: Icon(
+              Icons.person,
+              size: 48,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           Row(
@@ -203,7 +207,9 @@ class _SettingsTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.muted, width: 0.5)),
+          border: Border(
+            bottom: BorderSide(color: AppColors.muted, width: 0.5),
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -20,7 +20,7 @@ class LegalScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -45,14 +45,20 @@ class LegalScaffold extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(heading, style: AppTypography.body.copyWith(
-                          fontWeight: FontWeight.w700,
-                        )),
+                        Text(
+                          heading,
+                          style: AppTypography.body.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         const SizedBox(height: AppSpacing.xs),
-                        Text(body, style: AppTypography.caption.copyWith(
-                          color: AppColors.text,
-                          height: 1.5,
-                        )),
+                        Text(
+                          body,
+                          style: AppTypography.caption.copyWith(
+                            color: AppColors.text,
+                            height: 1.5,
+                          ),
+                        ),
                       ],
                     ),
                   ),

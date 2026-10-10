@@ -177,7 +177,9 @@ class _FacilityCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     facility.name,
-                    style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
+                    style: AppTypography.body.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 Container(

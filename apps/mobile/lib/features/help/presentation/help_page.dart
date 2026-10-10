@@ -21,7 +21,7 @@ class HelpPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -114,10 +114,7 @@ class HelpPage extends StatelessWidget {
                         Expanded(
                           child: Text(tutorial, style: AppTypography.body),
                         ),
-                        const Icon(
-                          Icons.chevron_right,
-                          color: AppColors.muted,
-                        ),
+                        const Icon(Icons.chevron_right, color: AppColors.muted),
                       ],
                     ),
                   ),

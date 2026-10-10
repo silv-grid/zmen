@@ -13,7 +13,7 @@ class CallDoctorPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -95,7 +95,7 @@ class CallDoctorPage extends StatelessWidget {
   void _showCallSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppSpacing.radiusLg),
@@ -120,9 +120,7 @@ class CallDoctorPage extends StatelessWidget {
               onPressed: () {
                 Navigator.of(sheetContext).pop();
                 Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const FindHospitalPage(),
-                  ),
+                  MaterialPageRoute(builder: (_) => const FindHospitalPage()),
                 );
               },
             ),

@@ -23,15 +23,15 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   /// See `HistoryPage`: subscribed once, not rebuilt into a new stream.
-  late final Stream<List<HistoryEntry>> _recent =
-      ProAssessmentRepository().watchHistory(limit: 4);
+  late final Stream<List<HistoryEntry>> _recent = ProAssessmentRepository()
+      .watchHistory(limit: 4);
 
   @override
   Widget build(BuildContext context) {
     final name = AuthRepository().currentUser?.displayName;
 
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -54,10 +54,15 @@ class _HomePageState extends State<HomePage> {
                         builder: (_) => const AccountSettingsPage(),
                       ),
                     ),
-                    child: const CircleAvatar(
+                    child: CircleAvatar(
                       radius: 20,
-                      backgroundColor: Color(0xFFE4E4EC),
-                      child: Icon(Icons.person, color: Color(0xFF6E6E7A)),
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainer,
+                      child: Icon(
+                        Icons.person,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
                     ),
                   ),
                 ],
@@ -201,9 +206,10 @@ class _StartTestCard extends StatelessWidget {
             // the Home tab. Pushed into the tab it keeps the navigation bar
             // visible, and tapping Home mid-scan pops the whole test without
             // the exit confirmation PhaseHeader exists to enforce.
-            onPressed: () => Navigator.of(context, rootNavigator: true).push(
-              MaterialPageRoute(builder: (_) => const StartTestPage()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+              rootNavigator: true,
+            ).push(MaterialPageRoute(builder: (_) => const StartTestPage())),
           ),
           const SizedBox(height: AppSpacing.sm),
           PrimaryButton(

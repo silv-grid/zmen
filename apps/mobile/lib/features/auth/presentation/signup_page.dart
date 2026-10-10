@@ -63,7 +63,7 @@ class _SignUpPageState extends State<SignUpPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -128,7 +128,9 @@ class _SignUpPageState extends State<SignUpPage> {
                 PrimaryButton(
                   label: 'Log In',
                   variant: AppButtonVariant.ghost,
-                  onPressed: _loading ? null : () => Navigator.of(context).pop(),
+                  onPressed: _loading
+                      ? null
+                      : () => Navigator.of(context).pop(),
                 ),
               ],
             ),
