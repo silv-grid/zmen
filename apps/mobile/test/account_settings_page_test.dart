@@ -6,7 +6,6 @@ import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/help/presentation/help_page.dart';
 import 'package:zmen_mobile/features/legal/presentation/privacy_page.dart';
-import 'package:zmen_mobile/features/legal/presentation/terms_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/edit_profile_page.dart';
 
@@ -174,12 +173,11 @@ void main() {
         expect(find.byType(PrivacyPage), findsOneWidget);
       });
 
-      testWidgets('Terms stays reachable until ELE-41 merges it', (
+      testWidgets('has no separate Terms of Service row (ELE-38)', (
         tester,
       ) async {
         await _pump(tester);
-        await _tapRow(tester, 'Terms of Service');
-        expect(find.byType(TermsPage), findsOneWidget);
+        expect(find.text('Terms of Service'), findsNothing);
       });
     });
 

@@ -9,7 +9,6 @@ import '../../doctor/presentation/call_doctor_page.dart';
 import '../../doctor/presentation/find_hospital_page.dart';
 import '../../help/presentation/help_page.dart';
 import '../../legal/presentation/privacy_page.dart';
-import '../../legal/presentation/terms_page.dart';
 import 'edit_profile_page.dart';
 
 /// Matches `ui/main/Account Settings.png`: profile card, three grouped
@@ -20,14 +19,17 @@ import 'edit_profile_page.dart';
 /// This page is the Settings tab root, so its back arrow only appears when it
 /// has been pushed.
 class AccountSettingsPage extends StatelessWidget {
-  const AccountSettingsPage({super.key});
+  const AccountSettingsPage({super.key, this.auth});
+
+  /// Lets a test supply the signed-in user; defaults to the real repository.
+  final AuthRepository? auth;
 
   void _open(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
-    final user = AuthRepository().currentUser;
+    final user = (auth ?? AuthRepository()).currentUser;
 
     return Scaffold(
       // As the Settings tab root there is nothing to pop. Dropping the
@@ -103,13 +105,6 @@ class AccountSettingsPage extends StatelessWidget {
                     title: 'Privacy & Terms',
                     subtitle: 'Scan photos are analyzed, not stored',
                     onTap: () => _open(context, const PrivacyPage()),
-                  ),
-                  // ELE-41 merges this into Privacy & Terms
-                  SettingsRow(
-                    icon: Icons.description_outlined,
-                    title: 'Terms of Service',
-                    subtitle: 'The terms for using ZMEN',
-                    onTap: () => _open(context, const TermsPage()),
                   ),
                 ],
               ),
