@@ -34,7 +34,7 @@ flutter pub get
 flutter analyze
 flutter test
 flutter test test/screens_golden_test.dart --update-goldens --run-skipped   # goldens, only when the issue says so
-scripts/verify.sh                                                          # once P2-6 lands: the one command for pass/fail
+scripts/verify.sh   # from the repo root: analyze + test, plus rules/integration tests when the emulator is up; prints PASS/FAIL/SKIP per step, exit 1 on any FAIL
 ```
 
 AI server tests need Python 3.11 (`docs/SETUP.md`).
@@ -67,6 +67,7 @@ The Firebase emulator needs Java 21 (ELE-8); until it is installed, emulator-bas
 - **Shell commands:** agents run as subagents of the Lead's session, so a shell does not start in your worktree, and `cd` does not persist between calls. Use absolute paths into **your own** worktree only (for example `git -C /home/kariya/projects/zmen-qa status`), and run one simple command per call, with no `;`, `&&` or `|` chains. The only allowed chain is the Flutter form, which needs a working directory: `bash -ic 'cd /home/kariya/projects/<your-worktree>/apps/mobile && flutter <args>'`. Use the same form for `dart`.
 - Comment on the Linear issue when you start, when blocked, and when finished (with test output).
 - Move your issue to `In Review` when finished. Only QA moves issues to `Done`.
+- **Nobody verifies their own work.** QA's own issues are verified by the Lead, but only if the Lead did not author or co-author the change. Verification means running the tests or reproducing the fix and leaving the evidence on the issue; reading the diff alone does not count.
 - **Stuck:** same error after 2 attempts, or about 30 minutes without progress: stop, comment with what you tried and the exact error, add the `blocked` label, and wait.
 - **Conflict with the contract or DESIGN.md:** do not deviate silently. Comment with the `contract` label and wait for the Lead.
 - UI work: compare against the PNG with golden screenshots at phone width (393x852), loop until it matches, and check loading, empty, error and permission states.
