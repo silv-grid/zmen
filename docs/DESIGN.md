@@ -161,7 +161,7 @@ Settings → "Find a Hospital & Clinics" and Reports → "Find Nearby Urologists
 |---|---|---|
 | Any data screen | Loading | Skeleton cards in the card shape, no spinner over the whole page |
 | History, Home | Empty | IconCircle + "No tests yet" + "Test Now" button |
-| Find a Hospital | Location permission denied | Map card replaced by a panel: explanation + "Allow location" button + "Search by city instead" |
+| Find a Hospital | Location permission denied | Map card replaced by a panel: explanation + "Allow location" button + "Browse the map instead" (opens the map on Metro Manila for pan-and-search, contract §4) |
 | Find a Hospital | Permanently denied | Same panel, button opens app settings |
 | Find a Hospital | Location services off | Same panel, button opens location settings |
 | Find a Hospital | No results | "No matching facilities within 15 km" + "Show all facility types" / "Expand to 30 km" |
