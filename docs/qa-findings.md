@@ -19,6 +19,13 @@ When the behavior is changed on purpose, update the test in the same change.
 | F-7 | AiClient | An error status with a non-JSON body reports "Unexpected server response.", hiding the real status. | `ai_client_test.dart` "an error status with a non-JSON body: decode failure wins" | Backend |
 | F-8 | AiClient | `ping` is true only for exactly 200, not other 2xx. | `ai_client_test.dart` "treats any other 2xx as false" | Informational |
 
+## ELE-15: emulator wiring
+
+| # | Area | Finding | Evidence | Owner to decide |
+|---|---|---|---|---|
+| F-9 | Setup / docs | **RESOLVED (docs, 62bcead): SETUP.md now says a fresh clone needs `firebase_options.dart` (via `flutterfire configure`) even for emulator mode and points to ELE-71. The code gap itself stays open in ELE-71. Minor leftover: SETUP.md section 1 still says "overwrites the placeholder ... as committed", but no placeholder is committed.** Original finding: `lib/firebase_options.dart` is gitignored and not tracked, but `firebase_status.dart` imports it. On a fresh checkout (git archive of 664a21d) `flutter analyze` fails with 3 errors (`uri_does_not_exist`, `DefaultFirebaseOptions` undefined) and no test can run. `docs/SETUP.md` ("Firebase emulator") says `flutterfire configure` is not needed in emulator mode, which is false for a fresh clone: the file must exist (placeholder or generated) for the app to compile at all. Also the comment in `firebase_status.dart` says the file "ships as a placeholder", but no placeholder is committed. | Export of 664a21d, `flutter analyze` before adding a stub file | Backend / Lead (track a placeholder or a `firebase_options.dart.example` and a one-line setup step, or fix the doc) |
+| F-10 | Tests | `test/firebase_emulator_test.dart` "the flag is off by default in tests" fails when the suite is run with `--dart-define=USE_FIREBASE_EMULATOR=true` (debug mode honours the flag, as intended). Expected, but do not run the whole suite with the flag set. | `flutter test test/firebase_emulator_test.dart --dart-define=USE_FIREBASE_EMULATOR=true --dart-define=FIREBASE_EMULATOR_HOST=localhost`: `+5 -1` | Informational |
+
 ## Test tooling notes
 
 - `fakeAsync` is not exported by `flutter_test` and `fake_async` is not a dependency. Time-based tests use `testWidgets` with `tester.pump(duration)`.
