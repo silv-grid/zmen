@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
+import 'info_note.dart';
 
-/// Tinted note used throughout the test flow. The FlutterFlow design uses two
-/// variants: an informational one (question-mark icon) explaining the clinical
-/// background of a phase, and a caution one (warning icon) carrying the
-/// not-a-diagnosis disclaimer.
+/// Superseded by [InfoNote]. Kept as a wrapper so the test-flow screens keep
+/// compiling until they migrate. (Not annotated `@Deprecated` yet: that would
+/// light up every call site in `flutter analyze`.)
 enum NoteKind { info, caution }
 
 class NoteCard extends StatelessWidget {
@@ -24,53 +24,37 @@ class NoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = kind == NoteKind.info
-        ? Icons.help_outline
-        : Icons.warning_amber_rounded;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.secondary.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      ),
-      child: Row(
+    return InfoNote.custom(
+      icon: kind == NoteKind.info
+          ? Icons.help_outline
+          : Icons.warning_amber_rounded,
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 22, color: AppColors.primary),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final paragraph in paragraphs) ...[
-                  Text(
-                    '• $paragraph',
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.onSurface,
-                      height: 1.45,
-                    ),
-                  ),
-                  if (paragraph != paragraphs.last)
-                    const SizedBox(height: AppSpacing.sm),
-                ],
-                if (linkLabel != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  GestureDetector(
-                    onTap: onLinkTap,
-                    child: Text(
-                      '• $linkLabel',
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.primary,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+          for (final paragraph in paragraphs) ...[
+            Text(
+              '• $paragraph',
+              style: AppTypography.caption.copyWith(
+                color: AppColors.onSurface,
+                height: 1.45,
+              ),
             ),
-          ),
+            if (paragraph != paragraphs.last)
+              const SizedBox(height: AppSpacing.xs),
+          ],
+          if (linkLabel != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            GestureDetector(
+              onTap: onLinkTap,
+              child: Text(
+                '• $linkLabel',
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.primary,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

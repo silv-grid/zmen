@@ -2,38 +2,47 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
 
-/// Rounded surface used for every content block. Ported from `Card.js`.
+/// White card: radius 24, soft shadow, padding 16 (`docs/DESIGN.md` §3).
+/// Ported from `Card.js`.
 class AppCard extends StatelessWidget {
-  const AppCard({super.key, required this.child, this.elevated = false});
+  const AppCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(AppSpacing.cardPadding),
+    this.onTap,
+    @Deprecated('Cards use one soft shadow; this flag is ignored')
+    this.elevated = false,
+  });
 
   final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+
+  /// Kept so existing call sites compile. Ignored: the design has one shadow.
   final bool elevated;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    final radius = BorderRadius.circular(AppSpacing.radiusCard);
+    final body = Padding(padding: padding, child: child);
+
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        boxShadow: elevated
-            ? [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.14),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.08),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        borderRadius: radius,
+        boxShadow: AppShadows.card,
       ),
-      child: child,
+      child: SizedBox(
+        width: double.infinity,
+        child: onTap == null
+            ? body
+            : Material(
+                type: MaterialType.transparency,
+                borderRadius: radius,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(onTap: onTap, child: body),
+              ),
+      ),
     );
   }
 }
