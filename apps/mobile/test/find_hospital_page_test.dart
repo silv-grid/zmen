@@ -175,6 +175,41 @@ void main() {
     expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
   });
 
+  testWidgets('filter chips are 13 pt, medium when selected, 32 dp tall', (
+    tester,
+  ) async {
+    await _load(tester, _page());
+    final selected = tester.widget<Text>(find.text('All Nearby'));
+    final other = tester.widget<Text>(find.text('Urology'));
+    expect(selected.style?.fontSize, 13);
+    expect(selected.style?.fontWeight, FontWeight.w500);
+    expect(other.style?.fontSize, 13);
+    expect(other.style?.fontWeight, FontWeight.w400);
+    final pill = find.ancestor(
+      of: find.text('Urology'),
+      matching: find.byType(DecoratedBox),
+    );
+    expect(tester.getSize(pill.first).height, 32);
+  });
+
+  testWidgets('the attribution is inset 8 dp and translucent', (tester) async {
+    await _load(tester, _page());
+    final card = tester.getRect(find.byKey(const Key('facility-map')));
+    final label = tester.getRect(find.text('© OpenStreetMap contributors'));
+    final box = find.ancestor(
+      of: find.text('© OpenStreetMap contributors'),
+      matching: find.byType(DecoratedBox),
+    );
+    final boxRect = tester.getRect(box.first);
+    expect(boxRect.left - card.left, 8);
+    expect(card.bottom - boxRect.bottom, 8);
+    expect(label.left, greaterThan(boxRect.left));
+    final decoration =
+        tester.widget<DecoratedBox>(box.first).decoration as BoxDecoration;
+    expect(decoration.color!.a, lessThan(1));
+    expect(decoration.borderRadius, isNotNull);
+  });
+
   testWidgets('shows the user marker, location chip and recenter button', (
     tester,
   ) async {

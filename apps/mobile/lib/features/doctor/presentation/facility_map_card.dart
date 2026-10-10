@@ -110,7 +110,7 @@ class FacilityMapCard extends StatelessWidget {
               ],
             ),
             const Positioned(left: 12, top: 12, child: _LocationChip()),
-            const Positioned(left: 0, bottom: 0, child: _Attribution()),
+            const Positioned(left: 8, bottom: 8, child: _Attribution()),
             Positioned(
               right: 12,
               bottom: 12,
@@ -197,8 +197,12 @@ class _Attribution extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return ColoredBox(
-      color: scheme.surface.withValues(alpha: 0.8),
+    // Inset and rounded so the card's own corner stays round.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(6),
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         child: Text(
