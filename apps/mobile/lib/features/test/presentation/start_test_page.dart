@@ -146,7 +146,7 @@ class _ReminderCard extends StatelessWidget {
       reminder.title,
       style: AppTypography.subheading.copyWith(
         fontSize: 18,
-        fontWeight: FontWeight.w500,
+        fontWeight: FontWeight.w600,
       ),
     );
     return AppCard(
