@@ -3,7 +3,7 @@
 > **The PNG wins.** If this document and a PNG in `ui/` disagree, build what the PNG shows and fix this document.
 > Every value marked **(est.)** was estimated from the PNGs, not taken from the design tool. The PNGs were exported from Figma, so exact values can replace the estimates once someone shares the Figma file.
 
-Status: **draft, conflicts decided 2026-10-10; estimated values pending Figma** (P1-2b). Colors were sampled pixel by pixel from the PNGs; sizes, spacing and fonts are estimates.
+Status: **conflicts decided and estimated values accepted by the product owner, 2026-10-10** (P1-2b, ELE-6). The sampled colors and the estimates below are the spec; the PNG still wins where it shows a value more clearly. Colors were sampled pixel by pixel from the PNGs; sizes, spacing and fonts are estimates.
 
 ## 1. Design tokens
 
@@ -196,6 +196,8 @@ Rule from the product owner: **follow `SCORING.md` and show only what is present
 | D9 | Privacy copy claims AES-256, HIPAA, 60-second erasure, on-device processing | **Drop the claims.** Build the PNG layout, but remove every claim the app does not fulfil (AES-256, HIPAA, 60-second erasure, on-device processing, "never uploaded", audits, cartridges). Keep the true statements: scan photos are sent to the AI server for analysis and not stored; only derived numbers are saved; location is sent to OpenStreetMap to find facilities |
 | D10 | Distances in miles | km (region: Philippines) |
 
-## 8. Estimated values (replace from Figma)
+## 8. Estimated values
 
-All of §1.2, §1.3, `tertiaryContainer` on Call a Doctor, the fourth filter chip's label, and the font families.
+Accepted as-is on 2026-10-10 (ELE-6): §1.2 type scale, §1.3 spacing, radii and shadows, the Call a Doctor `tertiaryContainer`, and the font families (Plus Jakarta Sans for headings, Inter for body).
+The fourth filter chip is **Fertility**.
+Agents measure against the PNG at 393x852 when a value here looks wrong, and raise a `design` comment instead of guessing.
