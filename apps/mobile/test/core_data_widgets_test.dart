@@ -259,15 +259,27 @@ void main() {
       expect(routes, 1);
     });
 
-    testWidgets('Call is disabled when there is no phone', (tester) async {
-      var calls = 0;
+    testWidgets('Call is absent when there is no phone', (tester) async {
+      var routes = 0;
       await tester.pumpWidget(
-        _host(card(phone: null, onCall: () => calls++, onDirections: () {})),
+        _host(card(phone: null, onCall: () {}, onDirections: () => routes++)),
       );
-      final call = tester.widget<TonalButton>(find.byType(TonalButton));
-      expect(call.onPressed, isNull);
-      await tester.tap(find.text('Call'), warnIfMissed: false);
-      expect(calls, 0);
+      expect(find.byType(TonalButton), findsNothing);
+      expect(find.text('Call'), findsNothing);
+      await tester.tap(find.text('Directions'));
+      expect(routes, 1);
+    });
+
+    testWidgets('Directions takes the full width without a phone', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(card(onCall: () {}, onDirections: () {})));
+      final shared = tester.getSize(find.byType(PrimaryButton)).width;
+      await tester.pumpWidget(
+        _host(card(phone: null, onCall: () {}, onDirections: () {})),
+      );
+      final full = tester.getSize(find.byType(PrimaryButton)).width;
+      expect(full, greaterThan(shared * 1.9));
     });
 
     testWidgets('tapping the card body reports onTap', (tester) async {
@@ -355,12 +367,11 @@ void main() {
       expect(find.widgetWithText(PrimaryButton, 'Directions'), findsOneWidget);
     });
 
-    testWidgets('Call is disabled without a phone callback', (tester) async {
+    testWidgets('Call is absent without a phone callback', (tester) async {
       await tester.pumpWidget(_host(sheet()));
-      expect(
-        tester.widget<TonalButton>(find.byType(TonalButton)).onPressed,
-        isNull,
-      );
+      expect(find.byType(TonalButton), findsNothing);
+      expect(find.text('Call'), findsNothing);
+      expect(find.widgetWithText(PrimaryButton, 'Directions'), findsOneWidget);
     });
 
     testWidgets('showHospitalDetailsSheet opens it as a bottom sheet', (
