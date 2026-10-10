@@ -335,6 +335,45 @@ void main() {
       expect((await _failure(repo)).kind, FacilityErrorKind.timeout);
     });
 
+    for (final status in [204, 302, 400, 404]) {
+      test('HTTP $status with a valid body is still badResponse', () async {
+        final repo = _repo(
+          (_) => _json({
+            'elements': [_node(1, 10, 20)],
+          }, status),
+        );
+
+        expect((await _failure(repo)).kind, FacilityErrorKind.badResponse);
+      });
+    }
+
+    testWidgets('the default timeout is 30 seconds', (tester) async {
+      final repo = OverpassFacilityRepository(
+        httpClient: MockClient((_) => Completer<http.Response>().future),
+      );
+      Object? error;
+      repo
+          .findNearby(_q())
+          .then(
+            (_) {},
+            onError: (Object e) {
+              error = e;
+            },
+          );
+
+      await tester.pump(const Duration(seconds: 29));
+      expect(error, isNull);
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        error,
+        isA<FacilityException>().having(
+          (e) => e.kind,
+          'kind',
+          FacilityErrorKind.timeout,
+        ),
+      );
+    });
+
     test('TimeoutException from the client -> timeout', () async {
       final repo = _repo((_) => throw TimeoutException('slow'));
 
@@ -382,6 +421,14 @@ void main() {
         );
 
         expect((await _failure(repo)).kind, FacilityErrorKind.serverError);
+      });
+
+      test('is matched case-insensitively', () async {
+        final repo = _repo(
+          (_) => _json(withRemark('Runtime Error: Query Timed Out')),
+        );
+
+        expect((await _failure(repo)).kind, FacilityErrorKind.timeout);
       });
 
       test('with empty elements is still an error', () async {
