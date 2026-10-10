@@ -34,6 +34,7 @@ class PrimaryButton extends StatelessWidget {
     this.loading = false,
     this.expand = true,
     this.variant = AppButtonVariant.primary,
+    this.iconTrailing = false,
   }) : _outlined = false;
 
   /// White pill with a `primary` outline and text ("Buy Testing Kit").
@@ -45,12 +46,16 @@ class PrimaryButton extends StatelessWidget {
     this.loading = false,
     this.expand = true,
   }) : tone = PrimaryButtonTone.primary,
+       iconTrailing = false,
        variant = AppButtonVariant.primary,
        _outlined = true;
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// Puts [icon] after the label instead of before it.
+  final bool iconTrailing;
   final PrimaryButtonTone tone;
   final bool loading;
   final bool expand;
@@ -93,6 +98,7 @@ class PrimaryButton extends StatelessWidget {
       label: label,
       onPressed: onPressed,
       icon: icon,
+      iconTrailing: iconTrailing,
       loading: loading,
       expand: expand,
       background: tone == PrimaryButtonTone.action

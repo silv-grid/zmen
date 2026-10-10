@@ -10,6 +10,7 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(AppSpacing.cardPadding),
     this.onTap,
+    this.shadows,
     @Deprecated('Cards use one soft shadow; this flag is ignored')
     this.elevated = false,
   });
@@ -17,6 +18,9 @@ class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
+
+  /// Overrides [AppShadows.card] for a design that calls for a flatter card.
+  final List<BoxShadow>? shadows;
 
   /// Kept so existing call sites compile. Ignored: the design has one shadow.
   final bool elevated;
@@ -30,7 +34,7 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerLowest,
         borderRadius: radius,
-        boxShadow: AppShadows.card,
+        boxShadow: shadows ?? AppShadows.card,
       ),
       child: SizedBox(
         width: double.infinity,

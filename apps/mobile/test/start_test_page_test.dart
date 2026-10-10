@@ -200,5 +200,19 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('puts the arrow after the Ready label', (tester) async {
+      await _pump(tester);
+      await _scrollTo(tester, _readyButton);
+
+      final label = tester.getCenter(find.text("I'm Ready to Start"));
+      final arrow = tester.getCenter(
+        find.descendant(
+          of: _readyButton,
+          matching: find.byIcon(Icons.arrow_forward),
+        ),
+      );
+      expect(arrow.dx, greaterThan(label.dx));
+    });
   });
 }
