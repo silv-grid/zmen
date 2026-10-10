@@ -69,7 +69,7 @@ class AccountSettingsPage extends StatelessWidget {
               ),
               _SettingsTile(
                 label: 'Log Out',
-                color: AppColors.dangerOnLight,
+                color: AppColors.error,
                 onTap: () => AuthRepository().signOut(),
               ),
             ],
@@ -97,9 +97,9 @@ class _ProfileCard extends StatelessWidget {
         vertical: AppSpacing.xl,
       ),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.muted),
+        border: Border.all(color: AppColors.surfaceContainerHighest),
       ),
       child: Column(
         children: [
@@ -120,7 +120,7 @@ class _ProfileCard extends StatelessWidget {
               const Icon(
                 Icons.lock_outline,
                 size: 14,
-                color: AppColors.secondaryOnLight,
+                color: AppColors.secondary,
               ),
               const SizedBox(width: AppSpacing.xxs),
               // Flexible so the sentence wraps instead of overflowing the
@@ -208,7 +208,7 @@ class _SettingsTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         decoration: const BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: AppColors.muted, width: 0.5),
+            bottom: BorderSide(color: AppColors.surfaceContainerHighest, width: 0.5),
           ),
         ),
         child: Row(
@@ -217,10 +217,10 @@ class _SettingsTile extends StatelessWidget {
             Text(
               label,
               style: AppTypography.body.copyWith(
-                color: color ?? AppColors.text,
+                color: color ?? AppColors.onSurface,
               ),
             ),
-            Icon(Icons.chevron_right, color: color ?? AppColors.muted),
+            Icon(Icons.chevron_right, color: color ?? AppColors.surfaceContainerHighest),
           ],
         ),
       ),

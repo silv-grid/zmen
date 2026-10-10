@@ -71,7 +71,7 @@ class TestResultPage extends StatelessWidget {
                     Text(
                       _formatDate(date ?? DateTime.now()),
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.secondaryOnLight,
+                        color: AppColors.secondary,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxs),
@@ -102,7 +102,7 @@ class TestResultPage extends StatelessWidget {
                       'note that the accuracy of the results also relies on '
                       'the quality of the input.',
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.text,
+                        color: AppColors.onSurface,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
@@ -184,8 +184,8 @@ class TestResultPage extends StatelessWidget {
                         style: AppTypography.caption.copyWith(
                           fontWeight: FontWeight.w700,
                           color: metric.isNormal
-                              ? AppColors.successOnLight
-                              : AppColors.dangerOnLight,
+                              ? AppColors.onPrimaryContainer
+                              : AppColors.error,
                         ),
                       ),
                     ],
@@ -196,7 +196,7 @@ class TestResultPage extends StatelessWidget {
                 Text(
                   saveError!,
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.dangerOnLight,
+                    color: AppColors.error,
                   ),
                 ),
               ],
@@ -266,7 +266,7 @@ class _ResultRow extends StatelessWidget {
             '$label: ',
             style: AppTypography.caption.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.text,
+              color: AppColors.onSurface,
             ),
           ),
           Text(value, style: AppTypography.caption),

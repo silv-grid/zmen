@@ -91,7 +91,7 @@ class _Message extends StatelessWidget {
               Text(
                 text,
                 style: AppTypography.body.copyWith(
-                  color: isError ? AppColors.dangerOnLight : AppColors.text,
+                  color: isError ? AppColors.error : AppColors.onSurface,
                 ),
               ),
             ],

@@ -81,7 +81,7 @@ class _LoginPageState extends State<LoginPage> {
                     _error!,
                     textAlign: TextAlign.center,
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.dangerOnLight,
+                      color: AppColors.error,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -115,7 +115,7 @@ class _LoginPageState extends State<LoginPage> {
                     'DEBUG ONLY — Firebase is not connected',
                     textAlign: TextAlign.center,
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.warningOnLight,
+                      color: AppColors.tertiary,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),

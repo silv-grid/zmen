@@ -45,24 +45,32 @@ abstract final class AppColors {
   static const online = Color(0xFF10B981);
   static const calendarPast = Color(0xFFFE4949);
 
-  // Legacy names, re-pointed at the new palette so screens that have not been
-  // rebuilt yet keep compiling and pick up the new colours. Remove as the
-  // screen issues migrate to the theme.
+  // Legacy names, re-pointed at the new palette so code that has not migrated
+  // keeps compiling. Removing them is a separate issue.
+  @Deprecated('Use ZmenColors')
   static const white = surfaceContainerLowest;
+  @Deprecated('Use ZmenColors')
   static const background = surface;
+  @Deprecated('Use ZmenColors')
   static const text = onSurface;
+  @Deprecated('Use ZmenColors')
   static const textSecondary = onSurfaceVariant;
 
   /// Borders, dividers and disabled fills only.
+  @Deprecated('Use ZmenColors')
   static const muted = surfaceContainerHighest;
+  @Deprecated('Use ZmenColors')
   static const secondaryOnLight = secondary;
+  @Deprecated('Use ZmenColors')
   static const dangerOnLight = error;
+  @Deprecated('Use ZmenColors')
   static const successOnLight = onPrimaryContainer;
+  @Deprecated('Use ZmenColors')
   static const warningOnLight = tertiary;
 
   /// Risk tier colours for the classifier's binary output
   /// (see `docs/SCORING.md` §3). Used by `lib/data/models/risk_level.dart`.
-  static const riskLow = successOnLight;
-  static const riskHigh = dangerOnLight;
-  static const riskUnknown = textSecondary;
+  static const riskLow = onPrimaryContainer;
+  static const riskHigh = error;
+  static const riskUnknown = onSurfaceVariant;
 }

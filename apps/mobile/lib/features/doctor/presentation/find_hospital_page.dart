@@ -116,7 +116,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
                 _error!,
                 textAlign: TextAlign.center,
                 style: AppTypography.caption.copyWith(
-                  color: AppColors.dangerOnLight,
+                  color: AppColors.error,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),

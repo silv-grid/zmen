@@ -116,7 +116,7 @@ class _PhTestPageState extends State<PhTestPage> {
             Text(
               _error!,
               style: AppTypography.caption.copyWith(
-                color: AppColors.dangerOnLight,
+                color: AppColors.error,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),

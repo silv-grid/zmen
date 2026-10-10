@@ -111,7 +111,7 @@ class _SignUpPageState extends State<SignUpPage> {
                     _error!,
                     textAlign: TextAlign.center,
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.dangerOnLight,
+                      color: AppColors.error,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),

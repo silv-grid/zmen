@@ -35,9 +35,9 @@ class CallDoctorPage extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(
-                  color: AppColors.white,
+                  color: AppColors.surfaceContainerLowest,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                  border: Border.all(color: AppColors.muted),
+                  border: Border.all(color: AppColors.surfaceContainerHighest),
                 ),
                 child: Column(
                   children: [
@@ -50,7 +50,7 @@ class CallDoctorPage extends StatelessWidget {
                       'ensure accuracy and ease of mind.',
                       textAlign: TextAlign.center,
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.text,
+                        color: AppColors.onSurface,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),

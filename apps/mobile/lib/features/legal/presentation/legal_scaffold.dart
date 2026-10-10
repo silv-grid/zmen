@@ -55,7 +55,7 @@ class LegalScaffold extends StatelessWidget {
                         Text(
                           body,
                           style: AppTypography.caption.copyWith(
-                            color: AppColors.text,
+                            color: AppColors.onSurface,
                             height: 1.5,
                           ),
                         ),

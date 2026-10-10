@@ -69,7 +69,7 @@ class _HistoryPageState extends State<HistoryPage> {
                       child: Text(
                         'Could not load history: ${snapshot.error}',
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.dangerOnLight,
+                          color: AppColors.error,
                         ),
                       ),
                     );

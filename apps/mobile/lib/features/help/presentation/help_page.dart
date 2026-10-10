@@ -41,9 +41,9 @@ class HelpPage extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(
-                  color: AppColors.white,
+                  color: AppColors.surfaceContainerLowest,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                  border: Border.all(color: AppColors.muted),
+                  border: Border.all(color: AppColors.surfaceContainerHighest),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,7 +53,7 @@ class HelpPage extends StatelessWidget {
                       width: double.infinity,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: AppColors.background,
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(
                           AppSpacing.radiusMd,
                         ),
@@ -61,14 +61,14 @@ class HelpPage extends StatelessWidget {
                       child: const Icon(
                         Icons.play_circle_outline,
                         size: 48,
-                        color: AppColors.muted,
+                        color: AppColors.surfaceContainerHighest,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
                       'FEATURED VIDEO',
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.secondaryOnLight,
+                        color: AppColors.secondary,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1,
                       ),
@@ -101,7 +101,7 @@ class HelpPage extends StatelessWidget {
                     ),
                     decoration: const BoxDecoration(
                       border: Border(
-                        bottom: BorderSide(color: AppColors.muted, width: 0.5),
+                        bottom: BorderSide(color: AppColors.surfaceContainerHighest, width: 0.5),
                       ),
                     ),
                     child: Row(
@@ -114,7 +114,7 @@ class HelpPage extends StatelessWidget {
                         Expanded(
                           child: Text(tutorial, style: AppTypography.body),
                         ),
-                        const Icon(Icons.chevron_right, color: AppColors.muted),
+                        const Icon(Icons.chevron_right, color: AppColors.surfaceContainerHighest),
                       ],
                     ),
                   ),

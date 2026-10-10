@@ -97,7 +97,7 @@ class _HomePageState extends State<HomePage> {
                     child: Text(
                       'View More',
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.secondaryOnLight,
+                        color: AppColors.secondary,
                         decoration: TextDecoration.underline,
                       ),
                     ),
@@ -185,9 +185,9 @@ class _StartTestCard extends StatelessWidget {
         vertical: AppSpacing.xl,
       ),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.muted),
+        border: Border.all(color: AppColors.surfaceContainerHighest),
       ),
       child: Column(
         children: [
@@ -197,7 +197,7 @@ class _StartTestCard extends StatelessWidget {
             'Be there for your wife and kids.\n'
             'Ease uncertainty with a test today.',
             textAlign: TextAlign.center,
-            style: AppTypography.caption.copyWith(color: AppColors.text),
+            style: AppTypography.caption.copyWith(color: AppColors.onSurface),
           ),
           const SizedBox(height: AppSpacing.lg),
           PrimaryButton(

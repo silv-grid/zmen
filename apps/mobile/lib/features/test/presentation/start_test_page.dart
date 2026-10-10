@@ -93,14 +93,14 @@ class _ReminderCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.muted),
+        border: Border.all(color: AppColors.surfaceContainerHighest),
       ),
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: AppTypography.caption.copyWith(color: AppColors.text),
+        style: AppTypography.caption.copyWith(color: AppColors.onSurface),
       ),
     );
   }

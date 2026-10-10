@@ -108,7 +108,7 @@ class _FinishedTestPageState extends State<FinishedTestPage> {
                   _error!,
                   textAlign: TextAlign.center,
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.dangerOnLight,
+                    color: AppColors.error,
                   ),
                 ),
               ],
