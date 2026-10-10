@@ -76,9 +76,13 @@ class _FakeAuth extends AuthRepository {
   _FakeAuth(this._user);
 
   final User? _user;
+  int signOuts = 0;
 
   @override
   User? get currentUser => _user;
+
+  @override
+  Future<void> signOut() async => signOuts++;
 }
 
 Future<void> _pumpWithAuth(WidgetTester tester, AuthRepository auth) async {
@@ -122,9 +126,20 @@ void main() {
       expect(find.text('Username'), findsOneWidget);
     });
 
-    // Pending ELE-48 Frontend change: Log Out must use the injected auth
-    // (account_settings_page.dart `(auth ?? AuthRepository()).signOut()`).
-    // The test is added once that lands.
+    testWidgets('Log Out calls signOut on the injected auth', (tester) async {
+      final auth = _FakeAuth(_FakeUser(displayName: 'Ada', email: 'a@x.test'));
+      await _pumpWithAuth(tester, auth);
+
+      final button = find.widgetWithText(DangerTonalButton, 'Log Out');
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      expect(auth.signOuts, 0);
+
+      await tester.tap(button);
+      await tester.pump();
+
+      expect(auth.signOuts, 1);
+    });
   });
 
   group('AccountSettingsPage', () {
