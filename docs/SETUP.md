@@ -197,8 +197,13 @@ flutter run --dart-define=USE_FIREBASE_EMULATOR=true \
 `FirebaseEmulatorConfig` (`lib/data/services/firebase_emulator.dart`) handles
 the flag:
 
-- In emulator mode the app ignores `firebase_options.dart` and starts Firebase
-  with dummy `demo-zmen` options, so `flutterfire configure` is not needed.
+- **A fresh clone still needs `lib/firebase_options.dart`, even for emulator
+  mode.** The file is gitignored, but `firebase_status.dart` imports it, so
+  without it `flutter analyze`, `flutter test` and the build all fail. Create it
+  with `flutterfire configure` (section 1). Removing this requirement is tracked
+  in ELE-71.
+- In emulator mode the app does not read the values in `firebase_options.dart`
+  at runtime. It starts Firebase with dummy `demo-zmen` options instead.
 - Auth and Firestore are redirected to the emulator before any other Firebase
   call. `FirebaseStatus.ensureInitialised` runs first in `main()`.
 - Release and profile builds ignore the flag.
