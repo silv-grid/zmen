@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/data/services/ai_client.dart';
 import 'package:zmen_mobile/features/test/domain/test_flow_state.dart';
+import 'package:zmen_mobile/features/test/presentation/capture_phase_layout.dart';
 import 'package:zmen_mobile/features/test/presentation/finished_test_page.dart';
 import 'package:zmen_mobile/features/test/presentation/viscosity_test_page.dart';
 
@@ -89,6 +90,20 @@ void main() {
     expect(find.textContaining('Viscosity (45)'), findsOneWidget);
   });
 
+  testWidgets('Finish Test carries the same glow as Capture', (tester) async {
+    await _pump(tester, _client());
+
+    final glow = find.ancestor(
+      of: find.text('Finish Test'),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            (w.decoration as BoxDecoration).boxShadow == captureGlowShadow,
+      ),
+    );
+    expect(glow, findsOneWidget);
+  });
+
   testWidgets('no cm unit appears anywhere', (tester) async {
     await _pump(tester, _client());
 
@@ -148,9 +163,7 @@ void main() {
       'viscosity': 80.0,
       'ph_level': 7.2,
     });
-    final next = tester.widget<FinishedTestPage>(
-      find.byType(FinishedTestPage),
-    );
+    final next = tester.widget<FinishedTestPage>(find.byType(FinishedTestPage));
     expect(next.flowState.viscosity, 80);
     expect(next.classificationResult, 'Normal');
   });
@@ -166,9 +179,7 @@ void main() {
     expect(_requests.single['viscosity'], 50.0);
     expect(_requests.single['sperm_concentration'], 61.0);
     expect(_requests.single['ph_level'], 7.2);
-    final next = tester.widget<FinishedTestPage>(
-      find.byType(FinishedTestPage),
-    );
+    final next = tester.widget<FinishedTestPage>(find.byType(FinishedTestPage));
     expect(next.flowState.viscosity, isNull);
   });
 

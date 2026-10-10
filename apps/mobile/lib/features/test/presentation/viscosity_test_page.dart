@@ -108,11 +108,17 @@ class _ViscosityTestPageState extends State<ViscosityTestPage> {
       ),
       error: _error,
       actions: [
-        PrimaryButton(
-          label: 'Finish Test',
-          tone: PrimaryButtonTone.action,
-          loading: _loading,
-          onPressed: () => _submit(skipped: false),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: captureGlowShadow,
+          ),
+          child: PrimaryButton(
+            label: 'Finish Test',
+            tone: PrimaryButtonTone.action,
+            loading: _loading,
+            onPressed: () => _submit(skipped: false),
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
         TonalButton(

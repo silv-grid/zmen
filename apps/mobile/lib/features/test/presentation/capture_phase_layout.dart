@@ -5,8 +5,9 @@ import '../../../core/widgets/widgets.dart';
 
 const _instructionRadius = 4.0;
 
-/// Soft teal glow under Capture, as in the PNG.
-final _captureShadow = <BoxShadow>[
+/// Soft teal glow under the primary action (Capture, Finish Test), as in the
+/// PNG.
+final captureGlowShadow = <BoxShadow>[
   BoxShadow(
     color: AppColors.primary.withValues(alpha: 0.15),
     offset: const Offset(0, 4),
@@ -181,7 +182,7 @@ class CapturePhaseLayout extends StatelessWidget {
                   DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
-                      boxShadow: _captureShadow,
+                      boxShadow: captureGlowShadow,
                     ),
                     child: PrimaryButton(
                       label: 'Capture',
