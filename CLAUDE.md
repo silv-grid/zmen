@@ -1,0 +1,82 @@
+# ZMEN: agent instructions
+
+Flutter app (`apps/mobile`) + FastAPI AI server (`services/ai-server`) + Firebase Auth/Firestore (Spark plan, project `zmen-fc15b`).
+Current effort: UI revamp to the PNGs in `ui/` plus an embedded hospital map. Plan: `task.md`. Status and scope: **Linear** project "Zmen: UI Revamp + Hospital Map" (Linear wins over any file).
+
+## Read first, at the start of every issue
+
+Do not rely on earlier conversation. Re-read these every time:
+
+1. This file
+2. Your Linear issue (description, acceptance criteria, comments)
+3. `docs/DESIGN.md` (UI work). **The PNG in `ui/` wins** over the doc
+4. `docs/contracts/hospitals.md` (anything touching facilities, location or the map)
+5. As needed: `docs/handoff-audit.md`, `docs/ARCHITECTURE.md`, `docs/SCORING.md`, `docs/USER_FLOWS.md`, `docs/FIRESTORE_SCHEMA.md`
+
+`docs/legacy-*.md` and `legacy/` are historical. Never build from them.
+
+## Ownership
+
+| Agent | Worktree / branch | Owns | Must not touch |
+|---|---|---|---|
+| Lead | main repo / `feat/ui-map` | Linear, contracts, `CLAUDE.md`, merging, all worktrees, branches and tmux windows | Feature code |
+| Backend | `../zmen-be` / `feat/backend` | `lib/data/`, `lib/features/*/domain/`, `firebase/`, emulator setup | UI widgets and screens |
+| Frontend | `../zmen-fe` / `feat/frontend` | `lib/core/`, `lib/features/*/presentation/`, theme, navigation, map UI | `firebase/`, `lib/data/` (request changes via contract) |
+| QA | `../zmen-qa` / `feat/qa` | `test/`, `integration_test/`, `docs/qa-findings.md`, `docs/test-plan.md`, `scripts/verify.sh` | App code (report bugs, don't fix) |
+
+Need something outside your area? Write it in a Linear comment tagged for the owner, or propose a change to `docs/contracts/*.md` with the `contract` label. Do not edit the other area's files.
+
+## Commands
+
+```bash
+cd apps/mobile
+flutter pub get
+flutter analyze
+flutter test
+flutter test test/screens_golden_test.dart --update-goldens --run-skipped   # goldens, only when the issue says so
+scripts/verify.sh                                                          # once P2-6 lands: the one command for pass/fail
+```
+
+AI server tests need Python 3.11 (`docs/SETUP.md`).
+
+## Environment (P0-9)
+
+- **All agent work runs against the Firebase Emulator Suite** (`firebase/firebase.json`: auth 9099, firestore 8080).
+- `zmen-fc15b` is production. Never use it for testing and never write to it.
+- There is no dev Firebase project yet. Until one exists, real-device checks must not sign in or write data; use the emulator.
+- Target platform: **Android only**.
+
+## Hard rules
+
+- Never run `firebase deploy`, `git push`, or force-push. These are also denied in `.claude/settings.json`.
+- Never run `git worktree`, `git merge`, `git reset`, or `git revert`. Only the Lead does.
+- Commit only on your own `feat/*` branch.
+- Never commit, print or paste keys or secrets: `google-services.json`, `GoogleService-Info.plist`, `firebase_options.dart`, `.env*`, service-account JSON, API keys.
+- Never delete, skip, or weaken a test to get green. Never regenerate goldens to match broken output.
+- No new dependencies unless the issue or the contract approves them.
+- The repository/service public interfaces do not change without an approved `contract` issue.
+- Every result surface carries the "screening support only, not a diagnosis" disclaimer.
+
+## Working rules (agents run on Sonnet)
+
+- Start every issue in plan mode. The Lead approves the plan before code is written.
+- One issue at a time, one purpose per issue.
+- Comment on the Linear issue when you start, when blocked, and when finished (with test output).
+- Move your issue to `In Review` when finished. Only QA moves issues to `Done`.
+- **Stuck:** same error after 2 attempts, or about 30 minutes without progress: stop, comment with what you tried and the exact error, add the `blocked` label, and wait.
+- **Conflict with the contract or DESIGN.md:** do not deviate silently. Comment with the `contract` label and wait for the Lead.
+- UI work: compare against the PNG with golden screenshots at phone width (393x852), loop until it matches, and check loading, empty, error and permission states.
+
+## Definition of Done
+
+- [ ] Acceptance criteria met
+- [ ] `flutter analyze` clean
+- [ ] `flutter test` passes
+- [ ] Regression suite (Phase 2) passes
+- [ ] Docs updated if behavior or schema changed
+- [ ] Linear issue updated with a summary and test evidence
+
+## Branches
+
+`feat/<area>/<LINEAR-ID>-short-slug`; PR titles start with the issue ID.
+Rollback point: tag `baseline-handoff`. Integration branch: `feat/ui-map`.

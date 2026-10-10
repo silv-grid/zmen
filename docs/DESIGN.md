@@ -1,0 +1,201 @@
+# ZMEN Design Spec
+
+> **The PNG wins.** If this document and a PNG in `ui/` disagree, build what the PNG shows and fix this document.
+> Every value marked **(est.)** was estimated from the PNGs, not taken from the design tool. The PNGs were exported from Figma, so exact values can replace the estimates once someone shares the Figma file.
+
+Status: **draft, conflicts decided 2026-10-10; estimated values pending Figma** (P1-2b). Colors were sampled pixel by pixel from the PNGs; sizes, spacing and fonts are estimates.
+
+## 1. Design tokens
+
+### 1.1 Color
+
+The palette is a Material 3 tonal scheme with a teal seed. Build it as a `ColorScheme`, so components pick up the right roles automatically.
+Hex values below are **sampled** from the PNGs (exact pixel values, anti-aliasing excluded).
+
+| Token (M3 role) | Hex | Seen on |
+|---|---|---|
+| `primary` | `#005E55` | Directions button, active chip, progress bar, toggle, concentration bar, icon tint |
+| `primaryAction` (custom) | `#0E796D` | Test FAB, Capture, Call Telehealth, Today date circle, Test Now card |
+| `onPrimary` | `#FFFFFF` | Text on primary buttons |
+| `primaryContainer` | `#9AF3E3` | "Normal" pill, TODAY chip, PRE-TEST PROTOCOL chip, badge circle, range bar fill |
+| `onPrimaryContainer` | `#005048` | Text on the pills above |
+| `primarySoft` (custom) | `#E6EFEE` | Call / Verified Patient icon background |
+| `surface` / page background | `#F9F9FF` | Page background |
+| `surfaceContainerLowest` | `#FFFFFF` | Cards |
+| `surfaceContainerLow` | `#F0F3FF` | Icon circles, Call button, info notes |
+| `surfaceContainer` | `#E7EEFF` | Inactive chips, Step chips, Card Guide Help |
+| `surfaceContainerHigh` | `#DEE8FF` | Inactive progress segments |
+| `surfaceContainerHighest` | `#D8E3FB` | Range bar track, unchecked checkbox |
+| `onSurface` | `#111C2D` | Titles, body, avatar placeholder |
+| `onSurfaceVariant` | `#3E4947` | Secondary body text |
+| `navInactive` (custom) | `#586965` | Inactive bottom-nav icon and label |
+| `error` | `#BA1A1A` | Critical chip fill, Log Out text |
+| `errorContainer` | `#FFDAD6` | "BPH Flagged" pill |
+| `onErrorContainer` | `#93000A` | Text on BPH Flagged |
+| `errorSoft` (custom) | `#FBECEF` | Log Out button background |
+| `tertiary` | `#804400` | Viscosity icon, hospital icon, star |
+| `tertiaryContainer` | `#FFDCC3` | Testing Kit icon background (Call a Doctor uses `#FFEADB` (est.)) |
+| `secondary` | `#3B4CD1` | Video-visit icon, Nearest Clinic plus icon |
+| `secondaryContainer` | `#EFF0FF` | Distance chip ("1.2 mi"), video icon background |
+| `chartPh` (custom) | `#5B55DB` | pH trend line and dot |
+| `chartOutlier` (custom) | `#C25E25` | Out-of-range chart point ("8.1") |
+| `statusOk` (custom) | `#059669` on `#ECFDF5` | Home "Normal" / "Optimal" chips |
+| `online` (custom) | `#10B981` | Avatar presence dot |
+| `calendarPast` (custom) | `#FE4949` | Home calendar circle for a past test day ("27") |
+
+**Open question:** Home uses Tailwind-style emerald (`#059669`, `#ECFDF5`) for its status chips, while History and Reports use the M3 `primaryContainer` pill. Pick one for all screens (recommended: the M3 pill).
+
+Contrast check before sign-off: `#0E796D` with white text is about 5.3:1 (passes AA). `#586965` on white is about 5.9:1 (passes).
+
+### 1.2 Typography (est.)
+
+| Style | Size / weight (est.) | Example |
+|---|---|---|
+| Display | 64 / 800 | Home "4" (Last Check) |
+| Headline L | 26 / 700 | "Before You Begin", "Direct Clinical Consultation" |
+| Headline M | 22 / 600 | "Normal Screening Result", "Privacy Policy & Terms of Service" |
+| Title (app bar) | 20 / 600 | "Find A Hospital", "Reports" |
+| Title S (card) | 18 / 600 | Hospital name, reminder titles |
+| Body | 15 / 400 | Card descriptions |
+| Label | 14 / 600 | Buttons, chips |
+| Caption | 12 / 400 | Distances, helper text, disclaimers |
+| Overline | 11 / 700, uppercase, letter-spacing ~0.5 | "CARE & SERVICES", "ON-DEMAND CARE" |
+| Metric | 40 / 700 | "7.4", "42" on Reports |
+
+Font families (est.): headings look like **Plus Jakarta Sans**, body like **Inter**. The current app pins Roboto. Confirm the families from Figma before adding fonts (see §6).
+
+### 1.3 Spacing, radii, shadows (est.)
+
+The PNGs are 402-461 px wide with an outer frame margin of about 8 px, so the device frame is about 390 wide (the app's reference frame is 393x852, `USER_FLOWS.md`).
+
+| Token | Value (est.) |
+|---|---|
+| Page gutter | 20 |
+| Card padding | 16 |
+| Gap between cards | 16 |
+| Gap inside a card | 8-12 |
+| Section gap (heading to content) | 24 |
+| Card radius | 24 (Find a Hospital, History); 16 for inner panels |
+| Button radius | Full pill (height 48-52) |
+| Chip radius | Full pill (height 28-32) |
+| Icon circle | 40-48 diameter |
+| Card shadow | Very soft: y 4, blur 16, `#111C2D` at about 5% |
+| App bar | White-ish `#F9F9FF`, 1 px bottom shadow, back arrow + title left-aligned |
+
+### 1.4 Icons
+
+Material Symbols, **outlined**, 20-24 px, tinted with the role colors above. The Test FAB uses a flask icon.
+
+## 2. Screen inventory (P1-2)
+
+| PNG | Route / widget | Change |
+|---|---|---|
+| `ui/main/Home.png` | `HomePage` | **Changed**: greeting + avatar, week calendar strip, "Last Check N days ago", Test Now / Buy Testing Kit, Consult a Doctor card, pH and concentration trend charts |
+| `ui/main/History.png` | `HistoryPage` | **Changed**: entries grouped by date, each card shows time, verdict pill, pH, sperm count, viscosity, View report |
+| `ui/main/Reports.png` | `TestResultPage` (also used by `HistoryDetailPage`) | **Changed**: verdict header, Biomarker Breakdown with range bars, Recommended Actions with nearest clinic |
+| `ui/main/Account Settings.png` | `AccountSettingsPage` | **Changed**: profile card, grouped settings sections, Log Out pill |
+| `ui/others/Account Settings.png` | same | Byte-identical duplicate of the file above |
+| `ui/others/Edit Profile.png` | `EditProfilePage` | **Changed**: photo, name, email, DOB, sex, address, insurance |
+| `ui/others/Call a Doctor.png` | `CallDoctorPage` | **Changed**, and becomes the root of the new **Care** tab. The Immediate Consultation card lists nearby OSM doctors (D4) |
+| `ui/others/Find a Hospital.png` | `FindHospitalPage` | **Changed**: search, filter chips, embedded map, Verified Centers list, info note |
+| `ui/others/Privacy and Terms.png` | **New** `PrivacyTermsPage` | **Replaces** `PrivacyPage` + `TermsPage` (Settings now has one "Privacy & Terms" row) |
+| `ui/test/Reminders.png` | `StartTestPage` | **Changed**: four reminder cards with chips, confirmation checkbox, "I'm Ready to Start" |
+| `ui/test/Phase 1.png` | `PhTestPage` | **Changed**: 3-segment progress, instruction card, camera viewport, Capture, Card Guide Help |
+| `ui/test/Phase 2.png` | `SemenTestPage` | **Changed**, same layout. The PNG copy is placeholder text; keep the current copy |
+| `ui/test/Phase 3.png` | `ViscosityTestPage` | **Conflict**: the PNG shows a camera capture; the app uses a manual slider (no viscosity model exists). See §7 |
+
+Screens with no PNG keep their current layout and get the new tokens only: `LoginPage`, `SignUpPage`, `VerifyEmailScreen`, `FinishedTestPage`, `HelpPage`.
+
+### Navigation
+
+The bottom bar becomes **Home · History · [Test FAB] · Care · Settings** (Care replaces Maps).
+Care opens `CallDoctorPage`; "Find Nearby Clinics & Hospitals" pushes `FindHospitalPage`.
+Settings → "Find a Hospital & Clinics" and Reports → "Find Nearby Urologists & Clinics" also push `FindHospitalPage`.
+
+## 3. Components
+
+| Component | Variants and states |
+|---|---|
+| `PrimaryButton` | Filled `primary` or `primaryAction`, pill, optional leading icon. States: default, pressed (darken ~8%), disabled (38% opacity), loading (spinner, label hidden) |
+| `TonalButton` | `surfaceContainerLow` fill, `primary` text ("Call", "Card Guide Help") |
+| `DangerTonalButton` | `errorSoft` fill, `error` text (Log Out) |
+| `AppCard` | White, radius 24, soft shadow, padding 16 |
+| `IconCircle` | 40-48 circle, container color + role-tinted icon |
+| `StatusPill` | Normal (`primaryContainer` + check icon), BPH Flagged (`errorContainer` + warning icon), Unknown (assumed: `surfaceContainer` + help icon) |
+| `Chip` | Filter chip: selected = `primary` fill with white text and check icon; unselected = `surfaceContainer`. Tag chip: small, `surfaceContainer` or `error` (Critical) |
+| `AppTopBar` | Back arrow (or close X in the test flow) + left-aligned title, optional trailing action |
+| `BottomNav` | 4 items + raised circular Test FAB (`primaryAction`), active = `primary` icon + label, inactive = `navInactive` |
+| `SettingsRow` | IconCircle + title + subtitle + chevron, or a trailing toggle |
+| `SectionHeader` | Overline label (`onSurfaceVariant`) above a grouped card |
+| `InfoNote` | `surfaceContainerLow` panel, info icon, caption text (disclaimers) |
+| `MetricRow` | Icon + label + right-aligned value + unit (History cards) |
+| `RangeBar` | Track + highlighted reference window + value marker (Reports) |
+| `TrendChart` | Line chart, reference band, labelled points, outlier color (Home) |
+| `HospitalCard` | IconCircle (type icon), name, distance + category, Call (tonal) + Directions (filled) |
+| `MapMarker` | User: `primary` dot. Facility: white rounded square with type icon; selected: `primary` fill, white icon |
+| `HospitalDetailsSheet` | **Assumed** (no PNG): bottom sheet with name, category, address, distance, Call and Directions |
+| `PhaseProgress` | 3 segments; done = `primary`, todo = `surfaceContainerHigh` |
+| `CameraViewport` | Rounded 20, dark, flash toggle top-left, overlay guide |
+
+## 4. Per-screen notes
+
+**Find a Hospital** (the map feature):
+- Search field: filters the loaded facilities by name (no city or zip geocoding; placeholder "Search facility name..."), with a locate-me button on the right. Without location, a "Search this area" button appears over the map (contract §4).
+- Filter chips: All Nearby (default), Urology, General Hospital, Fertility (cut off in the PNG; est.).
+- Map card: about 190 tall, radius 24, overlay chip "Location enabled • <city>", recenter button bottom-right.
+- List header: "Verified Centers" + count chip ("3 found") + "Sort by distance" menu.
+- Each `HospitalCard` shows distance and category. Call is hidden or disabled when the facility has no phone (assumed).
+- Footer `InfoNote`: "Facility listings provided for convenient screening follow-up..."
+- Data and behavior: `docs/contracts/hospitals.md`.
+
+**Reports**: verdict card, then Biomarker Breakdown (pH, concentration, viscosity), the not-a-diagnosis disclaimer, and Recommended Actions with the nearest relevant facility from the same contract.
+
+**History**: group entries by calendar day; "TODAY" chip on today's group. Each card needs pH, concentration and viscosity, which history entries do not store today (see §7).
+
+**Home**: "Last Check N days ago" and the calendar strip come from history `createdAt`. Trend charts need per-entry metric values (§7).
+
+## 5. States the PNGs don't show (all **assumed**)
+
+| Screen | State | Default |
+|---|---|---|
+| Any data screen | Loading | Skeleton cards in the card shape, no spinner over the whole page |
+| History, Home | Empty | IconCircle + "No tests yet" + "Test Now" button |
+| Find a Hospital | Location permission denied | Map card replaced by a panel: explanation + "Allow location" button + "Search by city instead" |
+| Find a Hospital | Permanently denied | Same panel, button opens app settings |
+| Find a Hospital | Location services off | Same panel, button opens location settings |
+| Find a Hospital | No results | "No matching facilities within 15 km" + "Show all facility types" / "Expand to 30 km" |
+| Find a Hospital | Network / Overpass error | Inline error card with Retry; previous results stay visible if present |
+| Reports | Unknown verdict | `StatusPill` Unknown, copy "Result could not be classified" |
+| Test phases | Camera denied | Viewport shows explanation + "Choose from gallery" |
+| Buttons | Disabled / loading | §3 PrimaryButton |
+
+## 6. Assets to add to `pubspec.yaml`
+
+| Asset | Status |
+|---|---|
+| Plus Jakarta Sans, Inter (est.) | Bundle as font assets (no new package). Needs confirmation from Figma |
+| Material Symbols outlined | The built-in `Icons.*_outlined` covers almost all of them; no package needed |
+| `flutter_map`, `latlong2` | New dependencies, approved with the map-provider decision (2026-10-10) |
+| Charts (Home) | Draw with `CustomPainter` to avoid a dependency, or ask to add one |
+| Avatar / doctor / clinic photos | Not available; placeholders only |
+
+## 7. Conflicts between the designs and the data (decided 2026-10-10)
+
+Rule from the product owner: **follow `SCORING.md` and show only what is present in the data.** A design element with no data behind it is left out, not faked.
+
+| # | Design shows | Decision |
+|---|---|---|
+| D1 | pH reference 7.2 - 8.0 | Follow `SCORING.md`: pH ≥ 7.2. Range bar has 7.2 as its only threshold |
+| D2 | Concentration ≥ 15 M/mL | Follow `SCORING.md`: ≥ 16 M/mL (WHO 2021) |
+| D3 | Viscosity as thread length in cm, Phase 3 as a camera capture | Show the stored value: the unitless 0-100 slider (or "Not recorded" when skipped). Phase 3 keeps the slider inside the new layout; no cm unit |
+| D4 | Telehealth doctor, video visits, reviews and ratings, "Verified", "In-Network" | Replace the fake doctor with **real nearby doctors from OpenStreetMap** in the Philippines (`docs/contracts/hospitals.md` §8). Video visits, ratings, reviews, "Verified" and "In-Network" are left out (no data) |
+| D5 | DOB, biological sex, insurance, Patient ID, Verified Patient, photo | Left out. Edit Profile shows the existing fields only (username, age, address) |
+| D6 | Notifications and theme toggles | Left out |
+| D7 | History cards and Home trends show metric values | **Update the schema:** new history entries also store `phLevel`, `spermConcentration`, `viscosity`. Older entries without them fall back to fetching their `pro_assessments` doc |
+| D8 | "Protocol Integrity 100% / Triplicate Confirmed", "WHO 6th Edition", "Verified Benchmark Standard" | Left out (not measured) |
+| D9 | Privacy copy claims AES-256, HIPAA, 60-second erasure, on-device processing | **Drop the claims.** Build the PNG layout, but remove every claim the app does not fulfil (AES-256, HIPAA, 60-second erasure, on-device processing, "never uploaded", audits, cartridges). Keep the true statements: scan photos are sent to the AI server for analysis and not stored; only derived numbers are saved; location is sent to OpenStreetMap to find facilities |
+| D10 | Distances in miles | km (region: Philippines) |
+
+## 8. Estimated values (replace from Figma)
+
+All of §1.2, §1.3, `tertiaryContainer` on Call a Doctor, the fourth filter chip's label, and the font families.
