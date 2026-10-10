@@ -25,12 +25,18 @@ Then wire the app up:
 
 ```bash
 cd apps/mobile
-flutterfire configure
+flutterfire configure --platforms=android
 ```
 
-This overwrites the placeholder `lib/firebase_options.dart` — it's gitignored
-and non-functional as committed (`Firebase.initializeApp` will fail until you
-run this). Every teammate generates their own.
+This writes `android/app/google-services.json` (gitignored; you can also just
+place the file there). Every teammate generates their own.
+
+`flutter pub get`, `flutter analyze` and `flutter test` need nothing from this
+step. Building or running on a device or emulator does: the
+`com.google.gms.google-services` Gradle plugin is applied in
+`android/app/build.gradle.kts`, so a missing `google-services.json` fails the
+Gradle build, even in emulator mode. Without it in a running app,
+`Firebase.initializeApp` fails and the app shows "Firebase not connected".
 
 Deploy the rules and indexes:
 
@@ -197,13 +203,10 @@ flutter run --dart-define=USE_FIREBASE_EMULATOR=true \
 `FirebaseEmulatorConfig` (`lib/data/services/firebase_emulator.dart`) handles
 the flag:
 
-- **A fresh clone still needs `lib/firebase_options.dart`, even for emulator
-  mode.** The file is gitignored, but `firebase_status.dart` imports it, so
-  without it `flutter analyze`, `flutter test` and the build all fail. Create it
-  with `flutterfire configure` (section 1). Removing this requirement is tracked
-  in ELE-71.
-- In emulator mode the app does not read the values in `firebase_options.dart`
-  at runtime. It starts Firebase with dummy `demo-zmen` options instead.
+- A fresh clone analyzes and tests with no Firebase files. Running the app on
+  Android still needs `android/app/google-services.json` (section 1) because
+  the Gradle plugin requires it, even in emulator mode.
+- In emulator mode the app starts Firebase with dummy `demo-zmen` options.
 - Auth and Firestore are redirected to the emulator before any other Firebase
   call. `FirebaseStatus.ensureInitialised` runs first in `main()`.
 - Release and profile builds ignore the flag.
@@ -228,6 +231,6 @@ data). The device checklist (ELE-60) should confirm with a build that has a real
 
 ## Secrets — never commit
 
-`firebase_options.dart`, `.env`, `google-services.json`, any `API_KEY` or
+`firebase_options.dart` (if you generate one), `.env`, `google-services.json`, any `API_KEY` or
 ngrok token. All covered by `.gitignore`; check `git status` before every
 commit.
