@@ -101,7 +101,10 @@ class HelpPage extends StatelessWidget {
                     ),
                     decoration: const BoxDecoration(
                       border: Border(
-                        bottom: BorderSide(color: AppColors.surfaceContainerHighest, width: 0.5),
+                        bottom: BorderSide(
+                          color: AppColors.surfaceContainerHighest,
+                          width: 0.5,
+                        ),
                       ),
                     ),
                     child: Row(
@@ -114,7 +117,10 @@ class HelpPage extends StatelessWidget {
                         Expanded(
                           child: Text(tutorial, style: AppTypography.body),
                         ),
-                        const Icon(Icons.chevron_right, color: AppColors.surfaceContainerHighest),
+                        const Icon(
+                          Icons.chevron_right,
+                          color: AppColors.surfaceContainerHighest,
+                        ),
                       ],
                     ),
                   ),

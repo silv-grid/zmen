@@ -107,9 +107,7 @@ class _FinishedTestPageState extends State<FinishedTestPage> {
                 Text(
                   _error!,
                   textAlign: TextAlign.center,
-                  style: AppTypography.caption.copyWith(
-                    color: AppColors.error,
-                  ),
+                  style: AppTypography.caption.copyWith(color: AppColors.error),
                 ),
               ],
               const SizedBox(height: AppSpacing.xl),

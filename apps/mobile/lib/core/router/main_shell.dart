@@ -51,9 +51,10 @@ class _MainShellState extends State<MainShell> {
 
   int _slotForTab(int tab) => tab >= _testSlot ? tab + 1 : tab;
 
-  void _startTest() => Navigator.of(context, rootNavigator: true).push(
-    MaterialPageRoute(builder: (_) => const StartTestPage()),
-  );
+  void _startTest() => Navigator.of(
+    context,
+    rootNavigator: true,
+  ).push(MaterialPageRoute(builder: (_) => const StartTestPage()));
 
   Future<bool> _handleBack() async {
     final navigator = _navigatorKeys[_index].currentState;
@@ -145,7 +146,9 @@ class _NavBar extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surfaceContainerLowest,
-        border: Border(top: BorderSide(color: AppColors.surfaceContainerHighest, width: 0.5)),
+        border: Border(
+          top: BorderSide(color: AppColors.surfaceContainerHighest, width: 0.5),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -254,7 +257,11 @@ class _TestButton extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Icon(Icons.add, size: 20, color: AppColors.surfaceContainerLowest),
+              child: const Icon(
+                Icons.add,
+                size: 20,
+                color: AppColors.surfaceContainerLowest,
+              ),
             ),
             const SizedBox(height: 2),
             const Text(

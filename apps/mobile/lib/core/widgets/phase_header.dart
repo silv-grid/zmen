@@ -72,7 +72,11 @@ class PhaseHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
-              Text(title, textAlign: TextAlign.center, style: AppTypography.heading),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppTypography.heading,
+              ),
             ],
           ),
         ),
@@ -99,9 +103,7 @@ class PhaseHeader extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.error,
-            ),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
             child: const Text('Exit'),
           ),
         ],

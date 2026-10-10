@@ -208,7 +208,10 @@ class _SettingsTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         decoration: const BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: AppColors.surfaceContainerHighest, width: 0.5),
+            bottom: BorderSide(
+              color: AppColors.surfaceContainerHighest,
+              width: 0.5,
+            ),
           ),
         ),
         child: Row(
@@ -220,7 +223,10 @@ class _SettingsTile extends StatelessWidget {
                 color: color ?? AppColors.onSurface,
               ),
             ),
-            Icon(Icons.chevron_right, color: color ?? AppColors.surfaceContainerHighest),
+            Icon(
+              Icons.chevron_right,
+              color: color ?? AppColors.surfaceContainerHighest,
+            ),
           ],
         ),
       ),

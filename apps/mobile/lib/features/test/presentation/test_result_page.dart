@@ -195,9 +195,7 @@ class TestResultPage extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   saveError!,
-                  style: AppTypography.caption.copyWith(
-                    color: AppColors.error,
-                  ),
+                  style: AppTypography.caption.copyWith(color: AppColors.error),
                 ),
               ],
               const SizedBox(height: AppSpacing.xl),

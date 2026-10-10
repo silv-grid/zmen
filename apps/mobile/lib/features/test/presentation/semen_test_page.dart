@@ -110,9 +110,7 @@ class _SemenTestPageState extends State<SemenTestPage> {
           if (_error != null) ...[
             Text(
               _error!,
-              style: AppTypography.caption.copyWith(
-                color: AppColors.error,
-              ),
+              style: AppTypography.caption.copyWith(color: AppColors.error),
             ),
             const SizedBox(height: AppSpacing.sm),
           ],
