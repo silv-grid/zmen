@@ -40,13 +40,13 @@ scripts/verify.sh   # from the repo root: analyze + test, plus rules/integration
 AI server tests need Python 3.11 (`docs/SETUP.md`).
 
 `npm`, `firebase` (via nvm) and `ANDROID_HOME` are set in `~/.bashrc`, so they only resolve in interactive shells. From a non-interactive shell, run them as `bash -ic '<command>'`.
-The Firebase emulator needs Java 21 (ELE-8); until it is installed, emulator-based work is blocked.
 
 ## Environment (P0-9)
 
-- **All agent work runs against the Firebase Emulator Suite** (`firebase/firebase.json`: auth 9099, firestore 8080).
+- **Agents do not run emulators** (user decision 2026-10-10): no Android emulator, no Firebase Emulator Suite. Work that needs one carries the Linear label `emulator-deferred`; the user runs it at the end of the project. `scripts/verify.sh` SKIPs the emulator steps, which is expected.
+- Emulator config stays for the user's final run (`firebase/firebase.json`: auth 9099, firestore 8080).
 - `zmen-fc15b` is production. Never use it for testing and never write to it.
-- There is no dev Firebase project yet. Until one exists, real-device checks must not sign in or write data; use the emulator.
+- There is no dev Firebase project yet. Until one exists, real-device checks must not sign in or write data.
 - Target platform: **Android only**.
 
 ## Hard rules
