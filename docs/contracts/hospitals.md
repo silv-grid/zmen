@@ -67,7 +67,9 @@ abstract interface class FacilityRepository {
 }
 ```
 
-- `OverpassFacilityRepository` wraps the existing `OverpassClient` (extended to also match clinics and doctors).
+- `OverpassFacilityRepository` is a new, independent implementation; it does not wrap the old `OverpassClient` (decided 2026-10-10, ELE-27). The old client and `NearbyFacility` stay unchanged, still pinned by QA's characterization tests, until the screen migrates to the repository (ELE-54), which retires them.
+- Overpass returns `out center 500`; the client then sorts and caps at 100, so the server cap cannot drop the nearest results.
+- Other non-200 statuses (not 429 and not 5xx), and a 200 without an `elements` list, are `badResponse`.
 - `FakeFacilityRepository` (P3-7) returns deterministic fixtures and can be told to return empty or throw each `FacilityException` kind.
 - **Filtering is client-side.** The screen fetches once per location and radius; switching filter chips never triggers a new query. This also keeps us well under Overpass rate limits.
 
