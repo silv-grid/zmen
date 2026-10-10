@@ -16,9 +16,9 @@ const _instructionRadius = 4.0;
 /// Soft teal glow under Capture, as in the PNG.
 final _captureShadow = <BoxShadow>[
   BoxShadow(
-    color: AppColors.primary.withValues(alpha: 0.25),
+    color: AppColors.primary.withValues(alpha: 0.15),
     offset: const Offset(0, 4),
-    blurRadius: 12,
+    blurRadius: 20,
   ),
 ];
 
@@ -212,7 +212,7 @@ class _PhTestPageState extends State<PhTestPage> {
                               'bright, even lighting.',
                               style: AppTypography.body.copyWith(
                                 fontSize: 14,
-                                height: 1.4,
+                                height: 1.6,
                                 color: scheme.onSurfaceVariant,
                               ),
                             ),
