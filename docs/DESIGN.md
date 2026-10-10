@@ -80,7 +80,7 @@ The PNGs are 402-461 px wide with an outer frame margin of about 8 px, so the de
 | Chip radius | Full pill (height 28-32) |
 | Icon circle | 40-48 diameter |
 | Card shadow | Very soft: y 4, blur 16, `#111C2D` at about 5% |
-| App bar | White-ish `#F9F9FF`, 1 px bottom shadow, back arrow + title left-aligned |
+| App bar | 64 dp, page color `#F9F9FF`, soft fade shadow about 6 px below; dark `#111C2D` back arrow, chevron or close X (per PNG), title left-aligned at 68 dp (ELE-72) |
 
 ### 1.4 Icons
 
