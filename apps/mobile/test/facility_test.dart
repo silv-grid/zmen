@@ -205,6 +205,10 @@ void main() {
     test('missing coordinates are dropped', () {
       expect(parse(node({}, lat: null, lon: null)), isNull);
     });
+    test('only one coordinate is dropped', () {
+      expect(parse(node({}, lon: null)), isNull);
+      expect(parse(node({}, lat: null)), isNull);
+    });
     test('lat 0 is kept', () {
       expect(parse(node({}, lat: 0, lon: 0)), isNotNull);
     });
