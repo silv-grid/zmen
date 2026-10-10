@@ -24,13 +24,13 @@ class _HistoryPageState extends State<HistoryPage> {
   /// Subscribed once. Building the stream inside `build` would resubscribe on
   /// every rebuild, resetting the StreamBuilder to its waiting state and
   /// leaving the spinner up forever.
-  late final Stream<List<HistoryEntry>> _history =
-      ProAssessmentRepository().watchHistory();
+  late final Stream<List<HistoryEntry>> _history = ProAssessmentRepository()
+      .watchHistory();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -69,7 +69,7 @@ class _HistoryPageState extends State<HistoryPage> {
                       child: Text(
                         'Could not load history: ${snapshot.error}',
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.dangerOnLight,
+                          color: AppColors.error,
                         ),
                       ),
                     );

@@ -2,18 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Type scale translated from the Tailwind classes in
-/// `src/constants/typography.js`. Tailwind sizes map as:
-/// text-3xl -> 30, text-2xl -> 24, text-xl -> 20, text-base -> 16, text-sm -> 14.
+/// Type scale from `docs/DESIGN.md` §1.2 (sizes and weights are est.).
+///
+/// Headings use Plus Jakarta Sans and body text uses Inter. Both are bundled
+/// under `assets/fonts/` (OFL licenses alongside).
 abstract final class AppTypography {
-  /// Pinned rather than left to the platform default.
-  ///
-  /// The FlutterFlow design was drawn against Roboto, and an unpinned family
-  /// resolves to San Francisco on iOS and to whatever the browser offers on
-  /// web — different metrics, so the spacing tuned here would not hold. Roboto
-  /// ships with Android and with Flutter's web renderer; elsewhere the system
-  /// font is a reasonable fallback.
-  static const family = 'Roboto';
+  static const headingFamily = 'PlusJakartaSans';
+  static const bodyFamily = 'Inter';
 
   /// Roboto carries no emoji glyphs, so an emoji styled with the app's family
   /// alone falls through to tofu. Naming the platform emoji faces as fallbacks
@@ -28,46 +23,98 @@ abstract final class AppTypography {
   static TextStyle emoji(double size) =>
       TextStyle(fontSize: size, fontFamilyFallback: emojiFallback);
 
+  /// Home "4" (Last Check).
   static const display = TextStyle(
-    fontFamily: family,
-    fontSize: 30,
+    fontFamily: headingFamily,
+    fontSize: 64,
     fontWeight: FontWeight.w800,
-    letterSpacing: -0.5,
-    color: AppColors.text,
+    color: AppColors.onSurface,
   );
 
+  /// "Before You Begin", "Direct Clinical Consultation".
   static const heading = TextStyle(
-    fontFamily: family,
-    fontSize: 24,
+    fontFamily: headingFamily,
+    fontSize: 26,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.4,
-    color: AppColors.text,
+    color: AppColors.onSurface,
   );
 
+  /// "Normal Screening Result", "Privacy Policy & Terms of Service".
+  static const headingMedium = TextStyle(
+    fontFamily: headingFamily,
+    fontSize: 22,
+    fontWeight: FontWeight.w600,
+    color: AppColors.onSurface,
+  );
+
+  /// App bar title.
   static const subheading = TextStyle(
-    fontFamily: family,
+    fontFamily: headingFamily,
     fontSize: 20,
     fontWeight: FontWeight.w600,
-    color: AppColors.text,
+    color: AppColors.onSurface,
+  );
+
+  /// Card title: hospital name, reminder titles.
+  static const titleSmall = TextStyle(
+    fontFamily: headingFamily,
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    color: AppColors.onSurface,
   );
 
   static const body = TextStyle(
-    fontFamily: family,
-    fontSize: 16,
+    fontFamily: bodyFamily,
+    fontSize: 15,
+    fontWeight: FontWeight.w400,
     height: 1.5,
-    color: AppColors.text,
+    color: AppColors.onSurface,
   );
 
-  static const caption = TextStyle(
-    fontFamily: family,
-    fontSize: 14,
-    height: 1.43,
-    color: AppColors.textSecondary,
-  );
-
+  /// Buttons and chips.
   static const button = TextStyle(
-    fontFamily: family,
-    fontSize: 16,
+    fontFamily: bodyFamily,
+    fontSize: 14,
     fontWeight: FontWeight.w600,
+  );
+
+  /// Distances, helper text, disclaimers.
+  static const caption = TextStyle(
+    fontFamily: bodyFamily,
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    height: 1.4,
+    color: AppColors.onSurfaceVariant,
+  );
+
+  /// "CARE & SERVICES", "ON-DEMAND CARE". Pass uppercase text.
+  static const overline = TextStyle(
+    fontFamily: bodyFamily,
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.5,
+    color: AppColors.onSurfaceVariant,
+  );
+
+  /// "7.4", "42" on Reports.
+  static const metric = TextStyle(
+    fontFamily: headingFamily,
+    fontSize: 40,
+    fontWeight: FontWeight.w700,
+    color: AppColors.onSurface,
+  );
+
+  static const textTheme = TextTheme(
+    displayLarge: display,
+    headlineLarge: heading,
+    headlineMedium: headingMedium,
+    titleLarge: subheading,
+    titleMedium: titleSmall,
+    bodyLarge: body,
+    bodyMedium: body,
+    bodySmall: caption,
+    labelLarge: button,
+    labelMedium: button,
+    labelSmall: overline,
   );
 }

@@ -287,6 +287,11 @@ This phase is what protects the existing backend. Do it **before** the UI rewrit
 
 ## Appendix A: tmux runbook
 
+> **Superseded (2026-10-10).** The agents no longer run in tmux. The Lead runs Frontend, Backend
+> and QA as background Claude Code subagents (Sonnet), each in its own worktree. Plans are
+> approved by the Lead before code is written, and Linear stays the source of truth. The runbook
+> below is kept for reference only.
+
 ### Stage 1: now (Lead only, Phases 0-1)
 
 ```bash

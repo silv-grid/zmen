@@ -22,7 +22,7 @@ class StartTestPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -70,9 +70,9 @@ class StartTestPage extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
               PrimaryButton(
                 label: 'I Understand, Begin Test',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PhTestPage()),
-                ),
+                onPressed: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const PhTestPage())),
               ),
             ],
           ),
@@ -93,14 +93,14 @@ class _ReminderCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.muted),
+        border: Border.all(color: AppColors.surfaceContainerHighest),
       ),
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: AppTypography.caption.copyWith(color: AppColors.text),
+        style: AppTypography.caption.copyWith(color: AppColors.onSurface),
       ),
     );
   }

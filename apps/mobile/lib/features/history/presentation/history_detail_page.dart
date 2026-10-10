@@ -36,7 +36,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(
-            backgroundColor: AppColors.white,
+            backgroundColor: AppColors.surface,
             body: Center(child: CircularProgressIndicator()),
           );
         }
@@ -79,7 +79,7 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -91,7 +91,7 @@ class _Message extends StatelessWidget {
               Text(
                 text,
                 style: AppTypography.body.copyWith(
-                  color: isError ? AppColors.dangerOnLight : AppColors.text,
+                  color: isError ? AppColors.error : AppColors.onSurface,
                 ),
               ),
             ],

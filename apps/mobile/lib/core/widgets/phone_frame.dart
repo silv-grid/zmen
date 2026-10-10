@@ -41,7 +41,7 @@ class PhoneFrame extends StatelessWidget {
     return ColoredBox(
       // A neutral gutter, so the app's own white surface still reads as the
       // page rather than dissolving into the background.
-      color: AppColors.background,
+      color: AppColors.surface,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: maxWidth),

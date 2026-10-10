@@ -66,13 +66,17 @@ class PhaseHeader extends StatelessWidget {
               Text(
                 phaseLabel.toUpperCase(),
                 style: AppTypography.caption.copyWith(
-                  color: AppColors.secondaryOnLight,
+                  color: AppColors.secondary,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.2,
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
-              Text(title, textAlign: TextAlign.center, style: AppTypography.heading),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppTypography.heading,
+              ),
             ],
           ),
         ),
@@ -86,7 +90,7 @@ class PhaseHeader extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.white,
+        backgroundColor: AppColors.surfaceContainerLowest,
         title: const Text('Exit the test?'),
         content: const Text(
           'Your progress in this test will be discarded. The scans you have '
@@ -99,9 +103,7 @@ class PhaseHeader extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.dangerOnLight,
-            ),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
             child: const Text('Exit'),
           ),
         ],

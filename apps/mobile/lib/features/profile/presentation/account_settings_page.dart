@@ -20,7 +20,7 @@ class AccountSettingsPage extends StatelessWidget {
     final user = AuthRepository().currentUser;
 
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -51,25 +51,25 @@ class AccountSettingsPage extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
               _SettingsTile(
                 label: 'Privacy',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PrivacyPage()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const PrivacyPage())),
               ),
               _SettingsTile(
                 label: 'Terms and Conditions',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const TermsPage()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const TermsPage())),
               ),
               _SettingsTile(
                 label: 'Help & Guides',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const HelpPage()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const HelpPage())),
               ),
               _SettingsTile(
                 label: 'Log Out',
-                color: AppColors.dangerOnLight,
+                color: AppColors.error,
                 onTap: () => AuthRepository().signOut(),
               ),
             ],
@@ -97,16 +97,20 @@ class _ProfileCard extends StatelessWidget {
         vertical: AppSpacing.xl,
       ),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.muted),
+        border: Border.all(color: AppColors.surfaceContainerHighest),
       ),
       child: Column(
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 44,
-            backgroundColor: Color(0xFFE4E4EC),
-            child: Icon(Icons.person, size: 48, color: Color(0xFF6E6E7A)),
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+            child: Icon(
+              Icons.person,
+              size: 48,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           Row(
@@ -116,7 +120,7 @@ class _ProfileCard extends StatelessWidget {
               const Icon(
                 Icons.lock_outline,
                 size: 14,
-                color: AppColors.secondaryOnLight,
+                color: AppColors.secondary,
               ),
               const SizedBox(width: AppSpacing.xxs),
               // Flexible so the sentence wraps instead of overflowing the
@@ -203,7 +207,12 @@ class _SettingsTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.muted, width: 0.5)),
+          border: Border(
+            bottom: BorderSide(
+              color: AppColors.surfaceContainerHighest,
+              width: 0.5,
+            ),
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -211,10 +220,13 @@ class _SettingsTile extends StatelessWidget {
             Text(
               label,
               style: AppTypography.body.copyWith(
-                color: color ?? AppColors.text,
+                color: color ?? AppColors.onSurface,
               ),
             ),
-            Icon(Icons.chevron_right, color: color ?? AppColors.muted),
+            Icon(
+              Icons.chevron_right,
+              color: color ?? AppColors.surfaceContainerHighest,
+            ),
           ],
         ),
       ),
