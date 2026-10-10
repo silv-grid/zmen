@@ -5,72 +5,111 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/services/firebase_status.dart';
+import '../../doctor/presentation/call_doctor_page.dart';
+import '../../doctor/presentation/find_hospital_page.dart';
 import '../../help/presentation/help_page.dart';
 import '../../legal/presentation/privacy_page.dart';
 import '../../legal/presentation/terms_page.dart';
 import 'edit_profile_page.dart';
 
-/// Matches `ProfilePage` ("Account Settings"): the profile card with the
-/// privacy reassurance, then the settings list beneath it.
+/// Matches `ui/main/Account Settings.png`: profile card, three grouped
+/// sections, then Log Out. Photo, Patient ID, Verified Patient and the App
+/// Settings section are left out because nothing backs them (DESIGN.md D5,
+/// D6).
+///
+/// This page is the Settings tab root, so its back arrow only appears when it
+/// has been pushed.
 class AccountSettingsPage extends StatelessWidget {
   const AccountSettingsPage({super.key});
+
+  void _open(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
     final user = AuthRepository().currentUser;
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      appBar: const AppTopBar(title: 'Account Settings'),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
+            AppSpacing.pageGutter,
             AppSpacing.md,
-            AppSpacing.lg,
+            AppSpacing.pageGutter,
             AppSpacing.xxl,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              _ProfileCard(
+                uid: user?.uid,
+                fallbackName: user?.displayName,
+                email: user?.email,
+                onEdit: () => _open(context, const EditProfilePage()),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const SectionHeader(label: 'Care & Services'),
+              _SettingsGroup(
                 children: [
-                  const PageBackButton(),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        'Account Settings',
-                        style: AppTypography.subheading,
-                      ),
-                    ),
+                  SettingsRow(
+                    icon: Icons.phone_outlined,
+                    title: 'Call a Doctor',
+                    subtitle: 'Call a doctor or find a urologist near you',
+                    tone: IconCircleTone.soft,
+                    onTap: () => _open(context, const CallDoctorPage()),
                   ),
-                  const SizedBox(width: AppSpacing.lg),
+                  SettingsRow(
+                    icon: Icons.location_on_outlined,
+                    title: 'Find a Hospital & Clinics',
+                    subtitle: 'Search nearby clinics and hospitals on a map',
+                    onTap: () => _open(context, const FindHospitalPage()),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const SectionHeader(label: 'Resources & Support'),
+              _SettingsGroup(
+                children: [
+                  SettingsRow(
+                    icon: Icons.menu_book_outlined,
+                    title: 'Help & Guides',
+                    subtitle: 'Using your testing kit and the app',
+                    onTap: () => _open(context, const HelpPage()),
+                  ),
+                  SettingsRow(
+                    icon: Icons.science_outlined,
+                    title: 'Testing Kit Instructions',
+                    subtitle: 'Sample collection guidance',
+                    tone: IconCircleTone.tertiarySoft,
+                    onTap: () => _open(context, const HelpPage()),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const SectionHeader(label: 'Legal & Security'),
+              _SettingsGroup(
+                children: [
+                  SettingsRow(
+                    icon: Icons.shield_outlined,
+                    title: 'Privacy & Terms',
+                    subtitle: 'Scan photos are sent for analysis, not stored',
+                    onTap: () => _open(context, const PrivacyPage()),
+                  ),
+                  // ELE-41 merges this into Privacy & Terms
+                  SettingsRow(
+                    icon: Icons.description_outlined,
+                    title: 'Terms of Service',
+                    subtitle: 'The terms for using ZMEN',
+                    onTap: () => _open(context, const TermsPage()),
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
-              _ProfileCard(uid: user?.uid, fallbackName: user?.displayName),
-              const SizedBox(height: AppSpacing.xl),
-              _SettingsTile(
-                label: 'Privacy',
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const PrivacyPage())),
-              ),
-              _SettingsTile(
-                label: 'Terms and Conditions',
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const TermsPage())),
-              ),
-              _SettingsTile(
-                label: 'Help & Guides',
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const HelpPage())),
-              ),
-              _SettingsTile(
+              DangerTonalButton(
                 label: 'Log Out',
-                color: AppColors.error,
-                onTap: () => AuthRepository().signOut(),
+                icon: Icons.logout,
+                onPressed: () => AuthRepository().signOut(),
               ),
             ],
           ),
@@ -80,91 +119,80 @@ class AccountSettingsPage extends StatelessWidget {
   }
 }
 
+/// One white card holding a section's rows, separated by hairline dividers.
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final divider = Divider(
+      height: 1,
+      indent: AppSpacing.md,
+      endIndent: AppSpacing.md,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    );
+
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) divider,
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({required this.uid, required this.fallbackName});
+  const _ProfileCard({
+    required this.uid,
+    required this.fallbackName,
+    required this.email,
+    required this.onEdit,
+  });
 
   final String? uid;
   final String? fallbackName;
+  final String? email;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
     final id = uid;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.xl,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.surfaceContainerHighest),
-      ),
+    return AppCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 44,
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-            child: Icon(
-              Icons.person,
-              size: 48,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                Icons.lock_outline,
-                size: 14,
-                color: AppColors.secondary,
-              ),
-              const SizedBox(width: AppSpacing.xxs),
-              // Flexible so the sentence wraps instead of overflowing the
-              // card on a narrow phone.
-              Flexible(
-                child: Text(
-                  'Only you and your doctor can see your information',
-                  style: AppTypography.caption.copyWith(fontSize: 11),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (id == null)
-            _ProfileDetails(name: fallbackName ?? 'Username')
-          else if (!FirebaseStatus.isReady)
-            _ProfileDetails(name: fallbackName ?? 'Username')
+          if (id == null || !FirebaseStatus.isReady)
+            _ProfileDetails(name: fallbackName ?? 'Username', email: email)
           else
             StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
                   .collection('users')
                   .doc(id)
                   .snapshots(),
-              builder: (context, snapshot) {
-                final data = snapshot.data?.data();
-                return _ProfileDetails(
-                  name:
-                      data?['displayName'] as String? ??
-                      fallbackName ??
-                      'Username',
-                  age: data?['age']?.toString(),
-                  address: data?['address'] as String?,
-                );
-              },
-            ),
-          const SizedBox(height: AppSpacing.md),
-          SizedBox(
-            width: 180,
-            child: PrimaryButton(
-              label: 'Edit Profile',
-              variant: AppButtonVariant.ghost,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const EditProfilePage()),
+              builder: (context, snapshot) => _ProfileDetails(
+                name:
+                    snapshot.data?.data()?['displayName'] as String? ??
+                    fallbackName ??
+                    'Username',
+                email: email,
               ),
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: onEdit,
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(Icons.chevron_right, size: 18),
+              label: const Text('Edit Profile'),
             ),
           ),
         ],
@@ -174,62 +202,22 @@ class _ProfileCard extends StatelessWidget {
 }
 
 class _ProfileDetails extends StatelessWidget {
-  const _ProfileDetails({required this.name, this.age, this.address});
+  const _ProfileDetails({required this.name, required this.email});
 
   final String name;
-  final String? age;
-  final String? address;
+  final String? email;
 
   @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(name, style: AppTypography.heading.copyWith(fontSize: 22)),
-        const SizedBox(height: AppSpacing.xxs),
-        Text(age ?? 'Age', style: AppTypography.caption),
-        Text(address ?? 'Address', style: AppTypography.caption),
+        if (email != null) ...[
+          const SizedBox(height: AppSpacing.xxs),
+          Text(email!, style: AppTypography.caption),
+        ],
       ],
-    );
-  }
-}
-
-class _SettingsTile extends StatelessWidget {
-  const _SettingsTile({required this.label, required this.onTap, this.color});
-
-  final String label;
-  final VoidCallback onTap;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        decoration: const BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: AppColors.surfaceContainerHighest,
-              width: 0.5,
-            ),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              label,
-              style: AppTypography.body.copyWith(
-                color: color ?? AppColors.onSurface,
-              ),
-            ),
-            Icon(
-              Icons.chevron_right,
-              color: color ?? AppColors.surfaceContainerHighest,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
