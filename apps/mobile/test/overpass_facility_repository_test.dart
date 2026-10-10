@@ -471,4 +471,174 @@ void main() {
       }
     });
   });
+
+  // ELE-47: edge cases.
+  group('query validation edge cases (ELE-47)', () {
+    test('NaN and infinite values are rejected', () {
+      expect(() => _q(lon: double.nan), throwsArgumentError);
+      expect(() => _q(radiusKm: double.nan), throwsArgumentError);
+      expect(() => _q(lat: double.infinity), throwsArgumentError);
+      expect(() => _q(lat: double.negativeInfinity), throwsArgumentError);
+      expect(() => _q(lon: double.infinity), throwsArgumentError);
+      expect(() => _q(lon: double.negativeInfinity), throwsArgumentError);
+      expect(() => _q(radiusKm: double.infinity), throwsArgumentError);
+    });
+  });
+
+  group('cap and empty edge cases (ELE-47)', () {
+    test('101 elements return 100 and drop the farthest', () async {
+      final result = await _repo(
+        (_) => _elements([
+          for (var i = 1; i <= 101; i++) _node(i, 10 + i * 0.001, 20),
+        ]),
+      ).findNearby(_q(lat: 10, lon: 20));
+
+      expect(result, hasLength(100));
+      expect(result.map((f) => f.id), isNot(contains('node/101')));
+    });
+
+    test('the server limit of 500 elements is capped at 100', () async {
+      final result = await _repo(
+        (_) => _elements([
+          for (var i = 1; i <= 500; i++) _node(i, 10 + i * 0.0001, 20),
+        ]),
+      ).findNearby(_q(lat: 10, lon: 20));
+
+      expect(result, hasLength(100));
+      expect(result.first.id, 'node/1');
+      expect(result.last.id, 'node/100');
+    });
+
+    test('150 equidistant elements: the cap keeps the first by name', () async {
+      // Same name for all, so the tie-break is the id. All ids have 3 digits,
+      // so string and numeric order agree.
+      final elements = [for (var i = 100; i < 250; i++) _node(i, 10.1, 20)]
+        ..shuffle();
+      final result = await _repo(
+        (_) => _elements(elements),
+      ).findNearby(_q(lat: 10, lon: 20));
+
+      expect(result, hasLength(100));
+      expect(result.first.id, 'node/100');
+      expect(result.last.id, 'node/199');
+    });
+
+    test('the cap is applied after dropping unusable elements', () async {
+      final result = await _repo(
+        (_) => _elements([
+          for (var i = 1; i <= 90; i++) _node(i, 10 + i * 0.001, 20),
+          for (var i = 91; i <= 130; i++)
+            _node(i, 10 + i * 0.0001, 20, name: ' '),
+        ]),
+      ).findNearby(_q(lat: 10, lon: 20));
+
+      // 130 raw elements exceed the cap, but only 90 are usable.
+      expect(result, hasLength(90));
+      expect(result.map((f) => f.name).toSet(), {'H'});
+    });
+
+    test('the cap is applied after removing duplicate ids', () async {
+      final result = await _repo(
+        (_) => _elements([
+          for (var i = 1; i <= 95; i++) _node(i, 10 + i * 0.001, 20),
+          for (var i = 1; i <= 10; i++) _node(i, 10 + i * 0.001, 20),
+        ]),
+      ).findNearby(_q(lat: 10, lon: 20));
+
+      expect(result, hasLength(95));
+    });
+
+    test('only non-facility elements give an empty list', () async {
+      final result = await _repo(
+        (_) => _elements([
+          {
+            'type': 'node',
+            'id': 1,
+            'lat': 10,
+            'lon': 20,
+            'tags': {'name': 'Pharmacy', 'amenity': 'pharmacy'},
+          },
+          _node(2, 10, 20, name: ''),
+        ]),
+      ).findNearby(_q(lat: 10, lon: 20));
+
+      expect(result, isEmpty);
+    });
+
+    test('0 results is a normal return, not an exception', () async {
+      await expectLater(
+        _repo((_) => _elements([])).findNearby(_q()),
+        completion(isEmpty),
+      );
+    });
+  });
+
+  group('antimeridian sorting (ELE-47)', () {
+    test('a facility across the 180th meridian sorts as near', () async {
+      final result = await _repo(
+        (_) => _elements([_node(1, 0, 178.9), _node(2, 0, -179.9)]),
+      ).findNearby(_q(lat: 0, lon: 179.9));
+
+      // node/2 is 0.2 deg away, node/1 is 1.0 deg away.
+      expect(result.map((f) => f.id), ['node/2', 'node/1']);
+      expect(result.first.distanceKm, closeTo(22.2, 0.3));
+    });
+  });
+
+  group('error edge cases (ELE-47)', () {
+    final cases =
+        <
+          String,
+          (FacilityErrorKind, FutureOr<http.Response> Function(http.Request))
+        >{
+          'HTTP 505': (FacilityErrorKind.serverError, (_) => _json({}, 505)),
+          'HTTP 599': (FacilityErrorKind.serverError, (_) => _json({}, 599)),
+          'HTTP 600': (FacilityErrorKind.badResponse, (_) => _json({}, 600)),
+          'HTTP 499': (FacilityErrorKind.badResponse, (_) => _json({}, 499)),
+          'elements is null': (
+            FacilityErrorKind.badResponse,
+            (_) => _json({'elements': null}),
+          ),
+          'elements is an object': (
+            FacilityErrorKind.badResponse,
+            (_) => _json({'elements': <String, dynamic>{}}),
+          ),
+          'JSON null body': (
+            FacilityErrorKind.badResponse,
+            (_) => http.Response('null', 200),
+          ),
+          'JSON string body': (
+            FacilityErrorKind.badResponse,
+            (_) => http.Response('"ok"', 200),
+          ),
+          'empty body': (
+            FacilityErrorKind.badResponse,
+            (_) => http.Response('', 200),
+          ),
+        };
+
+    cases.forEach((name, c) {
+      test('$name -> ${c.$1.name}', () async {
+        expect((await _failure(_repo(c.$2))).kind, c.$1);
+      });
+    });
+
+    test('every kind surfaces as FacilityException with a message', () async {
+      final byKind =
+          <FacilityErrorKind, FutureOr<http.Response> Function(http.Request)>{
+            FacilityErrorKind.network: (_) => throw const SocketException('x'),
+            FacilityErrorKind.timeout: (_) => throw TimeoutException('x'),
+            FacilityErrorKind.rateLimited: (_) => _json({}, 429),
+            FacilityErrorKind.serverError: (_) => _json({}, 500),
+            FacilityErrorKind.badResponse: (_) => _json({}, 400),
+          };
+      expect(byKind.keys.toSet(), FacilityErrorKind.values.toSet());
+      for (final entry in byKind.entries) {
+        final e = await _failure(_repo(entry.value));
+        expect(e.kind, entry.key);
+        expect(e.message, isNotEmpty);
+        expect(e.toString(), contains(entry.key.name));
+      }
+    });
+  });
 }

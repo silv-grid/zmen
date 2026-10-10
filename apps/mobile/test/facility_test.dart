@@ -245,4 +245,189 @@ void main() {
       expect(f.distanceKm, closeTo(10.5, 0.5));
     });
   });
+
+  // ELE-47: edge cases.
+  group('type precedence (ELE-47)', () {
+    FacilityType? typeOf(Map<String, String> tags) {
+      final element = node({});
+      (element['tags'] as Map).remove('amenity');
+      (element['tags'] as Map).addAll(tags);
+      return parse(element)?.type;
+    }
+
+    test('clinic wins over doctor', () {
+      expect(
+        typeOf({'amenity': 'clinic', 'healthcare': 'doctor'}),
+        FacilityType.clinic,
+      );
+      expect(
+        typeOf({'amenity': 'doctors', 'healthcare': 'clinic'}),
+        FacilityType.clinic,
+      );
+    });
+    test('hospital wins over doctor', () {
+      expect(
+        typeOf({'amenity': 'hospital', 'healthcare': 'doctor'}),
+        FacilityType.hospital,
+      );
+      expect(
+        typeOf({'amenity': 'doctors', 'healthcare': 'hospital'}),
+        FacilityType.hospital,
+      );
+    });
+    test('hospital wins over clinic across amenity and healthcare', () {
+      expect(
+        typeOf({'amenity': 'clinic', 'healthcare': 'hospital'}),
+        FacilityType.hospital,
+      );
+    });
+    test('a known tag wins over an unrelated value in the other key', () {
+      expect(
+        typeOf({'amenity': 'pharmacy', 'healthcare': 'doctor'}),
+        FacilityType.doctor,
+      );
+      expect(
+        typeOf({'amenity': 'doctors', 'healthcare': 'pharmacy'}),
+        FacilityType.doctor,
+      );
+    });
+  });
+
+  group('specialties edge cases (ELE-47)', () {
+    Set<Specialty> specs(Object? v) {
+      final element = node({});
+      element['tags'] = {
+        ...(element['tags'] as Map),
+        'healthcare:speciality': v,
+      };
+      return parse(element)!.specialties;
+    }
+
+    test('synonyms of the same specialty collapse', () {
+      expect(specs('fertility;infertility;reproductive_medicine'), {
+        Specialty.fertility,
+      });
+    });
+    test('empty segments are ignored', () {
+      expect(specs(';;urology;'), {Specialty.urology});
+      expect(specs(';'), isEmpty);
+      expect(specs(''), isEmpty);
+    });
+    test('all four specialties together', () {
+      expect(specs('urology;andrology;fertility;general'), {
+        Specialty.urology,
+        Specialty.andrology,
+        Specialty.fertility,
+        Specialty.general,
+      });
+    });
+    test('known values among many unknown ones', () {
+      expect(specs('cardiology;paediatrics;andrology;dermatology'), {
+        Specialty.andrology,
+      });
+    });
+    test('a non-string value gives empty', () {
+      expect(specs(['urology']), isEmpty);
+      expect(specs(5), isEmpty);
+    });
+  });
+
+  group('coordinate and tag shape edge cases (ELE-47)', () {
+    Map<String, dynamic> way(Object? center) => {
+      'type': 'way',
+      'id': 7,
+      'center': ?center,
+      'tags': {'name': 'X', 'amenity': 'hospital'},
+    };
+
+    test('way with a center holding only one coordinate is dropped', () {
+      expect(parse(way({'lat': 14.6})), isNull);
+      expect(parse(way({'lon': 121.0})), isNull);
+    });
+    test('way whose center is not a map is dropped', () {
+      expect(parse(way('14.6,121.0')), isNull);
+      expect(parse(way([14.6, 121.0])), isNull);
+    });
+    test('way with no center is dropped', () {
+      expect(parse(way(null)), isNull);
+    });
+    test('string coordinates are dropped', () {
+      expect(parse(node({}, lat: '14.6', lon: '121.0')), isNull);
+    });
+    test('integer coordinates are kept as doubles', () {
+      final f = parse(node({}, lat: 15, lon: 121))!;
+      expect((f.lat, f.lon), (15.0, 121.0));
+    });
+    test('center lat 0 and lon 0 are kept for a way', () {
+      final f = parse(way({'lat': 0, 'lon': 0}))!;
+      expect((f.lat, f.lon), (0.0, 0.0));
+    });
+    test('a non-string name is dropped', () {
+      final element = node({});
+      element['tags'] = {...(element['tags'] as Map), 'name': 42};
+      expect(parse(element), isNull);
+    });
+    test('missing or non-map tags are dropped', () {
+      expect(parse({'type': 'node', 'id': 1, 'lat': 1, 'lon': 1}), isNull);
+      expect(
+        parse({'type': 'node', 'id': 1, 'lat': 1, 'lon': 1, 'tags': 'x'}),
+        isNull,
+      );
+    });
+  });
+
+  group('distance edge cases (ELE-47)', () {
+    const halfCircumferenceKm = 20015.087;
+
+    test('across the antimeridian is short, not the long way round', () {
+      // 1 degree of longitude on the equator is about 111.19 km.
+      expect(haversineKm(0, 179.5, 0, -179.5), closeTo(111.19, 0.1));
+      expect(haversineKm(0, -179.5, 0, 179.5), closeTo(111.19, 0.1));
+    });
+    test('antimeridian at a Philippine-ish latitude', () {
+      // 0.2 degrees of longitude at lat 14.6 is about 21.5 km.
+      expect(haversineKm(14.6, 179.9, 14.6, -179.9), closeTo(21.5, 0.2));
+    });
+    test('antipodal points are half the circumference apart', () {
+      expect(haversineKm(0, 0, 0, 180), closeTo(halfCircumferenceKm, 0.5));
+      expect(haversineKm(10, 20, -10, -160), closeTo(halfCircumferenceKm, 0.5));
+    });
+    test('pole to pole', () {
+      expect(haversineKm(90, 0, -90, 0), closeTo(halfCircumferenceKm, 0.5));
+    });
+    test('antipodal and pole results are finite', () {
+      for (final km in [
+        haversineKm(0, 0, 0, 180),
+        haversineKm(90, 0, -90, 0),
+        haversineKm(45, 10, -45, -170),
+      ]) {
+        expect(km.isNaN, isFalse);
+        expect(km.isFinite, isTrue);
+      }
+    });
+    test('the longitude is irrelevant at a pole', () {
+      expect(haversineKm(90, 0, 90, 180), closeTo(0, 1e-6));
+    });
+    test('symmetric and never negative', () {
+      final pairs = [
+        (14.6, 121.0, 10.3, 123.9),
+        (0.0, 179.0, 0.0, -179.0),
+        (-33.9, 151.2, 51.5, -0.1),
+      ];
+      for (final p in pairs) {
+        final ab = haversineKm(p.$1, p.$2, p.$3, p.$4);
+        final ba = haversineKm(p.$3, p.$4, p.$1, p.$2);
+        expect(ab, closeTo(ba, 1e-9));
+        expect(ab, greaterThanOrEqualTo(0));
+      }
+    });
+    test('a facility across the antimeridian gets the short distance', () {
+      final f = Facility.fromOverpassElement(
+        node({}, lat: 14.6, lon: -179.9),
+        centerLat: 14.6,
+        centerLon: 179.9,
+      )!;
+      expect(f.distanceKm, closeTo(21.5, 0.2));
+    });
+  });
 }
