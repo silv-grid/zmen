@@ -26,6 +26,8 @@ import 'package:zmen_mobile/features/test/presentation/start_test_page.dart';
 import 'package:zmen_mobile/features/test/presentation/test_result_page.dart';
 import 'package:zmen_mobile/features/test/presentation/viscosity_test_page.dart';
 
+import 'helpers/bundled_fonts.dart';
+
 /// Renders each screen to a PNG so the layout can be reviewed without a
 /// device. Run with:
 ///
@@ -41,6 +43,11 @@ import 'package:zmen_mobile/features/test/presentation/viscosity_test_page.dart'
 /// cache, located relative to the running Dart executable so this works on any
 /// machine rather than only where the SDK happens to live here.
 Future<void> _loadFonts() async {
+  // The app's own fonts (PlusJakartaSans, Inter), straight from the asset
+  // bundle so the harness and the pubspec cannot drift apart. First, so the
+  // early return below for a missing SDK font cache cannot skip it.
+  await loadBundledFonts();
+
   // `flutter test` ships no fonts, so text renders as filled boxes unless the
   // families the app asks for are registered. Roboto and the Material icon
   // font are taken from the Flutter SDK's own cache. The layout of that cache
@@ -122,7 +129,11 @@ Future<void> _shoot(
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
-    MaterialApp(theme: AppTheme.light, home: page, debugShowCheckedModeBanner: false),
+    MaterialApp(
+      theme: AppTheme.light,
+      home: page,
+      debugShowCheckedModeBanner: false,
+    ),
   );
   if (settle) {
     // Settle rather than pump a fixed slice: the report's verdict arrives on a
