@@ -7,3 +7,5 @@ export 'previous_test_tile.dart';
 export 'primary_button.dart';
 export 'zmen_logo.dart';
 export 'phone_frame.dart';
+export 'danger_tonal_button.dart';
+export 'tonal_button.dart';
