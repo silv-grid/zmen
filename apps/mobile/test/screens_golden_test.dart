@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/help/presentation/help_page.dart';
 import 'package:zmen_mobile/features/legal/presentation/privacy_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
+import 'package:zmen_mobile/data/repositories/auth_repository.dart';
 import 'package:zmen_mobile/features/auth/presentation/verify_email_screen.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
@@ -108,6 +110,46 @@ Future<void> _shoot(
   );
 }
 
+/// The page is always pushed in the real app, so its back arrow (hidden when
+/// there is nothing to pop) only shows when it is pushed here too.
+class _Pushed extends StatefulWidget {
+  const _Pushed(this.page);
+
+  final Widget page;
+
+  @override
+  State<_Pushed> createState() => _PushedState();
+}
+
+class _PushedState extends State<_Pushed> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => widget.page),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const Scaffold();
+}
+
+class _FakeUser extends Fake implements User {
+  @override
+  String get uid => 'golden-user';
+  @override
+  String? get displayName => 'Username';
+  @override
+  String? get email => 'username@example.com';
+}
+
+class _FakeAuth extends Fake implements FirebaseAuth {
+  @override
+  User? get currentUser => _FakeUser();
+}
+
 void main() {
   // Once for the suite, outside any test's fake-async zone.
   setUpAll(_loadFonts);
@@ -117,7 +159,7 @@ void main() {
   testWidgets('shell_home', (t) => _shoot(t, 'shell_home', const MainShell()));
   testWidgets(
     'start_test',
-    (t) => _shoot(t, 'start_test', const StartTestPage()),
+    (t) => _shoot(t, 'start_test', const _Pushed(StartTestPage())),
   );
   testWidgets(
     'viscosity',
@@ -162,7 +204,11 @@ void main() {
   testWidgets('help', (t) => _shoot(t, 'help', const HelpPage()));
   testWidgets(
     'account',
-    (t) => _shoot(t, 'account', const AccountSettingsPage()),
+    (t) => _shoot(
+      t,
+      'account',
+      _Pushed(AccountSettingsPage(auth: AuthRepository(auth: _FakeAuth()))),
+    ),
   );
   testWidgets('privacy', (t) => _shoot(t, 'privacy', const PrivacyPage()));
   testWidgets('terms', (t) => _shoot(t, 'terms', const TermsPage()));

@@ -55,7 +55,7 @@ class PhaseHeader extends StatelessWidget {
             HeaderIconButton(
               icon: Icons.close,
               tooltip: 'Exit test',
-              onPressed: () => _confirmExit(context),
+              onPressed: () => confirmExitTest(context, onExit: onExit),
             ),
           ],
         ),
@@ -83,35 +83,39 @@ class PhaseHeader extends StatelessWidget {
       ],
     );
   }
+}
 
-  /// Leaving mid-test discards the scans already taken, so it asks first.
-  Future<void> _confirmExit(BuildContext context) async {
-    final navigator = Navigator.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
-        title: const Text('Exit the test?'),
-        content: const Text(
-          'Your progress in this test will be discarded. The scans you have '
-          'already taken will not be saved.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep testing'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Exit'),
-          ),
-        ],
+/// Leaving mid-test discards the scans already taken, so it asks first.
+/// Confirming runs [onExit], or pops back to the first route by default.
+Future<void> confirmExitTest(
+  BuildContext context, {
+  VoidCallback? onExit,
+}) async {
+  final navigator = Navigator.of(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: AppColors.surfaceContainerLowest,
+      title: const Text('Exit the test?'),
+      content: const Text(
+        'Your progress in this test will be discarded. The scans you have '
+        'already taken will not be saved.',
       ),
-    );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Keep testing'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          style: TextButton.styleFrom(foregroundColor: AppColors.error),
+          child: const Text('Exit'),
+        ),
+      ],
+    ),
+  );
 
-    if (confirmed ?? false) {
-      (onExit ?? () => navigator.popUntil((route) => route.isFirst))();
-    }
+  if (confirmed ?? false) {
+    (onExit ?? () => navigator.popUntil((route) => route.isFirst))();
   }
 }

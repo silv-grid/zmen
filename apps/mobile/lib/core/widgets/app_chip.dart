@@ -27,18 +27,23 @@ class AppChip extends StatelessWidget {
     required this.label,
     required bool this.selected,
     this.onSelected,
-  }) : tone = ChipTone.neutral;
+  }) : tone = ChipTone.neutral,
+       icon = null;
 
   /// Small non-interactive chip.
   const AppChip.tag({
     super.key,
     required this.label,
     this.tone = ChipTone.neutral,
+    this.icon,
   }) : selected = null,
        onSelected = null;
 
   final String label;
   final ChipTone tone;
+
+  /// Optional leading icon (tag chips only), tinted like the label.
+  final IconData? icon;
   final bool? selected;
   final ValueChanged<bool>? onSelected;
 
@@ -81,12 +86,18 @@ class AppChip extends StatelessWidget {
               Icon(Icons.check, size: 16, color: foreground),
               const SizedBox(width: AppSpacing.xxs),
             ],
-            Text(
-              label,
-              style: AppTypography.button.copyWith(
-                fontSize: _isFilter ? 14 : 11,
-                color: foreground,
-                fontWeight: _isFilter ? FontWeight.w600 : FontWeight.w700,
+            if (icon != null) ...[
+              Icon(icon, size: 14, color: foreground),
+              const SizedBox(width: AppSpacing.xxs),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                style: AppTypography.button.copyWith(
+                  fontSize: _isFilter ? 14 : 11,
+                  color: foreground,
+                  fontWeight: _isFilter ? FontWeight.w600 : FontWeight.w700,
+                ),
               ),
             ),
           ],

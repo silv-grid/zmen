@@ -1,0 +1,278 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zmen_mobile/core/theme/theme.dart';
+import 'package:zmen_mobile/core/widgets/widgets.dart';
+import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
+import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
+import 'package:zmen_mobile/features/help/presentation/help_page.dart';
+import 'package:zmen_mobile/features/legal/presentation/privacy_page.dart';
+import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
+import 'package:zmen_mobile/features/profile/presentation/edit_profile_page.dart';
+
+Future<void> _pump(WidgetTester tester, {bool asPushedRoute = false}) async {
+  tester.view.physicalSize = const Size(393, 852);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  Widget home = const AccountSettingsPage();
+  if (asPushedRoute) {
+    home = Builder(
+      builder: (context) => Scaffold(
+        body: TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AccountSettingsPage()),
+          ),
+          child: const Text('open'),
+        ),
+      ),
+    );
+  }
+  await tester.pumpWidget(MaterialApp(theme: AppTheme.light, home: home));
+  if (asPushedRoute) {
+    await tester.tap(find.text('open'));
+  }
+  await tester.pumpAndSettle();
+}
+
+/// [settle] is false for pages that start network or platform work on mount
+/// (FindHospitalPage) and so never settle in a test.
+Future<void> _tapRow(
+  WidgetTester tester,
+  String title, {
+  bool settle = true,
+}) async {
+  final row = find.widgetWithText(SettingsRow, title);
+  await tester.ensureVisible(row);
+  await tester.pumpAndSettle();
+  await tester.tap(row);
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+  }
+}
+
+void main() {
+  group('AccountSettingsPage', () {
+    testWidgets('shows the profile card with the Edit Profile action', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      expect(find.text('Username'), findsOneWidget);
+      expect(find.text('Edit Profile'), findsOneWidget);
+    });
+
+    testWidgets('Edit Profile sits on its own row below the name, right', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      final name = tester.getRect(find.text('Username'));
+      final edit = tester.getRect(find.text('Edit Profile'));
+      expect(edit.top, greaterThan(name.bottom));
+      expect(edit.center.dx, greaterThan(393 / 2));
+      final card = tester.getRect(
+        find.ancestor(
+          of: find.text('Username'),
+          matching: find.byType(AppCard),
+        ),
+      );
+      expect(card.right - edit.right, lessThan(70));
+    });
+
+    testWidgets('the name uses the 18 pt title token', (tester) async {
+      await _pump(tester);
+
+      final style = tester.widget<Text>(find.text('Username')).style!;
+      expect(style.fontSize, AppTypography.titleSmall.fontSize);
+    });
+
+    testWidgets('cards use the softer per-screen shadow, not the default', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      final cards = tester.widgetList<AppCard>(find.byType(AppCard));
+      expect(cards, isNotEmpty);
+      for (final card in cards) {
+        expect(card.shadows, isNotNull);
+        final alpha = card.shadows!.single.color.a;
+        expect(alpha, lessThan(AppShadows.card.single.color.a));
+      }
+    });
+
+    testWidgets('Privacy & Terms uses the same icon tone as Call a Doctor', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      IconCircleTone toneOf(String title) => tester
+          .widget<IconCircle>(
+            find.descendant(
+              of: find.widgetWithText(SettingsRow, title),
+              matching: find.byType(IconCircle),
+            ),
+          )
+          .tone;
+      await tester.ensureVisible(find.text('Privacy & Terms'));
+      expect(toneOf('Privacy & Terms'), toneOf('Call a Doctor'));
+    });
+
+    testWidgets('groups the rows into the three sections', (tester) async {
+      await _pump(tester);
+
+      for (final header in [
+        'CARE & SERVICES',
+        'RESOURCES & SUPPORT',
+        'LEGAL & SECURITY',
+      ]) {
+        expect(find.text(header), findsOneWidget, reason: header);
+      }
+      for (final title in [
+        'Call a Doctor',
+        'Find a Hospital & Clinics',
+        'Help & Guides',
+        'Testing Kit Instructions',
+        'Privacy & Terms',
+      ]) {
+        expect(
+          find.widgetWithText(SettingsRow, title),
+          findsOneWidget,
+          reason: title,
+        );
+      }
+    });
+
+    testWidgets('leaves out what has no data behind it (D5, D6)', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      for (final text in [
+        'Verified Patient',
+        'APP SETTINGS',
+        'App Settings',
+        'Notifications',
+        'System Theme',
+        'Only you and your doctor can see your information',
+      ]) {
+        expect(find.text(text), findsNothing, reason: text);
+      }
+      expect(find.textContaining('Patient ID'), findsNothing);
+      expect(find.byType(Switch), findsNothing);
+      expect(find.byType(Image), findsNothing);
+      expect(find.byType(CircleAvatar), findsNothing);
+    });
+
+    testWidgets('never claims what the app does not do (D4, D9)', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      expect(find.textContaining('telehealth'), findsNothing);
+      expect(find.textContaining('encrypted'), findsNothing);
+      expect(find.textContaining('video'), findsNothing);
+      expect(find.textContaining('Partnered'), findsNothing);
+    });
+
+    testWidgets('Log Out is a danger tonal button and is enabled', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      final button = find.widgetWithText(DangerTonalButton, 'Log Out');
+      await tester.ensureVisible(button);
+      expect(button, findsOneWidget);
+      expect(tester.widget<DangerTonalButton>(button).onPressed, isNotNull);
+    });
+
+    group('navigation', () {
+      testWidgets('Edit Profile opens EditProfilePage', (tester) async {
+        await _pump(tester);
+        await tester.tap(find.text('Edit Profile'));
+        await tester.pumpAndSettle();
+        expect(find.byType(EditProfilePage), findsOneWidget);
+      });
+
+      testWidgets('Call a Doctor opens CallDoctorPage', (tester) async {
+        await _pump(tester);
+        await _tapRow(tester, 'Call a Doctor');
+        expect(find.byType(CallDoctorPage), findsOneWidget);
+      });
+
+      testWidgets('Find a Hospital & Clinics opens FindHospitalPage', (
+        tester,
+      ) async {
+        await _pump(tester);
+        await _tapRow(tester, 'Find a Hospital & Clinics', settle: false);
+        expect(find.byType(FindHospitalPage), findsOneWidget);
+      });
+
+      testWidgets('Help & Guides opens HelpPage', (tester) async {
+        await _pump(tester);
+        await _tapRow(tester, 'Help & Guides');
+        expect(find.byType(HelpPage), findsOneWidget);
+      });
+
+      testWidgets('Testing Kit Instructions opens HelpPage', (tester) async {
+        await _pump(tester);
+        await _tapRow(tester, 'Testing Kit Instructions');
+        expect(find.byType(HelpPage), findsOneWidget);
+      });
+
+      testWidgets('Privacy & Terms opens PrivacyPage', (tester) async {
+        await _pump(tester);
+        await _tapRow(tester, 'Privacy & Terms');
+        expect(find.byType(PrivacyPage), findsOneWidget);
+      });
+
+      testWidgets('has no separate Terms of Service row (ELE-38)', (
+        tester,
+      ) async {
+        await _pump(tester);
+        expect(find.text('Terms of Service'), findsNothing);
+      });
+    });
+
+    group('back arrow', () {
+      testWidgets('is hidden at a tab root, where nothing can pop', (
+        tester,
+      ) async {
+        await _pump(tester);
+        expect(find.byIcon(Icons.arrow_back), findsNothing);
+      });
+
+      testWidgets('is shown when the page was pushed', (tester) async {
+        await _pump(tester, asPushedRoute: true);
+        expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+      });
+    });
+
+    testWidgets('fits a 320 wide phone at text scale 1.3 without overflow', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.3)),
+            child: child!,
+          ),
+          home: const AccountSettingsPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

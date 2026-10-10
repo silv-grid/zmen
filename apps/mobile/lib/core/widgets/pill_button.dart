@@ -19,6 +19,7 @@ class PillButton extends StatelessWidget {
     this.loading = false,
     this.expand = true,
     this.outline,
+    this.iconTrailing = false,
   });
 
   final String label;
@@ -28,6 +29,9 @@ class PillButton extends StatelessWidget {
   final IconData? icon;
   final bool loading;
   final bool expand;
+
+  /// Puts [icon] after the label instead of before it.
+  final bool iconTrailing;
 
   /// Outline colour for the outlined variant; null means no border.
   final Color? outline;
@@ -56,7 +60,7 @@ class PillButton extends StatelessWidget {
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[
+              if (icon != null && !iconTrailing) ...[
                 Icon(icon, size: 20, color: foreground),
                 const SizedBox(width: AppSpacing.xs),
               ],
@@ -69,6 +73,10 @@ class PillButton extends StatelessWidget {
                   style: AppTypography.button.copyWith(color: foreground),
                 ),
               ),
+              if (icon != null && iconTrailing) ...[
+                const SizedBox(width: AppSpacing.xs),
+                Icon(icon, size: 20, color: foreground),
+              ],
             ],
           );
 
