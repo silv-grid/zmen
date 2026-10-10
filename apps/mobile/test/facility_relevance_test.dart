@@ -141,4 +141,102 @@ void main() {
       test(name, () => expect(matches(c.$1, c.$2), c.$3));
     });
   });
+
+  // ELE-47: exhaustive tables, with expectations written from the contract.
+  group('enum names (ELE-47)', () {
+    test('FacilityFilter matches the contract', () {
+      expect(FacilityFilter.values.map((e) => e.name), [
+        'allNearby',
+        'urology',
+        'generalHospital',
+        'fertility',
+      ]);
+    });
+  });
+
+  group('defaultFilterFor, full matrix (ELE-47)', () {
+    // Contract §5: high -> urology; low -> fertility if concentration is
+    // abnormal, else urology if pH is abnormal, else all nearby;
+    // unknown -> all nearby.
+    FacilityFilter expected(RiskLevel risk, bool ph, bool conc) {
+      switch (risk) {
+        case RiskLevel.high:
+          return FacilityFilter.urology;
+        case RiskLevel.unknown:
+          return FacilityFilter.allNearby;
+        case RiskLevel.low:
+          if (conc) return FacilityFilter.fertility;
+          if (ph) return FacilityFilter.urology;
+          return FacilityFilter.allNearby;
+      }
+    }
+
+    for (final risk in RiskLevel.values) {
+      for (final ph in [false, true]) {
+        for (final conc in [false, true]) {
+          test('${risk.name}, ph=$ph, concentration=$conc', () {
+            final context = ScreeningContext(
+              risk: risk,
+              phAbnormal: ph,
+              concentrationAbnormal: conc,
+            );
+            expect(defaultFilterFor(context), expected(risk, ph, conc));
+          });
+        }
+      }
+    }
+
+    test('the matrix covers every RiskLevel', () {
+      expect(RiskLevel.values, hasLength(3));
+    });
+  });
+
+  group('matches, full cross product (ELE-47)', () {
+    // Contract §5 chip table, written independently of the implementation.
+    bool expected(
+      FacilityType type,
+      Set<Specialty> specs,
+      FacilityFilter filter,
+    ) => switch (filter) {
+      FacilityFilter.allNearby => true,
+      FacilityFilter.urology =>
+        specs.contains(Specialty.urology) ||
+            specs.contains(Specialty.andrology),
+      FacilityFilter.generalHospital => type == FacilityType.hospital,
+      FacilityFilter.fertility =>
+        specs.contains(Specialty.fertility) ||
+            specs.contains(Specialty.andrology),
+    };
+
+    final specSets = <Set<Specialty>>[
+      const {},
+      for (final s in Specialty.values) {s},
+      const {Specialty.urology, Specialty.fertility},
+      const {Specialty.general, Specialty.andrology},
+      Set.of(Specialty.values),
+    ];
+
+    for (final type in FacilityType.values) {
+      for (final specs in specSets) {
+        for (final filter in FacilityFilter.values) {
+          final label = specs.map((s) => s.name).join('+');
+          test('${type.name} [${label.isEmpty ? 'none' : label}] '
+              'x ${filter.name}', () {
+            expect(
+              matches(facility(type: type, specialties: specs), filter),
+              expected(type, specs, filter),
+            );
+          });
+        }
+      }
+    }
+
+    test('general specialty alone never matches a chip but All Nearby', () {
+      final f = facility(specialties: {Specialty.general});
+      expect(matches(f, FacilityFilter.urology), isFalse);
+      expect(matches(f, FacilityFilter.fertility), isFalse);
+      expect(matches(f, FacilityFilter.generalHospital), isFalse);
+      expect(matches(f, FacilityFilter.allNearby), isTrue);
+    });
+  });
 }
