@@ -143,7 +143,7 @@ Settings → "Find a Hospital & Clinics" and Reports → "Find Nearby Urologists
 **Find a Hospital** (the map feature):
 - Search field: filters the loaded facilities by name (no city or zip geocoding; placeholder "Search facility name..."), with a locate-me button on the right. Without location, a "Search this area" button appears over the map (contract §4).
 - Filter chips: All Nearby (default), Urology, General Hospital, Fertility (cut off in the PNG; est.).
-- Map card: about 190 tall, radius 24, overlay chip "Location enabled • <city>", recenter button bottom-right.
+- Map card: about 190 tall, radius 24, overlay chip "Location enabled • Near you" (no geocoder, contract §4), recenter button bottom-right.
 - List header: "Verified Centers" + count chip ("3 found") + "Sort by distance" menu.
 - Each `HospitalCard` shows distance and category. Call is hidden or disabled when the facility has no phone (assumed).
 - Footer `InfoNote`: "Facility listings provided for convenient screening follow-up..."
