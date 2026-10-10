@@ -43,7 +43,7 @@ class Facility {
 | Field | OSM source (first match wins) |
 |---|---|
 | `type` | `amenity=hospital` or `healthcare=hospital` → hospital; `amenity=clinic` or `healthcare=clinic` → clinic; `amenity=doctors` or `healthcare=doctor` → doctor |
-| `specialties` | `healthcare:speciality` split on `;`: `urology` → urology, `andrology` → andrology, `fertility` / `reproductive_medicine` (verify on taginfo) → fertility, `general` → general |
+| `specialties` | `healthcare:speciality` split on `;`: `urology` → urology, `andrology` → andrology, `fertility`, `reproductive_medicine` or `infertility` → fertility (taginfo 2026-10-10: `fertility` 517 uses worldwide, the other two under 10 each), `general` → general |
 | `phone` | `phone`, then `contact:phone` |
 | `address` | `addr:street` + `addr:housenumber`, `addr:city` |
 | `lat` / `lon` | `lat`/`lon` for nodes, `center` for ways and relations (`out center`) |
