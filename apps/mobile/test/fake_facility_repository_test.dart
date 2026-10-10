@@ -79,16 +79,18 @@ void main() {
 
     test('equal distance breaks the tie by name', () async {
       final result = await repo.findNearby(_all());
-      final tied = result.where((f) => f.name.startsWith('Alabang')).toList();
+      final tied = result
+          .where((f) => f.id == 'node/3001' || f.id == 'node/3002')
+          .toList();
       expect(tied, hasLength(2));
       expect(tied[0].distanceKm, tied[1].distanceKm);
       expect(tied.map((f) => f.name), [
-        "Alabang Men's Clinic",
-        'Alabang Urology Clinic',
+        "Sample Men's Health Clinic",
+        'Sample Urology Clinic',
       ]);
       // The fixtures are stored in the opposite order, so sorting did the work.
       final stored = FakeFacilityRepository.fixtures
-          .where((f) => f.name.startsWith('Alabang'))
+          .where((f) => f.id == 'node/3001' || f.id == 'node/3002')
           .map((f) => f.name)
           .toList();
       expect(stored, isNot(tied.map((f) => f.name).toList()));
@@ -97,12 +99,12 @@ void main() {
     test('same name and distance breaks the tie by id', () async {
       final result = await repo.findNearby(_all());
       final tied = result
-          .where((f) => f.name == 'Quezon City General Hospital')
+          .where((f) => f.name == 'Sample District Hospital')
           .toList();
       expect(tied.map((f) => f.id), ['node/6001', 'way/6002']);
       expect(tied[0].distanceKm, tied[1].distanceKm);
       final stored = FakeFacilityRepository.fixtures
-          .where((f) => f.name == 'Quezon City General Hospital')
+          .where((f) => f.name == 'Sample District Hospital')
           .map((f) => f.id)
           .toList();
       expect(stored, ['way/6002', 'node/6001']);
@@ -114,7 +116,7 @@ void main() {
       );
       expect(near, isNotEmpty);
       expect(near.every((f) => f.distanceKm <= 5), isTrue);
-      expect(near.any((f) => f.name.startsWith('Alabang')), isFalse);
+      expect(near.any((f) => f.id == 'node/3001'), isFalse);
     });
 
     test('returns nothing far from Metro Manila', () async {

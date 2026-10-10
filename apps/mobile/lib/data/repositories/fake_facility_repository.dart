@@ -8,6 +8,9 @@ import '../../features/doctor/domain/facility_repository.dart';
 /// from the query center, facilities beyond the radius are dropped, results
 /// are sorted by distance, then name, then id, and capped at 100.
 ///
+/// Fixtures are fictional and must never be shown in a release build
+/// (ELE-54 swaps in the Overpass repository).
+///
 /// Modes: data (default), [FakeFacilityRepository.empty] and
 /// [FakeFacilityRepository.failing] with any [FacilityErrorKind].
 class FakeFacilityRepository implements FacilityRepository {
@@ -31,98 +34,98 @@ class FakeFacilityRepository implements FacilityRepository {
   /// repository recomputes it from each query center.
   ///
   /// Two pairs are deliberately stored out of sorted order:
-  /// - "Alabang" clinics share coordinates, so the name breaks the tie.
-  /// - "Quezon City General Hospital" is mapped as a way and a node at the
+  /// - "Sample Urology Clinic" and "Sample Men's Health Clinic" share coordinates, so the name breaks the tie.
+  /// - "Sample District Hospital" is mapped as a way and a node at the
   ///   same spot, so the id breaks the tie.
   static const fixtures = <Facility>[
     Facility(
       id: 'node/1001',
-      name: 'Philippine General Hospital',
+      name: 'Sample General Hospital',
       type: FacilityType.hospital,
       specialties: {Specialty.general, Specialty.urology},
       lat: 14.5776,
       lon: 120.9857,
       distanceKm: 0,
-      phone: '+63 2 8554 8400',
-      address: 'Taft Avenue, Manila',
+      phone: '+63 2 8000 0001',
+      address: 'Sample Street, Manila',
       openingHours: '24/7',
     ),
     Facility(
       id: 'way/1002',
-      name: "St. Luke's Medical Center Global City",
+      name: 'Sample Medical Center',
       type: FacilityType.hospital,
       specialties: {Specialty.general, Specialty.fertility},
       lat: 14.5547,
       lon: 121.0450,
       distanceKm: 0,
-      phone: '+63 2 8789 7700',
-      address: '32nd Street, Taguig',
+      phone: '+63 2 8000 0002',
+      address: 'Sample Street, Taguig',
       openingHours: '24/7',
     ),
     Facility(
       id: 'node/1003',
-      name: 'Makati Medical Center',
+      name: 'Sample Community Hospital',
       type: FacilityType.hospital,
       specialties: {Specialty.general},
       lat: 14.5586,
       lon: 121.0147,
       distanceKm: 0,
-      phone: '+63 2 8888 8999',
-      address: 'Amorsolo Street, Makati',
+      phone: '+63 2 8000 0003',
+      address: 'Sample Street, Makati',
       openingHours: '24/7',
     ),
     // Equal distance pair, stored in reverse name order.
     Facility(
       id: 'node/3001',
-      name: 'Alabang Urology Clinic',
+      name: 'Sample Urology Clinic',
       type: FacilityType.clinic,
       specialties: {Specialty.urology},
       lat: 14.4200,
       lon: 121.0300,
       distanceKm: 0,
-      phone: '+63 2 8842 1100',
-      address: 'Commerce Avenue, Muntinlupa',
+      phone: '+63 2 8000 0004',
+      address: 'Sample Street, Muntinlupa',
       openingHours: 'Mo-Sa 09:00-17:00',
     ),
     Facility(
       id: 'node/3002',
-      name: "Alabang Men's Clinic",
+      name: "Sample Men's Health Clinic",
       type: FacilityType.clinic,
       specialties: {Specialty.andrology},
       lat: 14.4200,
       lon: 121.0300,
       distanceKm: 0,
-      phone: '+63 2 8842 1200',
-      address: 'Commerce Avenue, Muntinlupa',
+      phone: '+63 2 8000 0005',
+      address: 'Sample Street, Muntinlupa',
       openingHours: 'Mo-Sa 09:00-17:00',
     ),
     Facility(
       id: 'node/3003',
-      name: 'Quezon City Fertility Center',
+      name: 'Sample Fertility Center',
       type: FacilityType.clinic,
       specialties: {Specialty.fertility},
       lat: 14.6488,
       lon: 121.0509,
       distanceKm: 0,
-      phone: '+63 2 8926 4400',
-      address: 'Kalayaan Avenue, Quezon City',
+      phone: '+63 2 8000 0006',
+      address: 'Sample Street, Quezon City',
     ),
     Facility(
       id: 'node/5001',
-      name: 'Dr. Maria Santos',
+      name: "Sample Doctor's Office (Urology)",
       type: FacilityType.doctor,
       specialties: {Specialty.urology},
       lat: 14.5649,
       lon: 121.0300,
       distanceKm: 0,
-      phone: '+63 917 555 0101',
-      address: 'Ayala Avenue, Makati',
+      phone: '+63 2 8000 0007',
+      address: 'Sample Street, Makati',
       openingHours: 'Mo-Fr 10:00-16:00',
     ),
     // No phone, no address, no opening hours.
     Facility(
       id: 'node/5002',
-      name: 'Dr. Jose Cruz',
+      name: "Sample Doctor's Office (General)",
       type: FacilityType.doctor,
       specialties: {Specialty.general},
       lat: 14.6091,
@@ -132,25 +135,25 @@ class FakeFacilityRepository implements FacilityRepository {
     // Same hospital mapped as a way and as a node: equal name and distance.
     Facility(
       id: 'way/6002',
-      name: 'Quezon City General Hospital',
+      name: 'Sample District Hospital',
       type: FacilityType.hospital,
       specialties: {Specialty.general},
       lat: 14.6370,
       lon: 121.0330,
       distanceKm: 0,
-      phone: '+63 2 8988 4242',
-      address: 'Seminary Road, Quezon City',
+      phone: '+63 2 8000 0008',
+      address: 'Sample Street, Quezon City',
       openingHours: '24/7',
     ),
     Facility(
       id: 'node/6001',
-      name: 'Quezon City General Hospital',
+      name: 'Sample District Hospital',
       type: FacilityType.hospital,
       specialties: {Specialty.general},
       lat: 14.6370,
       lon: 121.0330,
       distanceKm: 0,
-      phone: '+63 2 8988 4242',
+      phone: '+63 2 8000 0008',
     ),
   ];
 
