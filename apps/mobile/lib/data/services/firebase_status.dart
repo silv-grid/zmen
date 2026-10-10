@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 
 import '../../firebase_options.dart';
+import 'firebase_emulator.dart';
 
 /// Whether this build is pointed at a real Firebase project.
 ///
@@ -37,11 +38,20 @@ abstract final class FirebaseStatus {
   /// Starts Firebase unless the config is still the committed placeholder.
   /// Never throws: a failure here must not stop the app from launching.
   static Future<void> ensureInitialised() async {
-    if (_initialised || isPlaceholderConfig) return;
+    if (_initialised) return;
+    // Emulator mode never reads firebase_options.dart and fails closed: if the
+    // redirect throws, _initialised stays false and no repository touches
+    // Firebase, so nothing can reach the production project.
+    final emulator = FirebaseEmulatorConfig.active;
+    if (emulator == null && isPlaceholderConfig) return;
     try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
+      if (emulator != null) {
+        await emulator.connect();
+      } else {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
+      }
       _initialised = true;
     } catch (_) {
       _initialised = false;
