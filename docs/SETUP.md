@@ -154,13 +154,77 @@ the Hugging Face Space is unaffected — this only bites when running the server
 on a newer local Python. The same applies to any future on-device port: an
 Android build would need `org.tensorflow:tensorflow-lite-select-tf-ops`.
 
-## Firestore emulator
+## Firebase emulator
 
-Develop against the emulator to avoid burning daily quota:
+All development and test work runs against the Emulator Suite (Auth 9099,
+Firestore 8080, UI 4000), never against the production project `zmen-fc15b`.
+It needs Java 21 and the native WSL `firebase` CLI. In a non-interactive shell
+run the CLI as `bash -ic '<command>'`, because `firebase` and `npm` are only on
+the PATH of interactive shells.
+
+**Always pass a `demo-` project ID.** The Firebase CLI keeps `demo-*` projects
+fully offline, so nothing can reach `zmen-fc15b`.
 
 ```bash
-cd firebase && firebase emulators:start
+cd firebase
+firebase emulators:start --project demo-zmen --only auth,firestore
 ```
+
+For a one-shot run that always shuts the emulators down (tests, CI):
+
+```bash
+cd firebase
+firebase emulators:exec --project demo-zmen --only auth,firestore "<command>"
+```
+
+`scripts/verify.sh` probes ports 8080 and 9099 on localhost and runs its
+emulator steps only when both answer.
+
+### Pointing the app at the emulator
+
+```bash
+cd apps/mobile
+# Android emulator (10.0.2.2 is the host's localhost)
+flutter run --dart-define=USE_FIREBASE_EMULATOR=true
+
+# Physical device: forward the ports over USB, then use localhost
+adb reverse tcp:8080 tcp:8080
+adb reverse tcp:9099 tcp:9099
+flutter run --dart-define=USE_FIREBASE_EMULATOR=true \
+  --dart-define=FIREBASE_EMULATOR_HOST=localhost
+```
+
+`FirebaseEmulatorConfig` (`lib/data/services/firebase_emulator.dart`) handles
+the flag:
+
+- **A fresh clone still needs `lib/firebase_options.dart`, even for emulator
+  mode.** The file is gitignored, but `firebase_status.dart` imports it, so
+  without it `flutter analyze`, `flutter test` and the build all fail. Create it
+  with `flutterfire configure` (section 1). Removing this requirement is tracked
+  in ELE-71.
+- In emulator mode the app does not read the values in `firebase_options.dart`
+  at runtime. It starts Firebase with dummy `demo-zmen` options instead.
+- Auth and Firestore are redirected to the emulator before any other Firebase
+  call. `FirebaseStatus.ensureInitialised` runs first in `main()`.
+- Release and profile builds ignore the flag.
+- If the redirect fails, the app stays in the "Firebase not connected" state.
+  It does not fall back to production.
+- After a hot restart the Firestore instance may refuse new emulator settings.
+  Do a full stop and run again.
+
+### Risk: native default app on Android
+
+If a real `google-services.json` is present, the native `FirebaseInitProvider`
+can create the `[DEFAULT]` app with the production options before Dart runs, so
+the demo options may not take effect. The code does not rely on them: it
+catches the duplicate-app case, uses the existing default app, and still calls
+`useFirestoreEmulator` and `useAuthEmulator` on it before anything else uses
+Firebase, so all traffic goes to the emulator host whatever the project ID is.
+This is not verified on a device (device checks must not sign in or write
+data). The device checklist (ELE-60) should confirm with a build that has a real
+`google-services.json`: with the flag set, the emulator UI at
+<http://localhost:4000> shows the sign-up, and the Firebase console for
+`zmen-fc15b` shows nothing new.
 
 ## Secrets — never commit
 
