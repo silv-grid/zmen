@@ -30,6 +30,7 @@ import 'package:zmen_mobile/features/test/presentation/viscosity_test_page.dart'
 
 import 'helpers/bundled_fonts.dart';
 import 'helpers/sdk_fonts.dart';
+import 'helpers/stub_tile_provider.dart';
 
 /// Renders each screen to a PNG so the layout can be reviewed without a
 /// device. Run with:
@@ -126,9 +127,9 @@ class _PushedState extends State<_Pushed> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => widget.page),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => widget.page));
     });
   }
 
@@ -235,26 +236,13 @@ void main() {
     ),
   );
   testWidgets('maps', (t) async {
-    // The location plugin never answers in a test, so the screen would sit on
-    // a spinner forever. Answering "denied" captures the state a user
-    // actually meets when they decline the permission prompt.
-    const channel = MethodChannel('flutter.baseflow.com/geolocator');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          switch (call.method) {
-            case 'isLocationServiceEnabled':
-              return true;
-            case 'checkPermission':
-            case 'requestPermission':
-              return 0; // LocationPermission.denied
-          }
-          return null;
-        });
-    addTearDown(
-      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, null),
+    // Fakes and stub tiles: no plugin channel and no network. Tiles are
+    // transparent, so the map shows its background colour and the markers.
+    await _shoot(
+      t,
+      'maps',
+      _Pushed(FindHospitalPage(tileProvider: StubTileProvider())),
+      settle: true,
     );
-
-    await _shoot(t, 'maps', const FindHospitalPage(), settle: false);
   });
 }
