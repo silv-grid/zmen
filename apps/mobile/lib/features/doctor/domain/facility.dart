@@ -98,7 +98,7 @@ class Facility {
     if (amenity == 'hospital' || healthcare == 'hospital') {
       return FacilityType.hospital;
     }
-    if (amenity == 'clinic') {
+    if (amenity == 'clinic' || healthcare == 'clinic') {
       return FacilityType.clinic;
     }
     if (amenity == 'doctors' || healthcare == 'doctor') {
