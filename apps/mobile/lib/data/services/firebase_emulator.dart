@@ -10,9 +10,8 @@ import 'package:flutter/foundation.dart';
 /// by release and profile builds, so a shipped build can never be redirected
 /// (or silently fall back to an emulator that is not there).
 ///
-/// `zmen-fc15b` is production. In emulator mode the app does not read
-/// `firebase_options.dart` at all, so it needs no `flutterfire configure` and
-/// cannot name the production project by accident.
+/// `zmen-fc15b` is production. In emulator mode the app starts Firebase with
+/// [demoOptions] and never names the production project by accident.
 class FirebaseEmulatorConfig {
   const FirebaseEmulatorConfig({
     required this.host,

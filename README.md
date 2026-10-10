@@ -217,12 +217,12 @@ Create a project, enable **Email/Password** auth, create a Firestore database,
 then:
 
 ```bash
-cd apps/mobile && flutterfire configure    # writes firebase_options.dart
+cd apps/mobile && flutterfire configure --platforms=android    # writes android/app/google-services.json
 cd ../../firebase && firebase deploy --only firestore:rules,firestore:indexes
 ```
 
-`firebase_options.dart` is gitignored and ships as a placeholder, so everyone
-generates their own.
+`google-services.json` is gitignored, so everyone generates their own.
+Analyze and test do not need it; running the app on Android does.
 
 ### 3. The app
 
