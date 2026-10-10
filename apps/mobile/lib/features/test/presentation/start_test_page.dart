@@ -63,7 +63,10 @@ class _StartTestPageState extends State<StartTestPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.surface,
-      appBar: const AppTopBar(title: 'Test'),
+      appBar: const AppTopBar(
+        title: 'Test',
+        leading: TopBarLeading.backChevron,
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
