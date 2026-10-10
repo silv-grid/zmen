@@ -39,6 +39,9 @@ scripts/verify.sh                                                          # onc
 
 AI server tests need Python 3.11 (`docs/SETUP.md`).
 
+`npm`, `firebase` (via nvm) and `ANDROID_HOME` are set in `~/.bashrc`, so they only resolve in interactive shells. From a non-interactive shell, run them as `bash -ic '<command>'`.
+The Firebase emulator needs Java 21 (ELE-8); until it is installed, emulator-based work is blocked.
+
 ## Environment (P0-9)
 
 - **All agent work runs against the Firebase Emulator Suite** (`firebase/firebase.json`: auth 9099, firestore 8080).
@@ -78,5 +81,6 @@ AI server tests need Python 3.11 (`docs/SETUP.md`).
 
 ## Branches
 
-`feat/<area>/<LINEAR-ID>-short-slug`; PR titles start with the issue ID.
+Each agent commits only on its worktree branch (`feat/frontend`, `feat/backend`, `feat/qa`). Per-issue branches are not used: git cannot hold `feat/frontend` and `feat/frontend/...` at the same time.
+Start every commit message with the issue ID, e.g. `ELE-21: build the theme from DESIGN.md tokens`. One issue per commit series; never mix issues in one commit.
 Rollback point: tag `baseline-handoff`. Integration branch: `feat/ui-map`.

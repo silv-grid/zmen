@@ -42,3 +42,6 @@ Thumbs.db
 
 # Golden mismatch artifacts written by `flutter test`
 apps/mobile/test/failures/
+
+# Personal Claude Code settings (shared settings.json stays tracked)
+.claude/settings.local.json
