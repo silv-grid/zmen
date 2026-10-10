@@ -30,7 +30,15 @@ class AccountSettingsPage extends StatelessWidget {
     final user = AuthRepository().currentUser;
 
     return Scaffold(
-      appBar: const AppTopBar(title: 'Account Settings'),
+      // As the Settings tab root there is nothing to pop. Dropping the
+      // leading slot keeps the title on the page gutter instead of behind an
+      // empty 56 dp gap.
+      appBar: AppTopBar(
+        title: 'Account Settings',
+        leading: Navigator.of(context).canPop()
+            ? TopBarLeading.back
+            : TopBarLeading.none,
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -62,7 +70,7 @@ class AccountSettingsPage extends StatelessWidget {
                   SettingsRow(
                     icon: Icons.location_on_outlined,
                     title: 'Find a Hospital & Clinics',
-                    subtitle: 'Search nearby clinics and hospitals on a map',
+                    subtitle: 'Search clinics and hospitals nearby',
                     onTap: () => _open(context, const FindHospitalPage()),
                   ),
                 ],
@@ -93,7 +101,7 @@ class AccountSettingsPage extends StatelessWidget {
                   SettingsRow(
                     icon: Icons.shield_outlined,
                     title: 'Privacy & Terms',
-                    subtitle: 'Scan photos are sent for analysis, not stored',
+                    subtitle: 'Scan photos are analyzed, not stored',
                     onTap: () => _open(context, const PrivacyPage()),
                   ),
                   // ELE-41 merges this into Privacy & Terms
@@ -165,34 +173,44 @@ class _ProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final id = uid;
 
+    // Name and email on the left, Edit Profile on the right. The PNG puts Edit
+    // Profile on its own bottom row beside the Patient ID; with that gone, a
+    // lone row would leave dead space in the card.
     return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          if (id == null || !FirebaseStatus.isReady)
-            _ProfileDetails(name: fallbackName ?? 'Username', email: email)
-          else
-            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance
-                  .collection('users')
-                  .doc(id)
-                  .snapshots(),
-              builder: (context, snapshot) => _ProfileDetails(
-                name:
-                    snapshot.data?.data()?['displayName'] as String? ??
-                    fallbackName ??
-                    'Username',
-                email: email,
-              ),
-            ),
-          const SizedBox(height: AppSpacing.sm),
-          Align(
-            alignment: Alignment.centerRight,
+          Expanded(
+            child: (id == null || !FirebaseStatus.isReady)
+                ? _ProfileDetails(
+                    name: fallbackName ?? 'Username',
+                    email: email,
+                  )
+                : StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                    stream: FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(id)
+                        .snapshots(),
+                    builder: (context, snapshot) => _ProfileDetails(
+                      name:
+                          snapshot.data?.data()?['displayName'] as String? ??
+                          fallbackName ??
+                          'Username',
+                      email: email,
+                    ),
+                  ),
+          ),
+          // Flexible so a large text scale squeezes the label instead of
+          // overflowing the card.
+          Flexible(
             child: TextButton.icon(
               onPressed: onEdit,
               iconAlignment: IconAlignment.end,
               icon: const Icon(Icons.chevron_right, size: 18),
-              label: const Text('Edit Profile'),
+              label: const Text(
+                'Edit Profile',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
         ],
