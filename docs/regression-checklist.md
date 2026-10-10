@@ -53,6 +53,26 @@ They are not assertions and never count as verification.
 | R-25 | AI server API-key guard, lazy model loading | Works per README | unit | `services/ai-server/tests/test_api.py` | Lazy loading is covered (`test_stays_up_when_a_model_cannot_load`, `test_an_unloadable_model_is_503_not_500`). The API-key guard is **not** covered: the tests force `REQUIRE_API_KEY=false`. Planned: `services/ai-server/tests/test_api_key.py` |
 | R-26 | CI | Missing | manual | none | No `.github/workflows`. Tracked as a gap, not a test. `scripts/verify.sh` (P2-6) is the interim pass/fail command |
 
+## Cross-links to the test plan
+
+`docs/test-plan.md` (ELE-20) holds the flow, contract and design-state cases.
+The R-xx rows above stay the audit view; the plan cases below carry the detail.
+
+| Row | Test-plan cases |
+|---|---|
+| R-01, R-02, R-03, R-06 | TP-AUTH-01, TP-AUTH-03, TP-AUTH-04 |
+| R-04 | TP-AUTH-06 |
+| R-05 | TP-AUTH-05 |
+| R-07 | TP-DEC-05 |
+| R-08 | TP-TEST-01 to TP-TEST-07, TP-TEST-10 |
+| R-14 | TP-TEST-08, TP-TEST-09 |
+| R-15, R-16 | TP-HIST-01 to TP-HIST-04 |
+| R-17 | TP-HIST-06 |
+| R-18, R-19 | TP-CALL-01 to TP-CALL-06, TP-HOSP-LOC-06, TP-HOSP-MAP-07 |
+| R-20, R-21 | TP-SCR-03 |
+| R-22 | TP-SCR-01, TP-DEC-09 |
+| R-23, R-24 | TP-AUTH-03, TP-HIST-02, TP-HOSP-DEC-06 |
+
 ## Known defects to keep covered
 
 These are recorded in the audit and must get a failing regression test before the owner fixes them.
