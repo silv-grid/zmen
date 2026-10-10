@@ -69,5 +69,49 @@ void main() {
       expect(style.fontSize, 20);
       expect(style.fontWeight, FontWeight.w600);
     });
+
+    testWidgets('leading none shows no leading widget and the title moves to '
+        'the page gutter', (tester) async {
+      await tester.pumpWidget(
+        _host(const AppTopBar(title: 'Test', leading: TopBarLeading.none)),
+      );
+      expect(find.byType(PageBackButton), findsNothing);
+      expect(find.byType(HeaderIconButton), findsNothing);
+      expect(find.byIcon(Icons.arrow_back), findsNothing);
+      expect(find.byIcon(Icons.close), findsNothing);
+      expect(tester.getTopLeft(find.text('Test')).dx, AppSpacing.pageGutter);
+    });
+
+    testWidgets('the close X calls onLeading', (tester) async {
+      var closes = 0;
+      await tester.pumpWidget(
+        _host(
+          AppTopBar(
+            title: 'Test',
+            leading: TopBarLeading.close,
+            onLeading: () => closes++,
+          ),
+        ),
+      );
+      await tester.tap(find.byIcon(Icons.close));
+      expect(closes, 1);
+    });
+
+    testWidgets('trailing actions render after the title', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          AppTopBar(
+            title: 'Test',
+            onLeading: () {},
+            actions: const [Icon(Icons.search)],
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.search), findsOneWidget);
+      expect(
+        tester.getCenter(find.byIcon(Icons.search)).dx,
+        greaterThan(tester.getCenter(find.text('Test')).dx),
+      );
+    });
   });
 }

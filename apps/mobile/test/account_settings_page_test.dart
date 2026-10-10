@@ -1,7 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/core/widgets/widgets.dart';
+import 'package:zmen_mobile/data/repositories/auth_repository.dart';
 import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/help/presentation/help_page.dart';
@@ -54,7 +56,77 @@ Future<void> _tapRow(
   }
 }
 
+class _FakeUser implements User {
+  _FakeUser({this.displayName, this.email});
+
+  @override
+  final String? displayName;
+
+  @override
+  final String? email;
+
+  @override
+  String get uid => 'uid-1';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeAuth extends AuthRepository {
+  _FakeAuth(this._user);
+
+  final User? _user;
+
+  @override
+  User? get currentUser => _user;
+}
+
+Future<void> _pumpWithAuth(WidgetTester tester, AuthRepository auth) async {
+  tester.view.physicalSize = const Size(393, 852);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light,
+      home: AccountSettingsPage(auth: auth),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  group('AccountSettingsPage signed-in user', () {
+    testWidgets('shows the signed-in name and email', (tester) async {
+      await _pumpWithAuth(
+        tester,
+        _FakeAuth(_FakeUser(displayName: 'Ada Lovelace', email: 'a@x.test')),
+      );
+
+      expect(find.text('Ada Lovelace'), findsOneWidget);
+      expect(find.text('a@x.test'), findsOneWidget);
+    });
+
+    testWidgets('falls back to Username and hides the email line when the '
+        'user has neither', (tester) async {
+      await _pumpWithAuth(tester, _FakeAuth(_FakeUser()));
+
+      expect(find.text('Username'), findsOneWidget);
+      expect(find.textContaining('@'), findsNothing);
+    });
+
+    testWidgets('with nobody signed in it shows the fallback name', (
+      tester,
+    ) async {
+      await _pumpWithAuth(tester, _FakeAuth(null));
+
+      expect(find.text('Username'), findsOneWidget);
+    });
+
+    // Pending ELE-48 Frontend change: Log Out must use the injected auth
+    // (account_settings_page.dart `(auth ?? AuthRepository()).signOut()`).
+    // The test is added once that lands.
+  });
+
   group('AccountSettingsPage', () {
     testWidgets('shows the profile card with the Edit Profile action', (
       tester,

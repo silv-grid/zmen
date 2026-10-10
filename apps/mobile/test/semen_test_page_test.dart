@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
+import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'package:zmen_mobile/data/services/ai_client.dart';
 import 'package:zmen_mobile/features/test/domain/test_flow_state.dart';
 import 'package:zmen_mobile/features/test/presentation/semen_test_page.dart';
@@ -98,6 +100,20 @@ int _doneSegments(WidgetTester tester) => tester
     )
     .where((c) => (c.decoration as BoxDecoration).color == AppColors.primary)
     .length;
+
+/// Holds spermCount open until [done] completes, to observe the loading state.
+class _SlowAiClient extends AiClient {
+  _SlowAiClient()
+    : super(
+        baseUrl: 'http://ai.test',
+        httpClient: MockClient((_) async => http.Response('{}', 200)),
+      );
+
+  final done = Completer<Map<String, dynamic>>();
+
+  @override
+  Future<Map<String, dynamic>> spermCount(XFile image) => done.future;
+}
 
 void main() {
   setUpAll(() {
@@ -212,5 +228,76 @@ void main() {
     expect(find.text('Server asleep'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
     expect(find.byType(ViscosityTestPage), findsNothing);
+  });
+
+  testWidgets('Exit in the confirmation leaves the flow back to the root', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      SemenTestPage(flowState: _incoming, client: _client()),
+                ),
+              ),
+              child: const Text('root'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('root'));
+    await tester.pumpAndSettle();
+    expect(find.text('Semen Image Processing'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Exit'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SemenTestPage), findsNothing);
+    expect(find.text('root'), findsOneWidget);
+  });
+
+  testWidgets('with no photo there is no Continue, only Capture', (
+    tester,
+  ) async {
+    await _pump(tester, _client());
+
+    expect(find.text('Continue'), findsNothing);
+    expect(find.text('Retake Photo'), findsNothing);
+    expect(find.text('Capture'), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+    expect(_spermCountCalls, 0);
+  });
+
+  testWidgets('while analysing, Continue shows a spinner and Retake is off', (
+    tester,
+  ) async {
+    _stubPicker();
+    final slow = _SlowAiClient();
+    await _pump(tester, slow);
+
+    await _tapAsync(tester, find.text('Capture'));
+    await _tapAsync(tester, find.text('Continue'));
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Continue'), findsNothing);
+    expect(
+      tester.widget<TonalButton>(find.byType(TonalButton)).onPressed,
+      isNull,
+    );
+
+    slow.done.complete({'concentration': 10.0});
+    await tester.pumpAndSettle();
+    expect(find.byType(ViscosityTestPage), findsOneWidget);
   });
 }
