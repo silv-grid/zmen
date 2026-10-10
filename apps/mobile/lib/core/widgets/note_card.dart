@@ -48,7 +48,7 @@ class NoteCard extends StatelessWidget {
                   Text(
                     '• $paragraph',
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.text,
+                      color: AppColors.onSurface,
                       height: 1.45,
                     ),
                   ),

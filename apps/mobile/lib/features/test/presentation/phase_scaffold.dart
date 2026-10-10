@@ -38,7 +38,7 @@ class PhaseScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -93,9 +93,9 @@ class _Hero extends StatelessWidget {
         height: 220,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: AppColors.background,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          border: Border.all(color: AppColors.muted),
+          border: Border.all(color: AppColors.surfaceContainerHighest),
         ),
         // The photo replacing the placeholder is the only confirmation the
         // capture worked, so it is worth making legible as a change.
@@ -108,7 +108,7 @@ class _Hero extends StatelessWidget {
                   placeholderIcon,
                   key: const ValueKey('placeholder'),
                   size: 64,
-                  color: AppColors.muted,
+                  color: AppColors.surfaceContainerHighest,
                 )
               : Image.memory(
                   data,

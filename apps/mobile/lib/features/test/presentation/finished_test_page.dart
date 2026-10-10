@@ -80,7 +80,7 @@ class _FinishedTestPageState extends State<FinishedTestPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -107,9 +107,7 @@ class _FinishedTestPageState extends State<FinishedTestPage> {
                 Text(
                   _error!,
                   textAlign: TextAlign.center,
-                  style: AppTypography.caption.copyWith(
-                    color: AppColors.dangerOnLight,
-                  ),
+                  style: AppTypography.caption.copyWith(color: AppColors.error),
                 ),
               ],
               const SizedBox(height: AppSpacing.xl),

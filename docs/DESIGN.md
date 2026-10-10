@@ -43,7 +43,7 @@ Hex values below are **sampled** from the PNGs (exact pixel values, anti-aliasin
 | `online` (custom) | `#10B981` | Avatar presence dot |
 | `calendarPast` (custom) | `#FE4949` | Home calendar circle for a past test day ("27") |
 
-**Open question:** Home uses Tailwind-style emerald (`#059669`, `#ECFDF5`) for its status chips, while History and Reports use the M3 `primaryContainer` pill. Pick one for all screens (recommended: the M3 pill).
+**Decided (2026-10-10, ELE-29):** Home uses Tailwind-style emerald (`#059669`, `#ECFDF5`) for its status chips, while History and Reports use the M3 `primaryContainer` pill. Every screen uses the M3 pill (`StatusPill`). `statusOk` is not used for status chips.
 
 Contrast check before sign-off: `#0E796D` with white text is about 5.3:1 (passes AA). `#586965` on white is about 5.9:1 (passes).
 
@@ -117,6 +117,7 @@ Settings → "Find a Hospital & Clinics" and Reports → "Find Nearby Urologists
 | Component | Variants and states |
 |---|---|
 | `PrimaryButton` | Filled `primary` or `primaryAction`, pill, optional leading icon. States: default, pressed (darken ~8%), disabled (38% opacity), loading (spinner, label hidden) |
+| `PrimaryButton.outlined` | White pill, `primary` outline and text, same states as `PrimaryButton` ("Buy Testing Kit", "Find Nearby Urologists & Clinics"; added 2026-10-10, ELE-29) |
 | `TonalButton` | `surfaceContainerLow` fill, `primary` text ("Call", "Card Guide Help") |
 | `DangerTonalButton` | `errorSoft` fill, `error` text (Log Out) |
 | `AppCard` | White, radius 24, soft shadow, padding 16 |

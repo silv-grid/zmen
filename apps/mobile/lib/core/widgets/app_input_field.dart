@@ -47,7 +47,7 @@ class AppInputField extends StatelessWidget {
               labelText,
               style: AppTypography.caption.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.text,
+                color: AppColors.onSurface,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -73,7 +73,7 @@ class AppInputField extends StatelessWidget {
                 // The theme's placeholder colour must clear 4.5:1 like any
                 // other text, so it uses the secondary text token.
                 hintStyle: AppTypography.body.copyWith(
-                  color: AppColors.textSecondary,
+                  color: AppColors.onSurfaceVariant,
                 ),
                 errorText: errorText,
               ),
