@@ -56,10 +56,12 @@ class CapturePhaseLayout extends StatelessWidget {
     required this.body,
     required this.icon,
     required this.guideChildren,
-    required this.hasImage,
-    required this.loading,
-    required this.onCapture,
-    required this.onContinue,
+    this.hasImage = false,
+    this.loading = false,
+    this.onCapture,
+    this.onContinue,
+    this.viewport,
+    this.actions,
     this.viewportContent,
     this.error,
     this.guideTitle = 'Card Guide',
@@ -80,8 +82,14 @@ class CapturePhaseLayout extends StatelessWidget {
   final String? error;
   final bool hasImage;
   final bool loading;
-  final VoidCallback onCapture;
-  final VoidCallback onContinue;
+  final VoidCallback? onCapture;
+  final VoidCallback? onContinue;
+
+  /// Replaces the camera viewport (Phase 3 holds the viscosity slider).
+  final Widget? viewport;
+
+  /// Replaces the Capture / Continue block; the help pill still follows.
+  final List<Widget>? actions;
 
   @override
   Widget build(BuildContext context) {
@@ -147,7 +155,8 @@ class CapturePhaseLayout extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              CameraViewport(showGuide: false, child: viewportContent),
+              viewport ??
+                  CameraViewport(showGuide: false, child: viewportContent),
               if (error != null) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text(
@@ -156,44 +165,52 @@ class CapturePhaseLayout extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: AppSpacing.md),
-              if (hasImage)
-                PrimaryButton(
-                  label: 'Continue',
-                  tone: PrimaryButtonTone.action,
-                  loading: loading,
-                  onPressed: onContinue,
-                )
-              else
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: _captureShadow,
-                  ),
-                  child: PrimaryButton(
-                    label: 'Capture',
-                    icon: Icons.photo_camera,
+              if (actions != null) ...[
+                ...actions!,
+                const SizedBox(height: AppSpacing.sm),
+                _helpPill(context),
+              ] else ...[
+                if (hasImage)
+                  PrimaryButton(
+                    label: 'Continue',
                     tone: PrimaryButtonTone.action,
-                    onPressed: onCapture,
+                    loading: loading,
+                    onPressed: onContinue,
+                  )
+                else
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: _captureShadow,
+                    ),
+                    child: PrimaryButton(
+                      label: 'Capture',
+                      icon: Icons.photo_camera,
+                      tone: PrimaryButtonTone.action,
+                      onPressed: onCapture,
+                    ),
                   ),
-                ),
-              const SizedBox(height: AppSpacing.sm),
-              if (hasImage)
-                TonalButton(
-                  label: 'Retake Photo',
-                  icon: Icons.refresh,
-                  onPressed: loading ? null : onCapture,
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: _GuideHelpButton(onPressed: () => _showGuide(context)),
-                ),
+                const SizedBox(height: AppSpacing.sm),
+                if (hasImage)
+                  TonalButton(
+                    label: 'Retake Photo',
+                    icon: Icons.refresh,
+                    onPressed: loading ? null : onCapture,
+                  )
+                else
+                  _helpPill(context),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+
+  Widget _helpPill(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    child: _GuideHelpButton(onPressed: () => _showGuide(context)),
+  );
 
   void _showGuide(BuildContext context) {
     showModalBottomSheet<void>(
