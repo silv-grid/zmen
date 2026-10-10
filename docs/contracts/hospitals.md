@@ -1,6 +1,6 @@
 # Contract: Nearby Facilities (Hospital Map)
 
-Status: **draft, awaiting approval** (P1-7).
+Status: **approved** at the Planning Gate (ELE-5, 2026-10-10). Later changes are dated inline.
 Owners: Backend implements the repository and relevance logic; Frontend consumes them; QA tests both.
 Change rule: nobody changes this interface in code first. Propose the change in a Linear comment with the `contract` label; the Lead updates this file; then code follows.
 
@@ -42,11 +42,11 @@ class Facility {
 
 | Field | OSM source (first match wins) |
 |---|---|
-| `type` | `amenity=hospital` or `healthcare=hospital` → hospital; `amenity=clinic` or `healthcare=clinic` → clinic; `amenity=doctors` or `healthcare=doctor` → doctor |
+| `type` | `amenity=hospital` or `healthcare=hospital` → hospital; `amenity=clinic` or `healthcare=clinic` → clinic; `amenity=doctors` or `healthcare=doctor` → doctor. When an element has several, precedence is hospital, then clinic, then doctor (tested in ELE-16) |
 | `specialties` | `healthcare:speciality` split on `;`: `urology` → urology, `andrology` → andrology, `fertility`, `reproductive_medicine` or `infertility` → fertility (taginfo 2026-10-10: `fertility` 517 uses worldwide, the other two under 10 each), `general` → general |
 | `phone` | `phone`, then `contact:phone` |
 | `address` | `addr:street` + `addr:housenumber`, `addr:city` |
-| `lat` / `lon` | `lat`/`lon` for nodes, `center` for ways and relations (`out center`) |
+| `lat` / `lon` | `lat`/`lon` for nodes, `center` for ways and relations (`out center`). A value of 0 is a valid coordinate and is kept; only missing coordinates drop the element |
 
 Elements without coordinates or without a `name` are dropped.
 
