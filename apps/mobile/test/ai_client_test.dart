@@ -246,7 +246,7 @@ void main() {
         final ai = AiClient(baseUrl: _base, apiKey: '', httpClient: rec.client);
 
         final result = await rec.scoped(
-          () => call(ai, _image(name: 'strip.png')),
+          () => call(ai, _imageFile('strip.png')),
         );
 
         expect(rec.request.method, 'POST');
