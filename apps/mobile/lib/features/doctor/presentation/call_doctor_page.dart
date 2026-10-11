@@ -75,6 +75,14 @@ class CallDoctorPage extends StatelessWidget {
     final repository = facilityRepository ?? FakeFacilityRepository();
     final location = locationService ?? FakeLocationService();
     final scheme = Theme.of(context).colorScheme;
+    // The PNG's "Call Telehealth Specialist Now" slot: there is no telehealth,
+    // so it opens the phone's own dialer (D4).
+    final dialer = PrimaryButton(
+      key: const Key('dialer-button'),
+      label: 'Open phone dialer',
+      icon: Icons.phone_outlined,
+      onPressed: onOpenDialer ?? () => launchUrl(Uri.parse('tel:')),
+    );
 
     return Scaffold(
       appBar: const AppTopBar(title: 'Call A Doctor'),
@@ -88,10 +96,7 @@ class CallDoctorPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Direct Clinical Consultation',
-              style: AppTypography.heading.copyWith(fontSize: 24),
-            ),
+            Text('Direct Clinical Consultation', style: AppTypography.heading),
             const SizedBox(height: AppSpacing.xs),
             Text(
               // The PNG promises telehealth with board-certified urologists;
@@ -106,22 +111,15 @@ class CallDoctorPage extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             LocationGate(
               service: location,
+              panelFooter: dialer,
               grantedBuilder: (context, position) => _NearbyDoctors(
                 key: ValueKey(position),
                 position: position,
                 repository: repository,
                 screeningContext: screeningContext,
                 onCall: _call,
+                dialer: dialer,
               ),
-            ),
-            const SizedBox(height: AppSpacing.cardGap),
-            _NavRow(
-              key: const Key('dialer-row'),
-              icon: Icons.dialpad_outlined,
-              tone: IconCircleTone.secondary,
-              title: 'Open Phone Dialer',
-              subtitle: 'Call a doctor, clinic or hospital you already know.',
-              onTap: onOpenDialer ?? () => launchUrl(Uri.parse('tel:')),
             ),
             const SizedBox(height: AppSpacing.cardGap),
             _NavRow(
@@ -164,12 +162,14 @@ class _NearbyDoctors extends StatefulWidget {
     required this.repository,
     required this.screeningContext,
     required this.onCall,
+    required this.dialer,
   });
 
   final LatLon position;
   final FacilityRepository repository;
   final ScreeningContext? screeningContext;
   final void Function(Facility facility) onCall;
+  final Widget dialer;
 
   @override
   State<_NearbyDoctors> createState() => _NearbyDoctorsState();
@@ -219,9 +219,23 @@ class _NearbyDoctorsState extends State<_NearbyDoctors> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const FacilityListSkeleton();
+    if (_loading) {
+      return Column(
+        children: [
+          const FacilityListSkeleton(),
+          const SizedBox(height: AppSpacing.xs),
+          widget.dialer,
+        ],
+      );
+    }
     if (_error case final kind?) {
-      return FacilityErrorCard(kind: kind, onRetry: _fetch);
+      return Column(
+        children: [
+          FacilityErrorCard(kind: kind, onRetry: _fetch),
+          const SizedBox(height: AppSpacing.cardGap),
+          widget.dialer,
+        ],
+      );
     }
     if (_doctors.isEmpty) {
       return AppCard(
@@ -242,6 +256,8 @@ class _NearbyDoctorsState extends State<_NearbyDoctors> {
               style: AppTypography.caption,
               textAlign: TextAlign.center,
             ),
+            const SizedBox(height: AppSpacing.md),
+            widget.dialer,
           ],
         ),
       );
@@ -253,7 +269,7 @@ class _NearbyDoctorsState extends State<_NearbyDoctors> {
         : _doctors.take(_collapsedCount).toList();
     return AppCard(
       key: const Key('doctors-card'),
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -293,11 +309,14 @@ class _NearbyDoctorsState extends State<_NearbyDoctors> {
             ),
             const SizedBox(height: AppSpacing.xs),
           ],
-          if (_doctors.length > shown.length)
+          if (_doctors.length > shown.length) ...[
             TonalButton(
               label: 'Show all ${_doctors.length}',
               onPressed: () => setState(() => _showAll = true),
             ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
+          widget.dialer,
         ],
       ),
     );
@@ -335,12 +354,16 @@ class _DoctorRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
         child: Row(
           children: [
             IconCircle(
               icon: facilityTypeIcon(FacilityType.doctor),
               tone: IconCircleTone.primary,
+              size: 40,
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
@@ -351,7 +374,7 @@ class _DoctorRow extends StatelessWidget {
                     doctor.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.titleSmall.copyWith(fontSize: 15),
+                    style: AppTypography.titleSmall.copyWith(fontSize: 14),
                   ),
                   Text(
                     _specialtyLabel(doctor),
@@ -379,12 +402,7 @@ class _DoctorRow extends StatelessWidget {
             ),
             if (onCall != null) ...[
               const SizedBox(width: AppSpacing.xs),
-              PrimaryButton(
-                label: 'Call',
-                icon: Icons.call_outlined,
-                expand: false,
-                onPressed: onCall,
-              ),
+              _CompactCallButton(onPressed: onCall!),
             ],
           ],
         ),
@@ -417,7 +435,7 @@ class _NavRow extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          IconCircle(icon: icon, tone: tone, size: 48),
+          IconCircle(icon: icon, tone: tone, size: 40),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
@@ -425,7 +443,9 @@ class _NavRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: AppTypography.titleSmall.copyWith(fontSize: 15),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleSmall.copyWith(fontSize: 14),
                 ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(subtitle, style: AppTypography.caption),
@@ -448,6 +468,39 @@ class _NavRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 36 dp filled pill so the doctor's name keeps the room; the shared 52 dp
+/// buttons are for full-width actions.
+class _CompactCallButton extends StatelessWidget {
+  const _CompactCallButton({required this.onPressed});
+
+  static const height = 36.0;
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: height,
+      child: FilledButton.icon(
+        onPressed: onPressed,
+        icon: const Icon(Icons.call_outlined, size: 16),
+        label: const Text('Call'),
+        style: FilledButton.styleFrom(
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          minimumSize: const Size(0, height),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          textStyle: AppTypography.button.copyWith(fontSize: 13),
+          shape: const StadiumBorder(),
+          visualDensity: VisualDensity.compact,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
       ),
     );
   }

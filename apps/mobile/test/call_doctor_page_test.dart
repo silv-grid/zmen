@@ -120,6 +120,11 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+Finder _dialerIn(String containerKey) => find.descendant(
+  of: find.byKey(Key(containerKey)),
+  matching: find.byKey(const Key('dialer-button')),
+);
+
 Finder _row(String id) => find.byKey(Key('doctor-row-$id'));
 
 List<String> _rowIds(WidgetTester tester) => [
@@ -295,11 +300,34 @@ void main() {
       expect(find.byType(FindHospitalPage), findsOneWidget);
     });
 
-    testWidgets('the dialer row calls onOpenDialer', (tester) async {
+    testWidgets('the dialer button sits in the card and calls onOpenDialer', (
+      tester,
+    ) async {
       var opened = 0;
       await _pump(tester, onDialer: () => opened++);
-      await tester.tap(find.byKey(const Key('dialer-row')));
+      expect(find.byKey(const Key('dialer-row')), findsNothing);
+      expect(_dialerIn('doctors-card'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('dialer-button')));
       expect(opened, 1);
+    });
+
+    testWidgets('Call is a compact 36 dp button', (
+      tester,
+    ) async {
+      await _pump(tester);
+      final call = find.descendant(
+        of: _row('node/11'),
+        matching: find.byType(FilledButton),
+      );
+      expect(tester.getSize(call).height, 36);
+    });
+
+    testWidgets('the hospital row title fits on one line', (tester) async {
+      await _pump(tester);
+      final title = tester.getSize(
+        find.text('Find Nearby Clinics & Hospitals'),
+      );
+      expect(title.height, lessThan(24));
     });
 
     testWidgets('the no-arg constructor builds', (tester) async {
@@ -359,7 +387,7 @@ void main() {
         expect(find.text('Browse the map instead'), findsNothing);
         expect(_rowIds(tester), isEmpty);
         expect(repo.queries, isEmpty);
-        expect(find.byKey(const Key('dialer-row')), findsOneWidget);
+        expect(_dialerIn('location-permission-panel'), findsOneWidget);
         expect(find.byKey(const Key('hospital-row')), findsOneWidget);
       });
     }
@@ -376,7 +404,7 @@ void main() {
         find.textContaining('No doctors found within 15 km'),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('dialer-row')), findsOneWidget);
+      expect(_dialerIn('doctors-empty'), findsOneWidget);
       expect(find.byKey(const Key('hospital-row')), findsOneWidget);
     });
 
@@ -386,7 +414,7 @@ void main() {
       );
       await _pump(tester, repository: repo);
       expect(find.byKey(const Key('facility-error-card')), findsOneWidget);
-      expect(find.byKey(const Key('dialer-row')), findsOneWidget);
+      expect(find.byKey(const Key('dialer-button')), findsOneWidget);
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(repo.queries, hasLength(2));
