@@ -10,11 +10,12 @@ import '../domain/facility.dart';
 import '../domain/facility_relevance.dart';
 import '../domain/facility_repository.dart';
 import '../domain/location_service.dart';
+import 'facility_list.dart';
 import 'facility_map_card.dart';
 import 'location_gate.dart';
 
-/// Find a Hospital (`ui/others/Find a Hospital.png`): search, filter chips and
-/// the embedded OSM map. The list under the map is ELE-51; the permission
+/// Find a Hospital (`ui/others/Find a Hospital.png`): search, filter chips,
+/// the embedded OSM map and the Nearby Centers list under it. The permission
 /// fallbacks, pan-and-search and error states are ELE-52.
 class FindHospitalPage extends StatefulWidget {
   const FindHospitalPage({
@@ -56,6 +57,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
   List<Facility> _facilities = const [];
   FacilityFilter _filter = FacilityFilter.allNearby;
   String? _selectedId;
+  final _cardKeys = <String, GlobalKey>{};
 
   @override
   void dispose() {
@@ -103,8 +105,34 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
     _map.move(LatLng(p.lat, p.lon), _map.camera.zoom);
   }
 
-  Future<void> _select(Facility f) async {
+  /// Filter or search changed: a selected facility that left the list is
+  /// deselected, so the selection never points at a hidden marker.
+  void _refilter(VoidCallback change) {
+    setState(() {
+      change();
+      if (!_visible.any((f) => f.id == _selectedId)) _selectedId = null;
+    });
+  }
+
+  /// Card tap: select it and center the map on its marker.
+  void _selectCard(Facility f) {
     setState(() => _selectedId = f.id);
+    _map.move(LatLng(f.lat, f.lon), _map.camera.zoom);
+  }
+
+  /// Marker tap: highlight and scroll to its card, then open the details
+  /// sheet. The selection stays after the sheet closes.
+  Future<void> _selectMarker(Facility f) async {
+    setState(() => _selectedId = f.id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final cardContext = _cardKeys[f.id]?.currentContext;
+      if (!mounted || cardContext == null) return;
+      Scrollable.ensureVisible(
+        cardContext,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
     await showHospitalDetailsSheet(
       context,
       name: f.name,
@@ -115,7 +143,6 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
       onCall: f.phone == null ? null : () => widget.onCall?.call(f),
       onDirections: () => widget.onDirections?.call(f),
     );
-    if (mounted) setState(() => _selectedId = null);
   }
 
   Widget _buildMap(BuildContext context, LatLon position) {
@@ -130,7 +157,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
       position: position,
       facilities: _visible,
       selectedId: _selectedId,
-      onSelect: _select,
+      onSelect: _selectMarker,
       onRecenter: _recenter,
       tileProvider: widget.tileProvider,
     );
@@ -140,57 +167,78 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const AppTopBar(title: 'Find A Hospital'),
-      body: Column(
-        children: [
-          const SizedBox(height: 18),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.pageGutter,
-            ),
-            child: _SearchField(
-              controller: _search,
-              onChanged: (_) => setState(() {}),
-              onLocate: _position == null ? null : _recenter,
-            ),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 48,
-            // A plain scroll view, not a ListView, so all four chips exist
-            // even while the last one is scrolled out of view.
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+      // One page scroll. A drag that starts on the map belongs to the map
+      // (flutter_map claims it), so the page scrolls from everywhere else.
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            const SizedBox(height: 18),
+            Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.pageGutter,
               ),
-              child: Row(
-                children: [
-                  for (final (filter, label) in const [
-                    (FacilityFilter.allNearby, 'All Nearby'),
-                    (FacilityFilter.urology, 'Urology'),
-                    (FacilityFilter.generalHospital, 'General Hospital'),
-                    (FacilityFilter.fertility, 'Fertility'),
-                  ])
-                    Padding(
-                      padding: const EdgeInsets.only(right: AppSpacing.xs),
-                      child: AppChip.filter(
-                        label: label,
-                        selected: _filter == filter,
-                        onSelected: (_) => setState(() => _filter = filter),
+              child: _SearchField(
+                controller: _search,
+                onChanged: (_) => _refilter(() {}),
+                onLocate: _position == null ? null : _recenter,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 48,
+              // A plain scroll view, not a ListView, so all four chips exist
+              // even while the last one is scrolled out of view.
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.pageGutter,
+                ),
+                child: Row(
+                  children: [
+                    for (final (filter, label) in const [
+                      (FacilityFilter.allNearby, 'All Nearby'),
+                      (FacilityFilter.urology, 'Urology'),
+                      (FacilityFilter.generalHospital, 'General Hospital'),
+                      (FacilityFilter.fertility, 'Fertility'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: AppSpacing.xs),
+                        child: AppChip.filter(
+                          label: label,
+                          selected: _filter == filter,
+                          onSelected: (_) => _refilter(() => _filter = filter),
+                        ),
                       ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.pageGutter,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LocationGate(service: _location, grantedBuilder: _buildMap),
+                  // Empty, no-results and error states are ELE-52.
+                  if (_position != null && _facilities.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sectionGap),
+                    FacilityList(
+                      facilities: _visible,
+                      selectedId: _selectedId,
+                      cardKeys: _cardKeys,
+                      onSelect: _selectCard,
+                      onCall: (f) => widget.onCall?.call(f),
+                      onDirections: (f) => widget.onDirections?.call(f),
                     ),
+                  ],
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.pageGutter,
-            ),
-            child: LocationGate(service: _location, grantedBuilder: _buildMap),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
