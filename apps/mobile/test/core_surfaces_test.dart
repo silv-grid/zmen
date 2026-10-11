@@ -269,6 +269,16 @@ void main() {
       expect(box.borderRadius, BorderRadius.circular(16));
     });
 
+    testWidgets('InfoNote iconColor overrides the grey icon', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const InfoNote(text: 'Screening only', iconColor: AppColors.primary),
+        ),
+      );
+      final icon = tester.widget<Icon>(find.byIcon(Icons.info_outline));
+      expect(icon.color, AppColors.primary);
+    });
+
     testWidgets('NoteCard still renders its paragraphs through InfoNote', (
       tester,
     ) async {

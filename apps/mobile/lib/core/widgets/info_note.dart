@@ -9,6 +9,7 @@ class InfoNote extends StatelessWidget {
     super.key,
     required String this.text,
     this.icon = Icons.info_outline,
+    this.iconColor,
   }) : child = null;
 
   /// Same panel around custom content (bullets, a link).
@@ -16,11 +17,15 @@ class InfoNote extends StatelessWidget {
     super.key,
     required Widget this.child,
     this.icon = Icons.info_outline,
+    this.iconColor,
   }) : text = null;
 
   final String? text;
   final Widget? child;
   final IconData icon;
+
+  /// Defaults to `onSurfaceVariant`.
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +43,7 @@ class InfoNote extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+              Icon(icon, size: 18, color: iconColor ?? scheme.onSurfaceVariant),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child:

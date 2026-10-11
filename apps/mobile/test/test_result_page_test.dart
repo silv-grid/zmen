@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
+import 'package:zmen_mobile/core/widgets/pill_button.dart';
 import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'package:zmen_mobile/data/models/risk_level.dart';
 import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
@@ -101,6 +102,7 @@ Finder _card(String title) =>
 Finder _pillIn(Finder card, String label) =>
     find.descendant(of: card, matching: find.text(label));
 
+const _nearestKey = Key('nearest-clinic-card');
 const _disclaimer = 'Screening support only, not a diagnosis';
 
 void main() {
@@ -177,9 +179,19 @@ void main() {
       final bar = tester.widget<RangeBar>(
         find.descendant(of: card, matching: find.byType(RangeBar)),
       );
-      expect(bar.threshold, 7.2);
-      expect(bar.referenceStart, isNull);
+      // D1: only a lower bound, so the band runs from 7.2 to the scale end.
+      expect(bar.referenceStart, 7.2);
       expect(bar.referenceEnd, isNull);
+      expect(bar.threshold, isNull);
+      expect(bar.caretMarker, isTrue);
+    });
+
+    testWidgets('the disclaimer note icon is primary', (tester) async {
+      await _load(tester, _page());
+      final icon = tester.widget<Icon>(
+        find.byIcon(Icons.shield_outlined, skipOffstage: false),
+      );
+      expect(icon.color, AppColors.primary);
     });
 
     testWidgets('pH below 7.2 is flagged, not Normal', (tester) async {
@@ -310,10 +322,56 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Recommended Actions'), findsOneWidget);
+      // One compact card: header row (label, km pill) and the facility row.
+      final card = find.byKey(_nearestKey);
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.text('Nearest Clinic')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.textContaining(' km')),
+        findsOneWidget,
+      );
+      expect(find.text('Call'), findsNothing);
+      expect(find.text('Directions'), findsNothing);
       expect(find.text('Nearest Clinic'), findsOneWidget);
-      expect(find.byType(HospitalCard), findsOneWidget);
       expect(find.byType(Image), findsNothing);
       expect(find.byIcon(Icons.star), findsNothing);
+    });
+
+    testWidgets('Find Nearby is a white filled pill without an outline', (
+      tester,
+    ) async {
+      await _load(tester, _page());
+      await tester.scrollUntilVisible(
+        find.text('Find Nearby Urologists & Clinics'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final pill = tester.widget<PillButton>(
+        find.ancestor(
+          of: find.text('Find Nearby Urologists & Clinics'),
+          matching: find.byType(PillButton),
+        ),
+      );
+      expect(pill.outline, isNull);
+      expect(pill.background, AppColors.surfaceContainerLowest);
+      expect(pill.foreground, AppColors.primary);
+    });
+
+    testWidgets('tapping the nearest card opens FindHospitalPage', (
+      tester,
+    ) async {
+      await _load(tester, _page());
+      await tester.scrollUntilVisible(
+        find.byKey(_nearestKey),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(_nearestKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(FindHospitalPage), findsOneWidget);
     });
 
     testWidgets('the button opens FindHospitalPage with this result', (
@@ -365,7 +423,7 @@ void main() {
           tester,
           _page(location: FakeLocationService(status: status)),
         );
-        expect(find.byType(HospitalCard), findsNothing);
+        expect(find.byKey(_nearestKey), findsNothing);
         expect(find.text('Nearest Clinic'), findsNothing);
         expect(find.text('Nearest Test Clinic'), findsNothing);
         // The way to the full map stays.
@@ -395,14 +453,14 @@ void main() {
 
     testWidgets('no nearest card when nothing is found', (tester) async {
       await _load(tester, _page(repo: FakeFacilityRepository.empty()));
-      expect(find.byType(HospitalCard), findsNothing);
+      expect(find.byKey(_nearestKey), findsNothing);
     });
 
     testWidgets('no nearest card when the lookup fails, and no error text', (
       tester,
     ) async {
       await _load(tester, _page(repo: _ThrowingRepo()));
-      expect(find.byType(HospitalCard), findsNothing);
+      expect(find.byKey(_nearestKey), findsNothing);
       expect(find.textContaining('error', skipOffstage: false), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -419,7 +477,7 @@ void main() {
         ),
       );
       await tester.scrollUntilVisible(
-        find.byType(HospitalCard),
+        find.byKey(_nearestKey),
         200,
         scrollable: find.byType(Scrollable).first,
       );
@@ -493,10 +551,10 @@ void main() {
       await tester.pumpWidget(_page(repo: _PendingRepo(completer)));
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.byType(HospitalCard), findsNothing);
+      expect(find.byKey(_nearestKey), findsNothing);
       completer.complete(const [_clinic]);
       await tester.pumpAndSettle();
-      expect(find.byType(HospitalCard, skipOffstage: false), findsOneWidget);
+      expect(find.byKey(_nearestKey, skipOffstage: false), findsOneWidget);
     });
   });
 }

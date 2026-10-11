@@ -79,6 +79,30 @@ void main() {
       expect(p.thresholdFraction, closeTo(0.25, 1e-9));
     });
 
+    testWidgets('a lower bound alone runs the window to the scale end', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const RangeBar(
+            value: 7.4,
+            min: 6.8,
+            max: 8.4,
+            referenceStart: 7.2,
+            caretMarker: true,
+            markerLabel: '7.4',
+          ),
+        ),
+      );
+      final p = _painter<RangeBarPainter>(tester);
+      expect(p.windowStart, closeTo(0.25, 1e-9));
+      expect(p.windowEnd, 1);
+      // The caret replaces the circle on the track.
+      expect(p.markerFraction, isNull);
+      expect(find.byIcon(Icons.arrow_drop_up), findsOneWidget);
+      expect(find.text('7.4'), findsOneWidget);
+    });
+
     testWidgets('progress variant fills from zero to the value', (
       tester,
     ) async {

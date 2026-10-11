@@ -123,6 +123,7 @@ class TestResultPage extends StatelessWidget {
               const SizedBox(height: AppSpacing.cardGap),
               const InfoNote(
                 icon: Icons.shield_outlined,
+                iconColor: AppColors.primary,
                 text:
                     'Each metric is compared with the WHO 2021 reference on '
                     'its own, independently of the screening model. '
@@ -132,7 +133,7 @@ class TestResultPage extends StatelessWidget {
               const SizedBox(height: AppSpacing.sectionGap),
               Text('Recommended Actions', style: AppTypography.headingMedium),
               const SizedBox(height: AppSpacing.md),
-              PrimaryButton.outlined(
+              PrimaryButton.plain(
                 label: 'Find Nearby Urologists & Clinics',
                 icon: Icons.navigation_outlined,
                 onPressed: () => Navigator.of(context).push(
@@ -416,7 +417,8 @@ class _PhCard extends StatelessWidget {
               value: v,
               min: 6.8,
               max: 8.4,
-              threshold: TestResultPage._phThreshold,
+              referenceStart: TestResultPage._phThreshold,
+              caretMarker: true,
               markerLabel: v.toStringAsFixed(1),
               startCaption: '6.8 Acidic',
               endCaption: '8.4 Alkaline',
@@ -549,24 +551,83 @@ class _NearestClinicState extends State<_NearestClinic> {
   Widget build(BuildContext context) {
     final f = _facility;
     if (f == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.cardGap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Nearest Clinic', style: AppTypography.titleSmall),
-          const SizedBox(height: AppSpacing.xs),
-          HospitalCard(
-            name: f.name,
-            distanceLabel: facilityDistanceLabel(f),
-            categoryLabel: facilityTypeLabel(f.type),
-            typeIcon: facilityTypeIcon(f.type),
-            phone: f.phone,
-            // Wired in ELE-56, like the Find a Hospital cards.
-            onCall: f.phone == null ? null : () {},
-            onDirections: () {},
+      child: AppCard(
+        key: const Key('nearest-clinic-card'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => FindHospitalPage(
+              screeningContext: widget.screening,
+              locationService: widget.location,
+              facilityRepository: widget.repository,
+            ),
           ),
-        ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.local_hospital, size: 18, color: scheme.primary),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    'Nearest Clinic',
+                    style: AppTypography.titleSmall,
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      facilityDistanceLabel(f),
+                      style: AppTypography.caption.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                IconCircle(icon: facilityTypeIcon(f.type), size: 48),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        f.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.titleSmall,
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        facilityTypeLabel(f.type),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.caption,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
