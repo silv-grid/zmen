@@ -1,227 +1,639 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/history_entry.dart';
-import '../../../data/models/risk_level.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
-import '../../doctor/presentation/call_doctor_page.dart';
-import '../../history/presentation/history_detail_page.dart';
 import '../../history/presentation/history_page.dart';
 import '../../profile/presentation/account_settings_page.dart';
 import '../../test/presentation/start_test_page.dart';
+import 'home_data.dart';
+import 'trend_card.dart';
+import 'week_strip.dart';
 
-/// Matches `HomePage`: ZMEN wordmark with an account avatar, a greeting, the
-/// primary "Start a Test Now" card, then a Previous Tests preview.
+enum _Load { loading, data, error }
+
+/// Matches `ui/main/Home.png`: greeting and avatar, week calendar, "Last
+/// Check N days ago", the Test Now / Buy Testing Kit / Consult a Doctor
+/// actions, then pH and concentration trends from the history entries.
+///
+/// The data sources are injectable so tests need no Firebase: [historyStream]
+/// is called once on mount and again on Retry, [fillMetrics] resolves an entry
+/// that predates the stored metric fields (`DESIGN.md` §7 D7), [userName] and
+/// [clock] replace the signed-in user and the device clock.
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({
+    super.key,
+    this.historyStream,
+    this.fillMetrics,
+    this.userName,
+    this.clock,
+    this.onOpenCare,
+  });
+
+  final Stream<List<HistoryEntry>> Function()? historyStream;
+  final Future<HistoryEntry> Function(HistoryEntry entry)? fillMetrics;
+  final String? userName;
+  final DateTime Function()? clock;
+
+  /// Switches the shell to the Care tab. Without it, Consult a Doctor does
+  /// nothing visible, so the shell always provides it.
+  final VoidCallback? onOpenCare;
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  /// See `HistoryPage`: subscribed once, not rebuilt into a new stream.
-  late final Stream<List<HistoryEntry>> _recent = ProAssessmentRepository()
-      .watchHistory(limit: 4);
+  static const _historyLimit = 8;
+
+  late final ProAssessmentRepository _repository = ProAssessmentRepository();
+
+  StreamSubscription<List<HistoryEntry>>? _subscription;
+  _Load _load = _Load.loading;
+  List<HistoryEntry> _entries = const [];
+
+  /// Entries resolved through the fallback, by id. A failed lookup stores the
+  /// entry unchanged so it is not requested again on every snapshot.
+  final _resolved = <String, HistoryEntry>{};
+
+  DateTime get _now => (widget.clock ?? DateTime.now)();
+
+  @override
+  void initState() {
+    super.initState();
+    _subscribe();
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  void _subscribe() {
+    _subscription?.cancel();
+    final stream = (widget.historyStream ?? _defaultStream)();
+    _subscription = stream.listen(
+      _onEntries,
+      onError: (Object _) {
+        if (mounted) setState(() => _load = _Load.error);
+      },
+    );
+  }
+
+  Stream<List<HistoryEntry>> _defaultStream() =>
+      _repository.watchHistory(limit: _historyLimit);
+
+  void _retry() {
+    setState(() => _load = _Load.loading);
+    _subscribe();
+  }
+
+  void _onEntries(List<HistoryEntry> entries) {
+    if (!mounted) return;
+    setState(() {
+      _entries = entries;
+      _load = _Load.data;
+    });
+    for (final e in entries) {
+      if (e.hasMetrics || _resolved.containsKey(e.id)) continue;
+      // Marked before the await so a second snapshot does not ask again.
+      _resolved[e.id] = e;
+      _resolve(e);
+    }
+  }
+
+  Future<void> _resolve(HistoryEntry entry) async {
+    try {
+      final filled = await (widget.fillMetrics ?? _repository.withMetrics)(
+        entry,
+      );
+      if (!mounted) return;
+      setState(() => _resolved[entry.id] = filled);
+    } catch (_) {
+      // Leave the entry out of the charts; the calendar and Last Check do not
+      // need its metrics.
+    }
+  }
+
+  List<HistoryEntry> get _display => [
+    for (final e in _entries) _resolved[e.id] ?? e,
+  ];
+
+  void _openAccount() => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => const AccountSettingsPage()));
+
+  void _openHistory() => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => const HistoryPage()));
+
+  // rootNavigator: the flow must sit above the shell, not inside the Home tab.
+  // Pushed into the tab it keeps the navigation bar visible, and tapping Home
+  // mid-scan pops the whole test without the exit confirmation PhaseHeader
+  // exists to enforce.
+  void _startTest() => Navigator.of(
+    context,
+    rootNavigator: true,
+  ).push(MaterialPageRoute(builder: (_) => const StartTestPage()));
+
+  void _buyKit() => ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Testing kit ordering is not wired up yet.')),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final name = AuthRepository().currentUser?.displayName;
+    final now = _now;
+    final entries = _display;
+    final name = widget.userName ?? AuthRepository().currentUser?.displayName;
+    final phEntries = latestWith(entries, (e) => e.phLevel);
+    final concEntries = latestWith(entries, (e) => e.spermConcentration);
+    final hasHistory = _load == _Load.data && entries.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.surfaceContainerLowest,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
+            AppSpacing.pageGutter,
+            AppSpacing.md,
+            AppSpacing.pageGutter,
             AppSpacing.xxl,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const ZmenLogo(fontSize: 22),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AccountSettingsPage(),
-                      ),
-                    ),
-                    child: CircleAvatar(
-                      radius: 20,
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainer,
-                      child: Icon(
-                        Icons.person,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                name == null || name.isEmpty
-                    ? 'Good Day, User!'
-                    : 'Good Day, $name!',
-                style: AppTypography.display.copyWith(fontSize: 28),
+              _Header(
+                greeting: greetingFor(now),
+                name: name == null || name.isEmpty ? 'User' : name,
+                onAvatar: _openAccount,
               ),
               const SizedBox(height: AppSpacing.lg),
-              _StartTestCard(),
-              const SizedBox(height: AppSpacing.xl),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  // Flexible so a large text scale wraps rather than pushing
-                  // "View More" off the edge.
-                  Flexible(
-                    child: Text(
-                      'Previous Tests',
-                      style: AppTypography.subheading,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const HistoryPage()),
-                    ),
-                    child: Text(
-                      'View More',
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.secondary,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              StreamBuilder<List<HistoryEntry>>(
-                stream: _recent,
-                builder: (context, snapshot) {
-                  final entries = snapshot.data ?? const <HistoryEntry>[];
-
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Padding(
-                      padding: EdgeInsets.all(AppSpacing.lg),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-
-                  if (entries.isEmpty) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.lg,
-                      ),
-                      child: Text(
-                        'No tests yet. Your results will appear here once you '
-                        'complete a ZMEN test.',
-                        style: AppTypography.caption,
-                      ),
-                    );
-                  }
-
-                  return Column(
-                    children: [
-                      for (final entry in entries)
-                        PreviousTestTile(
-                          date: _formatDate(entry.createdAt),
-                          diagnosis: entry.result,
-                          risk: RiskLevel.fromBadge(entry.resultBadge),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => HistoryDetailPage(entry: entry),
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              // A listed diagnosis is still a result, so it carries the same
-              // disclaimer the full report does.
-              Text(
-                'Screening support only. Not a diagnosis.',
-                style: AppTypography.caption,
+              WeekStrip(
+                today: now,
+                testDays: _load == _Load.data ? testDays(entries, now) : {},
               ),
               const SizedBox(height: AppSpacing.xl),
-              PrimaryButton(
-                label: 'Call a Doctor',
-                variant: AppButtonVariant.ghost,
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const CallDoctorPage()),
+              switch (_load) {
+                _Load.loading => const _Skeleton(height: 150),
+                _Load.error => _ErrorCard(onRetry: _retry),
+                _Load.data when entries.isEmpty => _EmptyState(
+                  onTest: _startTest,
                 ),
+                _Load.data => _LastCheck(
+                  days: daysSinceLastCheck(entries, now)!,
+                ),
+              },
+              const SizedBox(height: AppSpacing.xl),
+              _Actions(
+                onTest: _startTest,
+                onBuy: _buyKit,
+                onConsult: widget.onOpenCare,
               ),
+              if (_load == _Load.loading) ...[
+                const SizedBox(height: AppSpacing.xl),
+                const _Skeleton(height: 230),
+                const SizedBox(height: AppSpacing.md),
+                const _Skeleton(height: 230),
+              ],
+              if (hasHistory) ...[
+                const SizedBox(height: AppSpacing.xxl),
+                _HistoryHeader(onViewAll: _openHistory),
+                const SizedBox(height: AppSpacing.sm),
+                if (phEntries.isNotEmpty) TrendCard.ph(context, phEntries),
+                if (phEntries.isNotEmpty && concEntries.isNotEmpty)
+                  const SizedBox(height: AppSpacing.md),
+                if (concEntries.isNotEmpty)
+                  TrendCard.concentration(context, concEntries),
+                const SizedBox(height: AppSpacing.sm),
+                // The trends are results, so they carry the same disclaimer
+                // as the report.
+                Center(
+                  child: Text(
+                    'Screening support only, not a diagnosis.',
+                    style: AppTypography.caption,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  static String _formatDate(DateTime? date) {
-    if (date == null) return 'Just now';
-    return '${date.month}/${date.day}/${date.year}';
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.greeting,
+    required this.name,
+    required this.onAvatar,
+  });
+
+  final String greeting;
+  final String name;
+  final VoidCallback onAvatar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Semantics(
+          button: true,
+          label: 'Account settings',
+          excludeSemantics: true,
+          child: GestureDetector(
+            key: const Key('home-avatar'),
+            onTap: onAvatar,
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                color: AppColors.onSurface,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.person, color: Colors.white),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                greeting,
+                style: AppTypography.titleSmall.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.body.copyWith(
+                  fontSize: 16,
+                  height: 1.2,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
-class _StartTestCard extends StatelessWidget {
+class _LastCheck extends StatelessWidget {
+  const _LastCheck({required this.days});
+
+  final int days;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.xl,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.surfaceContainerHighest),
-      ),
+    final label = AppTypography.button.copyWith(
+      fontSize: 13,
+      color: AppColors.onSurface,
+    );
+    // Tight leading: the 64 px numeral otherwise floats between its labels.
+    final display = AppTypography.display.copyWith(height: 1.1);
+    return Center(
       child: Column(
         children: [
-          Text('👋', style: AppTypography.emoji(64)),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'Be there for your wife and kids.\n'
-            'Ease uncertainty with a test today.',
-            textAlign: TextAlign.center,
-            style: AppTypography.caption.copyWith(color: AppColors.onSurface),
+          Text('Last Check:', style: label),
+          const SizedBox(height: AppSpacing.xxs),
+          if (days == 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Text('Today', style: display),
+            )
+          else ...[
+            Text('$days', style: display),
+            Text(days == 1 ? 'day ago' : 'days ago', style: label),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Actions extends StatelessWidget {
+  const _Actions({
+    required this.onTest,
+    required this.onBuy,
+    required this.onConsult,
+  });
+
+  final VoidCallback onTest;
+  final VoidCallback onBuy;
+  final VoidCallback? onConsult;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final primaryAction = context.zmen.primaryAction;
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _ActionTile(
+                onTap: onTest,
+                icon: Icons.science_outlined,
+                title: 'Test Now',
+                subtitle: 'Guided analysis',
+                background: primaryAction,
+                foreground: Colors.white,
+                outline: null,
+                shadow: true,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: _ActionTile(
+                onTap: onBuy,
+                icon: Icons.shopping_bag_outlined,
+                title: 'Buy Testing Kit',
+                subtitle: 'Reorder kit • Soon',
+                background: scheme.surfaceContainerLowest,
+                foreground: scheme.onSurface,
+                iconColor: scheme.primary,
+                outline: scheme.surfaceContainerHigh,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Semantics(
+          button: true,
+          label: 'Consult a Doctor',
+          excludeSemantics: true,
+          child: Material(
+            color: scheme.surfaceContainerLowest,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              side: BorderSide(color: scheme.surfaceContainerHigh),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onConsult,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        Icons.medical_services_outlined,
+                        color: scheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Consult a Doctor',
+                            style: AppTypography.button.copyWith(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                          Text(
+                            'Get a Doctor Referral based on your results',
+                            style: AppTypography.caption.copyWith(fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+                  ],
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          PrimaryButton(
-            label: 'Start a Test Now',
-            // rootNavigator: the flow must sit above the shell, not inside
-            // the Home tab. Pushed into the tab it keeps the navigation bar
-            // visible, and tapping Home mid-scan pops the whole test without
-            // the exit confirmation PhaseHeader exists to enforce.
-            onPressed: () => Navigator.of(
-              context,
-              rootNavigator: true,
-            ).push(MaterialPageRoute(builder: (_) => const StartTestPage())),
+        ),
+      ],
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.onTap,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.background,
+    required this.foreground,
+    required this.outline,
+    this.iconColor,
+    this.shadow = false,
+  });
+
+  final VoidCallback onTap;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color background;
+  final Color foreground;
+  final Color? iconColor;
+  final Color? outline;
+  final bool shadow;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      side: outline == null ? BorderSide.none : BorderSide(color: outline!),
+    );
+    return Semantics(
+      button: true,
+      label: title,
+      excludeSemantics: true,
+      child: Material(
+        color: background,
+        shape: shape,
+        elevation: shadow ? 4 : 0,
+        shadowColor: background.withValues(alpha: 0.35),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.md,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 24, color: iconColor ?? foreground),
+                const SizedBox(width: AppSpacing.xs),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.button.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: foreground,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.caption.copyWith(
+                          fontSize: 11,
+                          color: foreground.withValues(alpha: 0.75),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          PrimaryButton(
-            label: 'Buy your Testing Kit',
-            variant: AppButtonVariant.ghost,
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Testing kit ordering is not wired up yet.'),
+        ),
+      ),
+    );
+  }
+}
+
+class _HistoryHeader extends StatelessWidget {
+  const _HistoryHeader({required this.onViewAll});
+
+  final VoidCallback onViewAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text('History', style: AppTypography.titleSmall),
+            ),
+          ),
+          InkWell(
+            onTap: onViewAll,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Row(
+                children: [
+                  Text(
+                    'View all',
+                    style: AppTypography.button.copyWith(
+                      fontSize: 13,
+                      color: primary,
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, size: 16, color: primary),
+                ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.onTest});
+
+  final VoidCallback onTest;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const IconCircle(icon: Icons.science_outlined, size: 56),
+        const SizedBox(height: AppSpacing.sm),
+        Text('No tests yet', style: AppTypography.titleSmall),
+        const SizedBox(height: AppSpacing.xxs),
+        Text(
+          'Your results and trends will appear here after your first test.',
+          textAlign: TextAlign.center,
+          style: AppTypography.caption,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        PrimaryButton(
+          label: 'Test Now',
+          tone: PrimaryButtonTone.action,
+          expand: false,
+          onPressed: onTest,
+        ),
+      ],
+    );
+  }
+}
+
+class _ErrorCard extends StatelessWidget {
+  const _ErrorCard({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      ),
+      child: Column(
+        children: [
+          Text(
+            'Could not load your history',
+            style: AppTypography.button.copyWith(
+              color: scheme.onErrorContainer,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          TonalButton(label: 'Retry', onPressed: onRetry, expand: false),
+        ],
+      ),
+    );
+  }
+}
+
+/// Card-shaped placeholder shown while history loads; no page spinner.
+class _Skeleton extends StatelessWidget {
+  const _Skeleton({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('home-skeleton'),
+      height: height,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
       ),
     );
   }

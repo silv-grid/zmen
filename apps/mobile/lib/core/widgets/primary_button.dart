@@ -35,7 +35,8 @@ class PrimaryButton extends StatelessWidget {
     this.expand = true,
     this.variant = AppButtonVariant.primary,
     this.iconTrailing = false,
-  }) : _outlined = false;
+  }) : _outlined = false,
+       _plain = false;
 
   /// White pill with a `primary` outline and text ("Buy Testing Kit").
   const PrimaryButton.outlined({
@@ -48,7 +49,22 @@ class PrimaryButton extends StatelessWidget {
   }) : tone = PrimaryButtonTone.primary,
        iconTrailing = false,
        variant = AppButtonVariant.primary,
-       _outlined = true;
+       _outlined = true,
+       _plain = false;
+
+  /// White pill, primary text and icon, no outline (Reports "Find Nearby").
+  const PrimaryButton.plain({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.loading = false,
+    this.expand = true,
+  }) : tone = PrimaryButtonTone.primary,
+       iconTrailing = false,
+       variant = AppButtonVariant.primary,
+       _outlined = false,
+       _plain = true;
 
   final String label;
   final VoidCallback? onPressed;
@@ -63,6 +79,7 @@ class PrimaryButton extends StatelessWidget {
   /// Legacy styling hook; see [AppButtonVariant].
   final AppButtonVariant variant;
   final bool _outlined;
+  final bool _plain;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +94,18 @@ class PrimaryButton extends StatelessWidget {
         loading: loading,
         expand: expand,
         background: scheme.surfaceContainerLow,
+        foreground: scheme.primary,
+      );
+    }
+
+    if (_plain) {
+      return PillButton(
+        label: label,
+        onPressed: onPressed,
+        icon: icon,
+        loading: loading,
+        expand: expand,
+        background: scheme.surfaceContainerLowest,
         foreground: scheme.primary,
       );
     }

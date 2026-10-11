@@ -3,12 +3,21 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/risk_level.dart';
+import '../../../data/repositories/fake_facility_repository.dart';
+import '../../../data/services/fake_location_service.dart';
+import '../../doctor/domain/facility_relevance.dart';
+import '../../doctor/domain/facility_repository.dart';
+import '../../doctor/domain/location_service.dart';
+import '../../doctor/domain/facility.dart';
 import '../../doctor/presentation/call_doctor_page.dart';
+import '../../doctor/presentation/facility_map_card.dart';
+import '../../doctor/presentation/find_hospital_page.dart';
 import '../domain/test_flow_state.dart';
 import '../domain/who_reference.dart';
 
-/// Matches `I_TestResultPage`: the ZMEN Analysis Report — date, verdict glyph,
-/// a note on input quality, the measured values, and the possible diagnosis.
+/// Reports (`ui/main/Reports.png`): date, verdict card, the biomarker
+/// breakdown against WHO 2021, the not-a-diagnosis note and Recommended
+/// Actions. Also used by History for a reopened report.
 class TestResultPage extends StatelessWidget {
   const TestResultPage({
     super.key,
@@ -17,6 +26,8 @@ class TestResultPage extends StatelessWidget {
     this.saveError,
     this.date,
     this.closeLabel = 'Back to Home',
+    this.locationService,
+    this.facilityRepository,
   });
 
   final TestFlowState flowState;
@@ -28,6 +39,15 @@ class TestResultPage extends StatelessWidget {
   final DateTime? date;
 
   final String closeLabel;
+
+  /// Default to the fakes until ELE-54, like [FindHospitalPage].
+  final LocationService? locationService;
+  final FacilityRepository? facilityRepository;
+
+  /// Reports uses the thresholds of `docs/SCORING.md` (D1, D2), the same
+  /// numbers [WhoReference] judges by.
+  static const _phThreshold = 7.2;
+  static const _concentrationThreshold = 16.0;
 
   RiskLevel get _risk => RiskLevel.fromClassification(classificationResult);
 
@@ -41,156 +61,58 @@ class TestResultPage extends StatelessWidget {
       spermConcentration: concentration ?? 0,
       phLevel: phLevel ?? 0,
     );
+    final phNormal = phLevel == null
+        ? null
+        : metrics.firstWhere((m) => m.parameter == 'pH Level').isNormal;
+    final concentrationNormal = concentration == null
+        ? null
+        : metrics
+              .firstWhere((m) => m.parameter == 'Sperm Concentration')
+              .isNormal;
+
+    final screening = ScreeningContext(
+      risk: _risk,
+      phAbnormal: phNormal == false,
+      concentrationAbnormal: concentrationNormal == false,
+    );
+    final reopened = date != null;
+    void leave() => reopened
+        ? Navigator.of(context).maybePop()
+        : Navigator.of(context).popUntil((r) => r.isFirst);
 
     return Scaffold(
       backgroundColor: AppColors.surface,
+      appBar: AppTopBar(title: 'Reports', onLeading: leave),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
+            AppSpacing.pageGutter,
+            AppSpacing.sm,
+            AppSpacing.pageGutter,
             AppSpacing.xxl,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: HeaderIconButton(
-                  icon: Icons.close,
-                  tooltip: 'Done',
-                  onPressed: () =>
-                      Navigator.of(context).popUntil((r) => r.isFirst),
-                ),
+              _DateRow(date: date ?? DateTime.now()),
+              const SizedBox(height: AppSpacing.md),
+              _VerdictCard(risk: _risk),
+              const SizedBox(height: AppSpacing.sectionGap),
+              Text('Biomarker Breakdown', style: AppTypography.headingMedium),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                'WHO 2021 Clinical Reference Standard',
+                style: AppTypography.caption,
               ),
-              const SizedBox(height: AppSpacing.lg),
-              Center(
-                child: Column(
-                  children: [
-                    Text(
-                      _formatDate(date ?? DateTime.now()),
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.secondary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text('ZMEN Analysis Report', style: AppTypography.heading),
-                    const SizedBox(height: AppSpacing.lg),
-                    _Arrival(
-                      child: Text(
-                        _risk == RiskLevel.low ? '✅' : '⚠️',
-                        style: AppTypography.emoji(56),
-                      ),
-                    ),
-                  ],
-                ),
+              const SizedBox(height: AppSpacing.md),
+              _PhCard(value: phLevel, normal: phNormal),
+              const SizedBox(height: AppSpacing.cardGap),
+              _ConcentrationCard(
+                value: concentration,
+                normal: concentrationNormal,
               ),
-              const SizedBox(height: AppSpacing.lg),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: AppColors.secondary.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Below are the results of the ZMEN test analysis. Please '
-                      'note that the accuracy of the results also relies on '
-                      'the quality of the input.',
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      'Click here to access video tutorials and guides on how '
-                      'to improve your inputs.',
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.primary,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _ResultRow(
-                      label: 'Sperm Count',
-                      value: concentration == null
-                          ? 'n/a'
-                          : '${concentration.toStringAsFixed(0)} M/mL',
-                    ),
-                    _ResultRow(
-                      label: 'Sperm Viscosity',
-                      value: viscosity == null
-                          ? 'n/a'
-                          : viscosity.toStringAsFixed(0),
-                    ),
-                    _ResultRow(
-                      label: 'pH Level',
-                      value: phLevel == null
-                          ? 'n/a'
-                          : phLevel.toStringAsFixed(1),
-                    ),
-                    // Not measured by any part of the pipeline — the AI server
-                    // has no model for these (docs/SCORING.md §5).
-                    const _ResultRow(label: 'Sperm Volume', value: 'n/a'),
-                    const _ResultRow(label: 'Sperm Motility', value: 'n/a'),
-                    const SizedBox(height: AppSpacing.lg),
-                    Center(
-                      child: _Arrival(
-                        // Just behind the glyph, so the verdict reads as one
-                        // arrival rather than two things appearing at once.
-                        delay: const Duration(milliseconds: 90),
-                        child: Column(
-                          children: [
-                            Text(
-                              'Possible Diagnosis:',
-                              style: AppTypography.subheading,
-                            ),
-                            const SizedBox(height: AppSpacing.xxs),
-                            Text(
-                              classificationResult,
-                              style: AppTypography.body.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: _risk.color,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text('Measured against WHO 2021', style: AppTypography.caption),
-              const SizedBox(height: AppSpacing.sm),
-              for (final metric in metrics)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${metric.parameter}  (${metric.reference})',
-                          style: AppTypography.caption,
-                        ),
-                      ),
-                      Text(
-                        metric.status,
-                        style: AppTypography.caption.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: metric.isNormal
-                              ? AppColors.onPrimaryContainer
-                              : AppColors.error,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              const SizedBox(height: AppSpacing.cardGap),
+              _ViscosityCard(value: viscosity),
               if (saveError != null) ...[
                 const SizedBox(height: AppSpacing.md),
                 Text(
@@ -198,16 +120,38 @@ class TestResultPage extends StatelessWidget {
                   style: AppTypography.caption.copyWith(color: AppColors.error),
                 ),
               ],
-              const SizedBox(height: AppSpacing.xl),
-              const NoteCard(
-                kind: NoteKind.caution,
-                paragraphs: [
-                  'Screening support only. Not a diagnosis. We strongly '
-                      'recommend consulting your results with a doctor to '
-                      'ensure accuracy and ease of mind.',
-                ],
+              const SizedBox(height: AppSpacing.cardGap),
+              const InfoNote(
+                icon: Icons.shield_outlined,
+                iconColor: AppColors.primary,
+                text:
+                    'Each metric is compared with the WHO 2021 reference on '
+                    'its own, independently of the screening model. '
+                    'Screening support only, not a diagnosis. Please talk to '
+                    'a doctor about your results.',
               ),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.sectionGap),
+              Text('Recommended Actions', style: AppTypography.headingMedium),
+              const SizedBox(height: AppSpacing.md),
+              PrimaryButton.plain(
+                label: 'Find Nearby Urologists & Clinics',
+                icon: Icons.navigation_outlined,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => FindHospitalPage(
+                      screeningContext: screening,
+                      locationService: locationService,
+                      facilityRepository: facilityRepository,
+                    ),
+                  ),
+                ),
+              ),
+              _NearestClinic(
+                screening: screening,
+                location: locationService ?? FakeLocationService(),
+                repository: facilityRepository ?? FakeFacilityRepository(),
+              ),
+              const SizedBox(height: AppSpacing.cardGap),
               PrimaryButton(
                 label: 'Call a Doctor',
                 onPressed: () => Navigator.of(context).push(
@@ -221,54 +165,469 @@ class TestResultPage extends StatelessWidget {
                 onPressed: () =>
                     Navigator.of(context).popUntil((r) => r.isFirst),
               ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                'Always consult a certified urologist or fertility '
+                'specialist for clinical interpretation.',
+                textAlign: TextAlign.center,
+                style: AppTypography.caption.copyWith(fontSize: 11),
+              ),
             ],
           ),
         ),
       ),
     );
   }
-
-  static String _formatDate(DateTime date) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
-  }
 }
 
-class _ResultRow extends StatelessWidget {
-  const _ResultRow({required this.label, required this.value});
+class _DateRow extends StatelessWidget {
+  const _DateRow({required this.date});
 
-  final String label;
-  final String value;
+  final DateTime date;
+
+  static const _days = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  String get _text {
+    final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
+    final minute = date.minute.toString().padLeft(2, '0');
+    final period = date.hour < 12 ? 'AM' : 'PM';
+    return '${_days[date.weekday - 1]}, ${_months[date.month - 1]} '
+        '${date.day}, ${date.year} \u2022 $hour:$minute $period';
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+    return Row(
+      children: [
+        const Icon(
+          Icons.calendar_today_outlined,
+          size: 16,
+          color: AppColors.onSurfaceVariant,
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: Text(
+            _text,
+            style: AppTypography.titleSmall.copyWith(fontSize: 16),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _VerdictCard extends StatelessWidget {
+  const _VerdictCard({required this.risk});
+
+  final RiskLevel risk;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, tone, kind, title, body) = switch (risk) {
+      RiskLevel.low => (
+        Icons.verified_outlined,
+        IconCircleTone.primary,
+        StatusKind.normal,
+        'Normal Screening Result',
+        'The screening model found no sign of BPH in this sample. '
+            'Biomarkers are compared with WHO 2021 reference values below.',
+      ),
+      RiskLevel.high => (
+        Icons.warning_amber_rounded,
+        IconCircleTone.danger,
+        StatusKind.bphFlagged,
+        'BPH Flagged',
+        'The screening model flagged this sample for possible BPH. This is '
+            'not a diagnosis. Consider discussing it with a doctor.',
+      ),
+      RiskLevel.unknown => (
+        Icons.help_outline,
+        IconCircleTone.tonal,
+        StatusKind.unknown,
+        'Result could not be classified',
+        'The sample could not be classified. Consider repeating the test, '
+            'and talk to a doctor if you are concerned.',
+      ),
+    };
+
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '$label: ',
-            style: AppTypography.caption.copyWith(
-              fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+          _Arrival(
+            child: IconCircle(icon: icon, tone: tone, size: 48),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: _Arrival(
+              // Just behind the glyph, so the verdict reads as one arrival
+              // rather than two things appearing at once.
+              delay: const Duration(milliseconds: 90),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StatusPill(kind: kind),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    title,
+                    style: AppTypography.headingMedium.copyWith(
+                      fontSize: 20,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    body,
+                    style: AppTypography.caption.copyWith(height: 1.5),
+                  ),
+                ],
+              ),
             ),
           ),
-          Text(value, style: AppTypography.caption),
         ],
+      ),
+    );
+  }
+}
+
+/// Icon circle, title, subtitle and an optional status pill: the head of
+/// every biomarker card.
+class _BiomarkerHead extends StatelessWidget {
+  const _BiomarkerHead({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.normal,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  /// Null draws no pill (viscosity has no reference, or nothing was recorded).
+  final bool? normal;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconCircle(icon: icon, size: 44),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppTypography.titleSmall.copyWith(fontSize: 15),
+              ),
+              const SizedBox(height: 2),
+              Text(subtitle, style: AppTypography.caption),
+            ],
+          ),
+        ),
+        if (normal != null) ...[
+          const SizedBox(width: AppSpacing.xs),
+          normal!
+              ? const StatusPill(kind: StatusKind.normal)
+              : const StatusPill(kind: StatusKind.bphFlagged, label: 'Low'),
+        ],
+      ],
+    );
+  }
+}
+
+class _BigValue extends StatelessWidget {
+  const _BigValue({required this.value, required this.unit});
+
+  final String value;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(value, style: AppTypography.metric),
+        const SizedBox(width: AppSpacing.xs),
+        Text(unit, style: AppTypography.caption),
+      ],
+    );
+  }
+}
+
+class _NotRecorded extends StatelessWidget {
+  const _NotRecorded();
+
+  @override
+  Widget build(BuildContext context) =>
+      Text('Not recorded', style: AppTypography.subheading);
+}
+
+class _PhCard extends StatelessWidget {
+  const _PhCard({required this.value, required this.normal});
+
+  final double? value;
+  final bool? normal;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _BiomarkerHead(
+            icon: Icons.science_outlined,
+            title: 'pH Level',
+            subtitle: 'Reference: >= ${TestResultPage._phThreshold}',
+            normal: normal,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (v == null)
+            const _NotRecorded()
+          else ...[
+            _BigValue(value: v.toStringAsFixed(1), unit: 'pH Units'),
+            const SizedBox(height: AppSpacing.sm),
+            RangeBar(
+              value: v,
+              min: 6.8,
+              max: 8.4,
+              referenceStart: TestResultPage._phThreshold,
+              caretMarker: true,
+              markerLabel: v.toStringAsFixed(1),
+              startCaption: '6.8 Acidic',
+              endCaption: '8.4 Alkaline',
+              semanticLabel: 'pH ${v.toStringAsFixed(1)}',
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ConcentrationCard extends StatelessWidget {
+  const _ConcentrationCard({required this.value, required this.normal});
+
+  final double? value;
+  final bool? normal;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value;
+    const limit = 'Threshold: 16 M/mL';
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _BiomarkerHead(
+            icon: Icons.bubble_chart_outlined,
+            title: 'Sperm Concentration',
+            subtitle: 'Lower limit: >= 16 M/mL',
+            normal: normal,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (v == null)
+            const _NotRecorded()
+          else ...[
+            _BigValue(value: v.toStringAsFixed(0), unit: 'Million / mL'),
+            const SizedBox(height: AppSpacing.sm),
+            RangeBar.progress(
+              value: v,
+              max: 60,
+              threshold: TestResultPage._concentrationThreshold,
+              semanticLabel: '${v.toStringAsFixed(0)} million per millilitre',
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(limit, style: AppTypography.caption),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ViscosityCard extends StatelessWidget {
+  const _ViscosityCard({required this.value});
+
+  final double? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _BiomarkerHead(
+            icon: Icons.water_drop_outlined,
+            title: 'Viscosity Assessment',
+            subtitle: 'Recorded on a 0-100 scale',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          InfoNote.custom(
+            icon: Icons.straighten_outlined,
+            child: Text(
+              v == null ? 'Not recorded' : '${v.toStringAsFixed(0)} / 100',
+              style: AppTypography.titleSmall.copyWith(fontSize: 14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The closest facility the screening points to. Reads the permission status
+/// only: this page never asks for location (the user opted in on Find a
+/// Hospital, or did not). Anything short of a clean result draws nothing.
+class _NearestClinic extends StatefulWidget {
+  const _NearestClinic({
+    required this.screening,
+    required this.location,
+    required this.repository,
+  });
+
+  final ScreeningContext screening;
+  final LocationService location;
+  final FacilityRepository repository;
+
+  @override
+  State<_NearestClinic> createState() => _NearestClinicState();
+}
+
+class _NearestClinicState extends State<_NearestClinic> {
+  Facility? _facility;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      if (await widget.location.status() != LocationStatus.granted) return;
+      final here = await widget.location.current();
+      final found = await widget.repository.findNearby(
+        FacilityQuery(lat: here.lat, lon: here.lon),
+      );
+      final filter = defaultFilterFor(widget.screening);
+      final relevant = found.where((f) => matches(f, filter));
+      if (!mounted || relevant.isEmpty) return;
+      setState(() => _facility = relevant.first);
+    } on Object {
+      // A report is not the place for a map error; Find a Hospital has the
+      // proper states.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = _facility;
+    if (f == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.cardGap),
+      child: AppCard(
+        key: const Key('nearest-clinic-card'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => FindHospitalPage(
+              screeningContext: widget.screening,
+              locationService: widget.location,
+              facilityRepository: widget.repository,
+            ),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.local_hospital, size: 18, color: scheme.primary),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    'Nearest Clinic',
+                    style: AppTypography.titleSmall,
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      facilityDistanceLabel(f),
+                      style: AppTypography.caption.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                IconCircle(icon: facilityTypeIcon(f.type), size: 48),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        f.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.titleSmall,
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        facilityTypeLabel(f.type),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.caption,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -22,7 +22,8 @@ class MetricRow extends StatelessWidget {
   /// Italic, secondary colour: "Not recorded".
   final bool muted;
 
-  /// Out of the reference range: tints the icon and value `error`.
+  /// Out of the reference range: tints the icon `error`. The value stays dark
+  /// (History.png).
   final bool outlier;
 
   @override
@@ -59,7 +60,7 @@ class MetricRow extends StatelessWidget {
                     )
                   : AppTypography.body.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: outlier ? scheme.error : scheme.onSurface,
+                      color: scheme.onSurface,
                     ),
             ),
             if (unit != null) ...[

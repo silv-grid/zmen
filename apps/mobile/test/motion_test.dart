@@ -18,9 +18,9 @@ Widget _report() => TestResultPage(
   classificationResult: 'Normal',
 );
 
-/// "Normal" also appears as a WHO metric status, so the verdict block is
-/// located by its unique label instead.
-final _verdict = find.text('Possible Diagnosis:');
+/// "Normal" also appears as a biomarker status, so the verdict block is
+/// located by its unique title instead.
+final _verdict = find.text('Normal Screening Result');
 
 double _verdictOpacity(WidgetTester tester) {
   final opacities = tester.widgetList<Opacity>(

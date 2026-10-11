@@ -20,6 +20,7 @@ class RangeBar extends StatelessWidget {
     this.startCaption,
     this.endCaption,
     this.semanticLabel,
+    this.caretMarker = false,
   }) : _progress = false;
 
   /// Filled bar from 0 to [value] with an optional [threshold] tick: the
@@ -36,6 +37,7 @@ class RangeBar extends StatelessWidget {
        markerLabel = null,
        startCaption = null,
        endCaption = null,
+       caretMarker = false,
        _progress = true;
 
   final double value;
@@ -52,6 +54,11 @@ class RangeBar extends StatelessWidget {
   final String? startCaption;
   final String? endCaption;
   final String? semanticLabel;
+
+  /// Reports style: no circle on the track, a small caret and the
+  /// [markerLabel] under it. With only a [referenceStart] the window runs to
+  /// the end of the scale.
+  final bool caretMarker;
   final bool _progress;
 
   double _fraction(double v) =>
@@ -60,7 +67,7 @@ class RangeBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final hasWindow = referenceStart != null && referenceEnd != null;
+    final hasWindow = referenceStart != null;
 
     final painter = RangeBarPainter(
       trackColor: _progress
@@ -70,10 +77,12 @@ class RangeBar extends StatelessWidget {
       fillColor: scheme.primary,
       markerColor: scheme.primary,
       thresholdColor: scheme.onSurfaceVariant,
-      markerFraction: _progress ? null : _fraction(value),
+      markerFraction: _progress || caretMarker ? null : _fraction(value),
       fillFraction: _progress ? _fraction(value) : null,
       windowStart: hasWindow ? _fraction(referenceStart!) : null,
-      windowEnd: hasWindow ? _fraction(referenceEnd!) : null,
+      windowEnd: hasWindow
+          ? (referenceEnd == null ? 1.0 : _fraction(referenceEnd!))
+          : null,
       thresholdFraction: threshold == null ? null : _fraction(threshold!),
     );
 
@@ -85,17 +94,23 @@ class RangeBar extends StatelessWidget {
         children: [
           SizedBox(height: 12, child: CustomPaint(painter: painter)),
           if (markerLabel != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xxs),
-              child: Align(
-                alignment: Alignment(_fraction(value) * 2 - 1, 0),
-                child: Text(
-                  markerLabel!,
-                  style: AppTypography.caption.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary,
+            Align(
+              alignment: Alignment(_fraction(value) * 2 - 1, 0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (caretMarker)
+                    Icon(Icons.arrow_drop_up, size: 16, color: scheme.primary)
+                  else
+                    const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    markerLabel!,
+                    style: AppTypography.caption.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary,
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           if (startCaption != null || endCaption != null)

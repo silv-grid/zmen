@@ -18,6 +18,7 @@ import 'package:zmen_mobile/features/profile/presentation/account_settings_page.
 import 'package:zmen_mobile/data/repositories/auth_repository.dart';
 import 'package:zmen_mobile/features/auth/presentation/verify_email_screen.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
+import 'package:zmen_mobile/data/models/history_entry.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
 import 'package:zmen_mobile/features/legal/presentation/terms_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/edit_profile_page.dart';
@@ -73,6 +74,24 @@ Future<void> _loadFonts() async {
     break;
   }
 }
+
+HistoryEntry _historyEntry(
+  DateTime? at,
+  double? ph,
+  double? concentration,
+  double? viscosity, {
+  bool high = false,
+}) => HistoryEntry(
+  id: '${at?.millisecondsSinceEpoch}',
+  title: 'Assessment',
+  result: high ? 'BPH' : 'Normal',
+  resultBadge: high ? 'high' : 'low',
+  sourceId: 'x',
+  createdAt: at,
+  phLevel: ph,
+  spermConcentration: concentration,
+  viscosity: viscosity,
+);
 
 Future<void> _shoot(
   WidgetTester tester,
@@ -227,7 +246,33 @@ void main() {
     'edit_profile',
     (t) => _shoot(t, 'edit_profile', const EditProfilePage()),
   );
-  testWidgets('history', (t) => _shoot(t, 'history', const HistoryPage()));
+  testWidgets(
+    'history',
+    (t) => _shoot(
+      t,
+      'history',
+      _Pushed(
+        HistoryPage(
+          clock: () => DateTime(2026, 10, 1, 9, 30),
+          historyStream: () => Stream.value([
+            _historyEntry(DateTime(2026, 10, 1, 9, 14), 7.4, 42, null),
+            _historyEntry(
+              DateTime(2026, 9, 29, 20, 2),
+              8.1,
+              12,
+              40,
+              high: true,
+            ),
+            _historyEntry(DateTime(2026, 9, 12, 10, 30), 7.3, 28, 35),
+            // Predates the stored metrics: filled through the fallback.
+            _historyEntry(DateTime(2026, 8, 4, 14, 15), null, null, null),
+          ]),
+          fillMetrics: (e) async => _historyEntry(e.createdAt, 7.2, 22, null),
+        ),
+      ),
+      size: const Size(393, 1900),
+    ),
+  );
   testWidgets(
     'verify_email',
     (t) => _shoot(t, 'verify_email', const VerifyEmailScreen()),

@@ -148,6 +148,67 @@ void main() {
       expect(find.bySemanticsLabel('BPH Flagged'), findsWidgets);
     });
 
+    testWidgets('regular size is the default and keeps icon and 13 text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const StatusPill(kind: StatusKind.normal)));
+      expect(
+        tester.widget<StatusPill>(find.byType(StatusPill)).size,
+        StatusPillSize.regular,
+      );
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+      expect(tester.widget<Text>(find.text('Normal')).style?.fontSize, 13);
+      expect(
+        tester.getSize(find.byType(StatusPill)).height,
+        greaterThanOrEqualTo(28),
+      );
+    });
+
+    testWidgets('default pill padding is pinned: horizontal sm, vertical 6', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const StatusPill(kind: StatusKind.normal)));
+      final padding = tester.widget<Padding>(
+        find.descendant(
+          of: find.byType(StatusPill),
+          matching: find.byWidgetPredicate(
+            (w) => w is Padding && w.child is Row,
+          ),
+        ),
+      );
+      expect(
+        padding.padding,
+        const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 6),
+      );
+      expect(tester.widget<Text>(find.text('Normal')).style?.fontSize, 13);
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+    });
+
+    testWidgets('compact is a smaller text-only tag with the same colours', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const StatusPill(
+            kind: StatusKind.normal,
+            size: StatusPillSize.compact,
+          ),
+        ),
+      );
+      expect(find.text('Normal'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_outline), findsNothing);
+      expect(tester.widget<Text>(find.text('Normal')).style?.fontSize, 11);
+      final box = _decoration(
+        tester,
+        find.descendant(
+          of: find.byType(StatusPill),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      expect(box.color, AppColors.primaryContainer);
+      expect(tester.getSize(find.byType(StatusPill)).height, lessThan(28));
+    });
+
     testWidgets('label can be overridden', (tester) async {
       await tester.pumpWidget(
         _host(const StatusPill(kind: StatusKind.normal, label: 'Optimal')),
@@ -269,6 +330,16 @@ void main() {
       expect(box.borderRadius, BorderRadius.circular(16));
     });
 
+    testWidgets('InfoNote iconColor overrides the grey icon', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const InfoNote(text: 'Screening only', iconColor: AppColors.primary),
+        ),
+      );
+      final icon = tester.widget<Icon>(find.byIcon(Icons.info_outline));
+      expect(icon.color, AppColors.primary);
+    });
+
     testWidgets('NoteCard still renders its paragraphs through InfoNote', (
       tester,
     ) async {
@@ -355,6 +426,10 @@ void main() {
       expect(
         tester.widget<Icon>(find.byIcon(Icons.science_outlined)).color,
         AppColors.error,
+      );
+      expect(
+        tester.widget<Text>(find.text('8.1')).style?.color,
+        AppColors.onSurface,
       );
     });
   });

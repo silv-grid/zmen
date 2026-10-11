@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme.dart';
@@ -5,139 +7,471 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/history_entry.dart';
 import '../../../data/models/risk_level.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
+import '../../test/presentation/start_test_page.dart';
+import 'history_data.dart';
 import 'history_detail_page.dart';
 
-/// Matches `HistoryPage`: "Previous Tests", then results grouped by where they
-/// came from — the app itself versus the ZMEN device kit.
+enum _Load { loading, data, error }
+
+/// Matches `ui/main/History.png`: past tests grouped by day, each card with the
+/// time, the verdict pill, pH, sperm count and viscosity, and a link to the
+/// full report. The ZMEN device kit section and the disclaimer follow.
 ///
-/// Only the app group is populated today; nothing in this codebase writes
-/// device-kit results, so that section renders its empty state rather than
-/// being hidden, to keep the structure honest about what exists.
+/// The data sources are injectable so tests need no Firebase: [historyStream]
+/// is called once on mount and again on Retry, [fillMetrics] resolves an entry
+/// that predates the stored metric fields (`DESIGN.md` §7 D7), [clock] replaces
+/// the device clock and [onOpenEntry] replaces opening the report.
 class HistoryPage extends StatefulWidget {
-  const HistoryPage({super.key});
+  const HistoryPage({
+    super.key,
+    this.historyStream,
+    this.fillMetrics,
+    this.clock,
+    this.onOpenEntry,
+  });
+
+  final Stream<List<HistoryEntry>> Function()? historyStream;
+  final Future<HistoryEntry> Function(HistoryEntry entry)? fillMetrics;
+  final DateTime Function()? clock;
+  final void Function(HistoryEntry entry)? onOpenEntry;
 
   @override
   State<HistoryPage> createState() => _HistoryPageState();
 }
 
 class _HistoryPageState extends State<HistoryPage> {
-  /// Subscribed once. Building the stream inside `build` would resubscribe on
-  /// every rebuild, resetting the StreamBuilder to its waiting state and
-  /// leaving the spinner up forever.
-  late final Stream<List<HistoryEntry>> _history = ProAssessmentRepository()
-      .watchHistory();
+  late final ProAssessmentRepository _repository = ProAssessmentRepository();
+
+  StreamSubscription<List<HistoryEntry>>? _subscription;
+  _Load _load = _Load.loading;
+  List<HistoryEntry> _entries = const [];
+
+  /// Entries resolved through the fallback, by id. A failed lookup stores the
+  /// entry unchanged so it is not requested again on every snapshot.
+  final _resolved = <String, HistoryEntry>{};
+
+  DateTime get _now => (widget.clock ?? DateTime.now)();
+
+  @override
+  void initState() {
+    super.initState();
+    _subscribe();
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  void _subscribe() {
+    _subscription?.cancel();
+    final stream = (widget.historyStream ?? _repository.watchHistory)();
+    _subscription = stream.listen(
+      _onEntries,
+      onError: (Object _) {
+        if (mounted) setState(() => _load = _Load.error);
+      },
+    );
+  }
+
+  void _retry() {
+    setState(() => _load = _Load.loading);
+    _subscribe();
+  }
+
+  void _onEntries(List<HistoryEntry> entries) {
+    if (!mounted) return;
+    setState(() {
+      _entries = entries;
+      _load = _Load.data;
+    });
+    for (final e in entries) {
+      if (e.hasMetrics || _resolved.containsKey(e.id)) continue;
+      // Marked before the await so a second snapshot does not ask again.
+      _resolved[e.id] = e;
+      _resolve(e);
+    }
+  }
+
+  Future<void> _resolve(HistoryEntry entry) async {
+    try {
+      final filled = await (widget.fillMetrics ?? _repository.withMetrics)(
+        entry,
+      );
+      if (!mounted) return;
+      setState(() => _resolved[entry.id] = filled);
+    } catch (_) {
+      // The card keeps showing dashes for the metrics it could not fetch.
+    }
+  }
+
+  List<HistoryEntry> get _display => [
+    for (final e in _entries) _resolved[e.id] ?? e,
+  ];
+
+  void _open(HistoryEntry entry) {
+    final custom = widget.onOpenEntry;
+    if (custom != null) return custom(entry);
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => HistoryDetailPage(entry: entry)));
+  }
+
+  // rootNavigator: the flow must sit above the shell, as on Home.
+  void _startTest() => Navigator.of(
+    context,
+    rootNavigator: true,
+  ).push(MaterialPageRoute(builder: (_) => const StartTestPage()));
 
   @override
   Widget build(BuildContext context) {
+    final groups = groupByDay(_display, _now);
+
     return Scaffold(
       backgroundColor: AppColors.surface,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const PageBackButton(),
-              const SizedBox(height: AppSpacing.sm),
-              Text('Previous Tests', style: AppTypography.subheading),
-              const SizedBox(height: AppSpacing.lg),
-              Center(
-                child: Text(
-                  'Zmen Mobile App Results',
-                  style: AppTypography.heading.copyWith(fontSize: 22),
-                ),
+      appBar: const AppTopBar(
+        title: 'History',
+        leading: TopBarLeading.backChevron,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.pageGutter,
+          AppSpacing.md,
+          AppSpacing.pageGutter,
+          AppSpacing.xxl,
+        ),
+        children: [
+          switch (_load) {
+            _Load.loading => const _Skeletons(),
+            _Load.error => _ErrorCard(onRetry: _retry),
+            _Load.data when groups.isEmpty => _EmptyState(onTest: _startTest),
+            _Load.data => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final group in groups) ...[
+                  _DayHeader(group: group),
+                  const SizedBox(height: AppSpacing.sm),
+                  for (final entry in group.entries) ...[
+                    _EntryCard(entry: entry, onOpen: () => _open(entry)),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  const SizedBox(height: AppSpacing.xs),
+                ],
+              ],
+            ),
+          },
+          const SizedBox(height: AppSpacing.lg),
+          const _DeviceKitSection(),
+          const SizedBox(height: AppSpacing.xl),
+          const _Footer(),
+        ],
+      ),
+    );
+  }
+}
+
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({required this.group});
+
+  final HistoryDay group;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+      child: Row(
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              dayLabel(group.day),
+              style: AppTypography.titleSmall.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              StreamBuilder<List<HistoryEntry>>(
-                stream: _history,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Padding(
-                      padding: EdgeInsets.all(AppSpacing.lg),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
+            ),
+          ),
+          if (group.isToday) ...[
+            const SizedBox(width: AppSpacing.xs),
+            const StatusPill(
+              kind: StatusKind.normal,
+              label: 'TODAY',
+              size: StatusPillSize.compact,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
-                  if (snapshot.hasError) {
-                    return Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Text(
-                        'Could not load history: ${snapshot.error}',
-                        style: AppTypography.caption.copyWith(
-                          color: AppColors.error,
-                        ),
-                      ),
-                    );
-                  }
+class _EntryCard extends StatelessWidget {
+  const _EntryCard({required this.entry, required this.onOpen});
 
-                  final entries = snapshot.data ?? const <HistoryEntry>[];
-                  if (entries.isEmpty) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.lg,
-                      ),
-                      child: Text(
-                        'No tests yet. Results appear here once you complete '
-                        'a ZMEN test.',
-                        style: AppTypography.caption,
-                      ),
-                    );
-                  }
+  final HistoryEntry entry;
+  final VoidCallback onOpen;
 
-                  return Column(
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final kind = switch (RiskLevel.fromBadge(entry.resultBadge)) {
+      RiskLevel.low => StatusKind.normal,
+      RiskLevel.high => StatusKind.bphFlagged,
+      RiskLevel.unknown => StatusKind.unknown,
+    };
+    final out = outliers(entry);
+    final ph = entry.phLevel;
+    final concentration = entry.spermConcentration;
+    final viscosity = entry.viscosity;
+
+    return KeyedSubtree(
+      key: Key('history-entry-${entry.id}'),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      timeLabel(entry.createdAt),
+                      style: AppTypography.titleSmall.copyWith(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  StatusPill(kind: kind),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Column(
                     children: [
-                      for (final entry in entries)
-                        PreviousTestTile(
-                          date: _formatDate(entry.createdAt),
-                          diagnosis: entry.result,
-                          risk: RiskLevel.fromBadge(entry.resultBadge),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => HistoryDetailPage(entry: entry),
-                            ),
-                          ),
-                        ),
+                      MetricRow(
+                        icon: Icons.science_outlined,
+                        label: 'pH Level',
+                        value: ph == null ? '-' : phLabel(ph),
+                        muted: ph == null,
+                        outlier: out.ph,
+                      ),
+                      MetricRow(
+                        icon: Icons.bubble_chart,
+                        label: 'Sperm count',
+                        value: concentration == null
+                            ? '-'
+                            : trimmedNumber(concentration),
+                        unit: concentration == null ? null : 'M/mL',
+                        muted: concentration == null,
+                        outlier: out.concentration,
+                      ),
+                      MetricRow(
+                        icon: Icons.water_drop_outlined,
+                        label: 'Viscosity',
+                        value: viscosity == null
+                            ? 'Not recorded'
+                            : trimmedNumber(viscosity),
+                        muted: viscosity == null,
+                      ),
                     ],
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              // A listed diagnosis is still a result, so it carries the same
-              // disclaimer the full report does.
-              Text(
-                'Screening support only. Not a diagnosis.',
-                style: AppTypography.caption,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              Center(
-                child: Text(
-                  'Zmen Device Kit Results',
-                  style: AppTypography.heading.copyWith(fontSize: 22),
+                  ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Text(
-                  'No device kit results. The ZMEN hardware kit does not sync '
-                  'with this app yet.',
-                  style: AppTypography.caption,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Divider(height: 1, color: scheme.surfaceContainer),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  right: AppSpacing.xs,
+                  bottom: AppSpacing.md,
+                ),
+                child: TextButton(
+                  onPressed: onOpen,
+                  style: TextButton.styleFrom(
+                    foregroundColor: scheme.primary,
+                    textStyle: AppTypography.button.copyWith(fontSize: 13),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('View report'),
+                      Icon(Icons.chevron_right, size: 16),
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
 
-  static String _formatDate(DateTime? date) {
-    if (date == null) return 'Just now';
-    return '${date.month}/${date.day}/${date.year}';
+class _DeviceKitSection extends StatelessWidget {
+  const _DeviceKitSection();
+
+  @override
+  Widget build(BuildContext context) {
+    // Nothing in this codebase writes device-kit results, so the section
+    // renders its empty state rather than being hidden.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Zmen Device Kit Results',
+              style: AppTypography.titleSmall,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        const InfoNote(
+          text:
+              'No device kit results. The ZMEN hardware kit does not sync '
+              'with this app yet.',
+        ),
+      ],
+    );
+  }
+}
+
+class _Footer extends StatelessWidget {
+  const _Footer();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppTypography.caption.copyWith(
+      fontSize: 11,
+      fontWeight: FontWeight.w500,
+    );
+    return Column(
+      children: [
+        Text(
+          'Screening support only, not a diagnosis.',
+          textAlign: TextAlign.center,
+          style: style,
+        ),
+        const SizedBox(height: AppSpacing.xxs),
+        Text(
+          'Always consult a certified urologist or fertility specialist for '
+          'clinical interpretation.',
+          textAlign: TextAlign.center,
+          style: style,
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.onTest});
+
+  final VoidCallback onTest;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const SizedBox(height: AppSpacing.lg),
+        const IconCircle(icon: Icons.science_outlined, size: 56),
+        const SizedBox(height: AppSpacing.sm),
+        Text('No tests yet', style: AppTypography.titleSmall),
+        const SizedBox(height: AppSpacing.xxs),
+        Text(
+          'Your results will appear here after your first test.',
+          textAlign: TextAlign.center,
+          style: AppTypography.caption,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        PrimaryButton(
+          label: 'Test Now',
+          tone: PrimaryButtonTone.action,
+          expand: false,
+          onPressed: onTest,
+        ),
+      ],
+    );
+  }
+}
+
+class _ErrorCard extends StatelessWidget {
+  const _ErrorCard({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      ),
+      child: Column(
+        children: [
+          Text(
+            'Could not load your history',
+            style: AppTypography.button.copyWith(
+              color: scheme.onErrorContainer,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          TonalButton(label: 'Retry', onPressed: onRetry, expand: false),
+        ],
+      ),
+    );
+  }
+}
+
+/// Card-shaped placeholders shown while history loads; no page spinner.
+class _Skeletons extends StatelessWidget {
+  const _Skeletons();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.surfaceContainerLow;
+    return Column(
+      children: [
+        for (var i = 0; i < 3; i++) ...[
+          Container(
+            key: Key('history-skeleton-$i'),
+            height: 250,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+      ],
+    );
   }
 }

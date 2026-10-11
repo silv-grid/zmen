@@ -24,6 +24,7 @@ class FindHospitalPage extends StatefulWidget {
     this.facilityRepository,
     this.locationService,
     this.tileProvider,
+    this.screeningContext,
     this.onCall,
     this.onDirections,
   });
@@ -34,6 +35,10 @@ class FindHospitalPage extends StatefulWidget {
 
   /// Tests pass a stub so no tile is requested from the network.
   final TileProvider? tileProvider;
+
+  /// The result the user came from (Reports); picks the starting chip. Null
+  /// when opened from Settings.
+  final ScreeningContext? screeningContext;
 
   /// Wired in ELE-56; until then they do nothing.
   final void Function(Facility facility)? onCall;
@@ -71,7 +76,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
   FacilityErrorKind? _error;
   int _requestId = 0;
   List<Facility> _facilities = const [];
-  FacilityFilter _filter = FacilityFilter.allNearby;
+  late FacilityFilter _filter = defaultFilterFor(widget.screeningContext);
   String? _selectedId;
   final _cardKeys = <String, GlobalKey>{};
 
