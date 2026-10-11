@@ -6,8 +6,8 @@ map our Flutter file to its FlutterFlow original.
 
 ## Navigation shape
 
-A persistent five-slot navigation bar, matching FlutterFlow's shared navbar
-component: **Home · History · Test · Maps · Settings**.
+A persistent navigation bar: **Home · History · [Test FAB] · Care · Settings**
+(`BottomNav`). Care replaced Maps.
 
 `Test` sits in the middle and is an *action*, not a tab: it pushes the phase
 flow over the shell as a full-screen route, so the progress bar and exit
@@ -26,7 +26,8 @@ AuthGate  (listens to Firebase auth state)
     │     └── Start a Test Now    → the test flow (below)
     ├── History   → HistoryPage
     ├── Test      → pushes StartTestPage over the shell
-    ├── Maps      → FindHospitalPage
+    ├── Care      → CallDoctorPage
+    │     └── Find Nearby Clinics & Hospitals → FindHospitalPage
     └── Settings  → AccountSettingsPage
           ├── Edit Profile         → EditProfilePage
           ├── Privacy              → PrivacyPage
@@ -36,8 +37,11 @@ AuthGate  (listens to Firebase auth state)
 ```
 
 Each tab keeps its own back stack, and tabs mount on first visit rather than
-at startup — Maps requests the device's location as soon as it builds, and
+at startup — Care requests the device's location as soon as it builds, and
 firing that the instant someone signs in is a surprising permission prompt.
+`FindHospitalPage` is a pushed page, not a tab. It is reachable from Care,
+from Settings (Find a Hospital & Clinics) and from a test report (Find Nearby
+Urologists & Clinics).
 
 ## Screen map
 
@@ -58,7 +62,7 @@ firing that the instant someone signs in is a surprising permission prompt.
 | `AccountSettingsPage` | `ProfilePage` | Profile card + settings list |
 | `EditProfilePage` | `EditProfile_Page` | Username, age, address |
 | `CallDoctorPage` | `CallDoctorPage` | Call a Doctor / Find a Hospital |
-| `FindHospitalPage` | `Maps_Page` | GPS + live Overpass query |
+| `FindHospitalPage` | `Maps_Page` | Pushed page (no tab). GPS + live Overpass query |
 | `HelpPage` | `HelpPage` | Featured video + tutorial list |
 | `PrivacyPage` | `Privacy_Page` | |
 | `TermsPage` | `TermsConditions_Page` | |
