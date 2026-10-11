@@ -10,6 +10,7 @@ import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_repository.dart';
+import 'package:zmen_mobile/features/doctor/domain/facility_relevance.dart';
 import 'package:zmen_mobile/features/doctor/domain/location_service.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/test/domain/test_flow_state.dart';
@@ -217,6 +218,23 @@ void main() {
       expect(bar.threshold, 16);
     });
 
+    testWidgets('pH of exactly 7.2 is Normal, 7.1 is Low', (tester) async {
+      await _load(tester, _page(ph: 7.2));
+      expect(_pillIn(_card('pH Level'), 'Normal'), findsOneWidget);
+      expect(_pillIn(_card('pH Level'), 'Low'), findsNothing);
+
+      await _load(tester, _page(ph: 7.1));
+      expect(_pillIn(_card('pH Level'), 'Normal'), findsNothing);
+      expect(_pillIn(_card('pH Level'), 'Low'), findsOneWidget);
+    });
+
+    testWidgets('concentration of exactly 16 is Normal', (tester) async {
+      await _load(tester, _page(concentration: 16));
+      final card = _card('Sperm Concentration');
+      expect(_pillIn(card, 'Normal'), findsOneWidget);
+      expect(_pillIn(card, 'Low'), findsNothing);
+    });
+
     testWidgets('concentration of 15 is below the 16 limit', (tester) async {
       await _load(tester, _page(concentration: 15));
       expect(_pillIn(_card('Sperm Concentration'), 'Normal'), findsNothing);
@@ -360,10 +378,9 @@ void main() {
       expect(pill.foreground, AppColors.primary);
     });
 
-    testWidgets('tapping the nearest card opens FindHospitalPage', (
-      tester,
-    ) async {
-      await _load(tester, _page());
+    testWidgets('tapping the nearest card opens FindHospitalPage with this '
+        'result', (tester) async {
+      await _load(tester, _page(ph: 6.8, concentration: 12, result: 'BPH'));
       await tester.scrollUntilVisible(
         find.byKey(_nearestKey),
         200,
@@ -371,7 +388,15 @@ void main() {
       );
       await tester.tap(find.byKey(_nearestKey));
       await tester.pumpAndSettle();
-      expect(find.byType(FindHospitalPage), findsOneWidget);
+      final ctx = tester
+          .widget<FindHospitalPage>(find.byType(FindHospitalPage))
+          .screeningContext;
+      expect(ctx, isNotNull);
+      expect(ctx!.risk, RiskLevel.high);
+      expect(ctx.phAbnormal, isTrue);
+      expect(ctx.concentrationAbnormal, isTrue);
+      // A high-risk result starts on the Urology chip.
+      expect(defaultFilterFor(ctx), FacilityFilter.urology);
     });
 
     testWidgets('the button opens FindHospitalPage with this result', (
