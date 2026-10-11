@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/data/models/history_entry.dart';
 import 'package:zmen_mobile/features/history/presentation/history_data.dart';
+import 'package:zmen_mobile/features/history/presentation/history_detail_page.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
 
 /// Thursday 1 October 2026, morning: the day in `ui/main/History.png`.
@@ -246,6 +247,72 @@ void main() {
       );
     });
 
+    testWidgets('entries that already have metrics never call the fallback', (
+      tester,
+    ) async {
+      var calls = 0;
+      await _pump(
+        tester,
+        fill: (e) async {
+          calls++;
+          return e;
+        },
+      );
+      expect(calls, 0);
+    });
+
+    testWidgets('only the bare entry among complete ones is filled', (
+      tester,
+    ) async {
+      var calls = 0;
+      final filledIds = <String>[];
+      final bare = _entry('legacy', DateTime(2026, 9, 1), ph: null, conc: null);
+      await _pump(
+        tester,
+        stream: () => Stream.value([_entries.first, bare]),
+        fill: (e) async {
+          calls++;
+          filledIds.add(e.id);
+          return e;
+        },
+      );
+      expect(calls, 1);
+      expect(filledIds, ['legacy']);
+    });
+
+    testWidgets('tint follows the values, not the verdict badge', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        stream: () => Stream.value([
+          // Verdict Normal, but the values are outside the WHO range.
+          _entry('lowOut', DateTime(2026, 9, 28), ph: 7.0, conc: 12),
+          // Verdict BPH, but the values are within the WHO range.
+          _entry(
+            'highIn',
+            DateTime(2026, 9, 27),
+            ph: 7.4,
+            conc: 42,
+            badge: 'high',
+          ),
+        ]),
+      );
+      expect(
+        _iconColor(tester, 'lowOut', Icons.science_outlined),
+        AppColors.error,
+      );
+      expect(_iconColor(tester, 'lowOut', Icons.bubble_chart), AppColors.error);
+      expect(
+        _iconColor(tester, 'highIn', Icons.science_outlined),
+        AppColors.primary,
+      );
+      expect(
+        _iconColor(tester, 'highIn', Icons.bubble_chart),
+        AppColors.primary,
+      );
+    });
+
     testWidgets('a failed fallback degrades to dashes without crashing', (
       tester,
     ) async {
@@ -341,6 +408,27 @@ void main() {
       );
       await tester.pump();
       expect(opened?.id, 'bph');
+    });
+
+    testWidgets('View report opens HistoryDetailPage by default', (
+      tester,
+    ) async {
+      // Without Firebase the detail page's lookup resolves to null.
+      await _pump(tester);
+      expect(find.byType(HistoryDetailPage), findsNothing);
+      await tester.tap(
+        find.descendant(of: _in('bph'), matching: find.text('View report')),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(HistoryDetailPage), findsOneWidget);
+      expect(
+        tester
+            .widget<HistoryDetailPage>(find.byType(HistoryDetailPage))
+            .entry
+            .id,
+        'bph',
+      );
     });
   });
 }
