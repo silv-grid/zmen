@@ -1,136 +1,505 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../data/repositories/fake_facility_repository.dart';
+import '../../../data/services/fake_location_service.dart';
+import '../domain/facility.dart';
+import '../domain/facility_relevance.dart';
+import '../domain/facility_repository.dart';
+import '../domain/location_service.dart';
+import 'facility_map_card.dart';
+import 'fetch_state_cards.dart';
 import 'find_hospital_page.dart';
+import 'location_gate.dart';
 
-/// Matches `CallDoctorPage`: the two distinct actions — call a doctor, or
-/// find a hospital — above the disclaimer explaining why this exists at all.
+/// Only `type == doctor` facilities, nearest first. With a [context] whose
+/// default chip is not All Nearby, the doctors that match it come first and
+/// the rest follow; nothing is hidden (contract §5, §8).
+List<Facility> orderDoctors(List<Facility> all, ScreeningContext? context) {
+  final doctors = [
+    for (final f in all)
+      if (f.type == FacilityType.doctor) f,
+  ];
+  final filter = defaultFilterFor(context);
+  if (filter == FacilityFilter.allNearby) return doctors;
+  return [
+    for (final f in doctors)
+      if (matches(f, filter)) f,
+    for (final f in doctors)
+      if (!matches(f, filter)) f,
+  ];
+}
+
+/// Call a Doctor (`ui/others/Call a Doctor.png`): real nearby doctors from
+/// OpenStreetMap (contract §8) instead of the design's telehealth specialist,
+/// then the phone dialer and the way to the hospital list.
 class CallDoctorPage extends StatelessWidget {
-  const CallDoctorPage({super.key});
+  const CallDoctorPage({
+    super.key,
+    this.facilityRepository,
+    this.locationService,
+    this.tileProvider,
+    this.screeningContext,
+    this.onCall,
+    this.onOpenDialer,
+  });
+
+  /// Default to the fakes until ELE-54 swaps in the Overpass repository.
+  final FacilityRepository? facilityRepository;
+  final LocationService? locationService;
+
+  /// Passed on to Find a Hospital; tests stub it so no tile is requested.
+  final TileProvider? tileProvider;
+
+  /// Orders the doctors by relevance; null when opened from the Care tab or
+  /// Settings.
+  final ScreeningContext? screeningContext;
+
+  /// Defaults to dialing the doctor's number with the phone's dialer.
+  final void Function(Facility facility)? onCall;
+  final VoidCallback? onOpenDialer;
+
+  void _call(Facility f) {
+    final handler = onCall;
+    if (handler != null) return handler(f);
+    final number = f.phone?.replaceAll(RegExp(r'[^\d+]'), '');
+    if (number == null || number.isEmpty) return;
+    launchUrl(Uri(scheme: 'tel', path: number));
+  }
 
   @override
   Widget build(BuildContext context) {
+    final repository = facilityRepository ?? FakeFacilityRepository();
+    final location = locationService ?? FakeLocationService();
+    final scheme = Theme.of(context).colorScheme;
+    // The PNG's "Call Telehealth Specialist Now" slot: there is no telehealth,
+    // so it opens the phone's own dialer (D4).
+    final dialer = PrimaryButton(
+      key: const Key('dialer-button'),
+      label: 'Open phone dialer',
+      icon: Icons.phone_outlined,
+      onPressed: onOpenDialer ?? () => launchUrl(Uri.parse('tel:')),
+    );
+
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const PageBackButton(),
-              const SizedBox(height: AppSpacing.md),
-              Center(
-                child: Text('Call a Doctor', style: AppTypography.heading),
+      appBar: const AppTopBar(title: 'Call A Doctor'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.pageGutter,
+          AppSpacing.lg,
+          AppSpacing.pageGutter,
+          AppSpacing.xl,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Direct Clinical Consultation', style: AppTypography.heading),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              // The PNG promises telehealth with board-certified urologists;
+              // there is no such service (D4).
+              'Find doctors near you and call them directly. '
+              'Screening support only, not a diagnosis.',
+              style: AppTypography.body.copyWith(
+                fontSize: 16,
+                color: scheme.onSurfaceVariant,
               ),
-              const SizedBox(height: AppSpacing.xl),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                  border: Border.all(color: AppColors.surfaceContainerHighest),
-                ),
-                child: Column(
-                  children: [
-                    Text('👨‍⚕️', style: AppTypography.emoji(56)),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      'Even with great advancements in AI and technologies '
-                      'like ZMEN, errors are still fairly common. We strongly '
-                      'recommend consulting your results to a doctor to '
-                      'ensure accuracy and ease of mind.',
-                      textAlign: TextAlign.center,
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    PrimaryButton(
-                      label: 'Call a Doctor',
-                      onPressed: () => _showCallSheet(context),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    PrimaryButton(
-                      label: 'Find a Hospital',
-                      variant: AppButtonVariant.ghost,
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const FindHospitalPage(),
-                        ),
-                      ),
-                    ),
-                  ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            LocationGate(
+              service: location,
+              panelFooter: dialer,
+              grantedBuilder: (context, position) => _NearbyDoctors(
+                key: ValueKey(position),
+                position: position,
+                repository: repository,
+                screeningContext: screeningContext,
+                onCall: _call,
+                dialer: dialer,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.cardGap),
+            _NavRow(
+              key: const Key('hospital-row'),
+              icon: Icons.add_box_outlined,
+              tone: IconCircleTone.tertiarySoft,
+              title: 'Find Nearby Clinics & Hospitals',
+              subtitle: 'Locate clinics and hospitals near you.',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => FindHospitalPage(
+                    facilityRepository: repository,
+                    locationService: location,
+                    tileProvider: tileProvider,
+                    onCall: onCall,
+                  ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              const NoteCard(
-                kind: NoteKind.caution,
-                paragraphs: [
-                  'The ZMEN Mobile App and Testing Kit are simply tools that '
-                      'can help you make informed decisions for your prostate '
-                      'health, and results should not be treated as '
-                      'professional diagnosis. We recommend checking with a '
-                      'doctor near you for professional help, and consult '
-                      'with them about the results delivered by ZMEN.',
-                ],
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const InfoNote(
+              text:
+                  'Listings come from OpenStreetMap and may be incomplete. '
+                  'Always confirm details with the doctor or facility. '
+                  'Screening support only, not a diagnosis.',
+            ),
+          ],
         ),
       ),
     );
   }
+}
 
-  /// There is no doctor directory behind this app, so "Call a Doctor" offers
-  /// the phone's own dialer rather than pretending to have a contact list.
-  void _showCallSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppSpacing.radiusLg),
+/// Fetches once for a position and shows the doctors card, or the loading,
+/// error or empty state in its place.
+class _NearbyDoctors extends StatefulWidget {
+  const _NearbyDoctors({
+    super.key,
+    required this.position,
+    required this.repository,
+    required this.screeningContext,
+    required this.onCall,
+    required this.dialer,
+  });
+
+  final LatLon position;
+  final FacilityRepository repository;
+  final ScreeningContext? screeningContext;
+  final void Function(Facility facility) onCall;
+  final Widget dialer;
+
+  @override
+  State<_NearbyDoctors> createState() => _NearbyDoctorsState();
+}
+
+class _NearbyDoctorsState extends State<_NearbyDoctors> {
+  /// Doctors shown before "Show all".
+  static const _collapsedCount = 3;
+
+  /// The default `findNearby` radius, so the copy and the query agree.
+  late final FacilityQuery _query = FacilityQuery(
+    lat: widget.position.lat,
+    lon: widget.position.lon,
+  );
+
+  List<Facility> _doctors = const [];
+  FacilityErrorKind? _error;
+  bool _loading = true;
+  bool _showAll = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  Future<void> _fetch() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final found = await widget.repository.findNearby(_query);
+      if (!mounted) return;
+      setState(() {
+        _doctors = orderDoctors(found, widget.screeningContext);
+        _loading = false;
+      });
+    } on FacilityException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.kind;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return Column(
+        children: [
+          const FacilityListSkeleton(),
+          const SizedBox(height: AppSpacing.xs),
+          widget.dialer,
+        ],
+      );
+    }
+    if (_error case final kind?) {
+      return Column(
+        children: [
+          FacilityErrorCard(kind: kind, onRetry: _fetch),
+          const SizedBox(height: AppSpacing.cardGap),
+          widget.dialer,
+        ],
+      );
+    }
+    if (_doctors.isEmpty) {
+      return AppCard(
+        key: const Key('doctors-empty'),
+        child: Column(
+          children: [
+            const IconCircle(icon: Icons.search_off_outlined),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'No doctors found within ${_query.radiusKm.round()} km',
+              style: AppTypography.titleSmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              'Call a doctor you know, or look for a clinic or hospital '
+              'below.',
+              style: AppTypography.caption,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            widget.dialer,
+          ],
+        ),
+      );
+    }
+
+    final scheme = Theme.of(context).colorScheme;
+    final shown = _showAll || _doctors.length <= _collapsedCount
+        ? _doctors
+        : _doctors.take(_collapsedCount).toList();
+    return AppCard(
+      key: const Key('doctors-card'),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const IconCircle(
+                icon: Icons.phone_in_talk_outlined,
+                tone: IconCircleTone.primary,
+                size: 48,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'NEARBY CARE',
+                      style: AppTypography.overline.copyWith(
+                        color: scheme.primary,
+                      ),
+                    ),
+                    Text(
+                      'Nearby Doctors',
+                      style: AppTypography.headingMedium.copyWith(fontSize: 20),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          for (final f in shown) ...[
+            _DoctorRow(
+              key: Key('doctor-row-${f.id}'),
+              doctor: f,
+              onCall: f.phone == null ? null : () => widget.onCall(f),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
+          if (_doctors.length > shown.length) ...[
+            TonalButton(
+              label: 'Show all ${_doctors.length}',
+              onPressed: () => setState(() => _showAll = true),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
+          widget.dialer,
+        ],
+      ),
+    );
+  }
+}
+
+String _specialtyLabel(Facility f) {
+  if (f.specialties.isEmpty) return 'Doctor';
+  return f.specialties
+      .map(
+        (s) => switch (s) {
+          Specialty.urology => 'Urology',
+          Specialty.andrology => 'Andrology',
+          Specialty.fertility => 'Fertility',
+          Specialty.general => 'General practice',
+        },
+      )
+      .join(', ');
+}
+
+/// The PNG's doctor strip: name, specialty and distance from OSM, and Call
+/// when OSM has a phone number. No photo, badge or availability (D4).
+class _DoctorRow extends StatelessWidget {
+  const _DoctorRow({super.key, required this.doctor, required this.onCall});
+
+  final Facility doctor;
+  final VoidCallback? onCall;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        child: Row(
+          children: [
+            IconCircle(
+              icon: facilityTypeIcon(FacilityType.doctor),
+              tone: IconCircleTone.primary,
+              size: 40,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    doctor.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.titleSmall.copyWith(fontSize: 14),
+                  ),
+                  Text(
+                    _specialtyLabel(doctor),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption,
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        size: 14,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        facilityDistanceLabel(doctor),
+                        style: AppTypography.caption,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (onCall != null) ...[
+              const SizedBox(width: AppSpacing.xs),
+              _CompactCallButton(onPressed: onCall!),
+            ],
+          ],
         ),
       ),
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Call a urologist', style: AppTypography.subheading),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'ZMEN does not maintain its own doctor directory. Find a '
-              'urologist near you, then call them from your phone.',
-              style: AppTypography.caption,
+    );
+  }
+}
+
+/// A white card row with an icon, two lines and a chevron in a light circle.
+class _NavRow extends StatelessWidget {
+  const _NavRow({
+    super.key,
+    required this.icon,
+    required this.tone,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final IconCircleTone tone;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      onTap: onTap,
+      child: Row(
+        children: [
+          IconCircle(icon: icon, tone: tone, size: 40),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleSmall.copyWith(fontSize: 14),
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(subtitle, style: AppTypography.caption),
+              ],
             ),
-            const SizedBox(height: AppSpacing.lg),
-            PrimaryButton(
-              label: 'Find Urologists Nearby',
-              onPressed: () {
-                Navigator.of(sheetContext).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const FindHospitalPage()),
-                );
-              },
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerLow,
+              shape: BoxShape.circle,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            PrimaryButton(
-              label: 'Open Phone Dialer',
-              variant: AppButtonVariant.ghost,
-              onPressed: () => launchUrl(Uri.parse('tel:')),
+            child: SizedBox.square(
+              dimension: 32,
+              child: Icon(
+                Icons.chevron_right,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 36 dp filled pill so the doctor's name keeps the room; the shared 52 dp
+/// buttons are for full-width actions.
+class _CompactCallButton extends StatelessWidget {
+  const _CompactCallButton({required this.onPressed});
+
+  static const height = 36.0;
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: height,
+      child: FilledButton.icon(
+        onPressed: onPressed,
+        icon: const Icon(Icons.call_outlined, size: 16),
+        label: const Text('Call'),
+        style: FilledButton.styleFrom(
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          minimumSize: const Size(0, height),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          textStyle: AppTypography.button.copyWith(fontSize: 13),
+          shape: const StadiumBorder(),
+          visualDensity: VisualDensity.compact,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
       ),
     );

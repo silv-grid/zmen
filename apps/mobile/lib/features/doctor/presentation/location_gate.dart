@@ -22,6 +22,7 @@ class LocationGate extends StatefulWidget {
     required this.service,
     required this.grantedBuilder,
     this.onBrowseWithoutLocation,
+    this.panelFooter,
   });
 
   final LocationService service;
@@ -30,6 +31,10 @@ class LocationGate extends StatefulWidget {
   /// Opens the map on Metro Manila for pan-and-search. The panel's secondary
   /// button is hidden when this is null.
   final VoidCallback? onBrowseWithoutLocation;
+
+  /// Extra content at the bottom of the panel (Call a Doctor keeps its dialer
+  /// button there).
+  final Widget? panelFooter;
 
   @override
   State<LocationGate> createState() => _LocationGateState();
@@ -116,6 +121,7 @@ class _LocationGateState extends State<LocationGate>
         ),
       },
       onBrowseWithoutLocation: widget.onBrowseWithoutLocation,
+      footer: widget.panelFooter,
     );
   }
 }
@@ -129,11 +135,13 @@ class LocationPermissionPanel extends StatelessWidget {
     required this.kind,
     required this.onPrimary,
     this.onBrowseWithoutLocation,
+    this.footer,
   });
 
   final LocationPanelKind kind;
   final VoidCallback onPrimary;
   final VoidCallback? onBrowseWithoutLocation;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -198,6 +206,10 @@ class LocationPermissionPanel extends StatelessWidget {
             if (browse != null) ...[
               const SizedBox(height: AppSpacing.xs),
               TonalButton(label: 'Browse the map instead', onPressed: browse),
+            ],
+            if (footer case final footer?) ...[
+              const SizedBox(height: AppSpacing.xs),
+              footer,
             ],
           ],
         ),

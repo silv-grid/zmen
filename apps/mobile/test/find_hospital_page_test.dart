@@ -408,6 +408,9 @@ void main() {
     expect(find.byKey(const Key('location-permission-panel')), findsOneWidget);
     expect(find.text('Browse the map instead'), findsOneWidget);
     expect(find.byType(FlutterMap), findsNothing);
+    // The dialer footer belongs to Call a Doctor only.
+    expect(find.text('Open phone dialer'), findsNothing);
+    expect(find.byKey(const Key('dialer-button')), findsNothing);
   });
 
   testWidgets('fetches once at the user position', (tester) async {

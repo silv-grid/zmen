@@ -11,6 +11,9 @@ import 'package:zmen_mobile/core/router/main_shell.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/features/auth/presentation/login_page.dart';
 import 'package:zmen_mobile/features/auth/presentation/signup_page.dart';
+import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
+import 'package:zmen_mobile/data/services/fake_location_service.dart';
+import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/help/presentation/help_page.dart';
 import 'package:zmen_mobile/features/legal/presentation/privacy_page.dart';
@@ -180,6 +183,39 @@ class _FakeAuth extends Fake implements FirebaseAuth {
   User? get currentUser => _FakeUser();
 }
 
+/// Fictional doctors near the fake location, for the Call a Doctor shot.
+const _goldenDoctors = <Facility>[
+  Facility(
+    id: 'node/1',
+    name: 'Sample Family Doctor',
+    type: FacilityType.doctor,
+    specialties: {Specialty.general},
+    lat: 14.6010,
+    lon: 120.9860,
+    distanceKm: 0,
+    phone: '+63 2 8000 0001',
+  ),
+  Facility(
+    id: 'node/2',
+    name: 'Sample Urology Doctor',
+    type: FacilityType.doctor,
+    specialties: {Specialty.urology},
+    lat: 14.6100,
+    lon: 120.9900,
+    distanceKm: 0,
+    phone: '+63 2 8000 0002',
+  ),
+  Facility(
+    id: 'node/3',
+    name: 'Sample Fertility Doctor',
+    type: FacilityType.doctor,
+    specialties: {Specialty.fertility},
+    lat: 14.6200,
+    lon: 120.9950,
+    distanceKm: 0,
+  ),
+];
+
 void main() {
   // Once for the suite, outside any test's fake-async zone.
   setUpAll(_loadFonts);
@@ -229,7 +265,20 @@ void main() {
   );
   testWidgets(
     'call_doctor',
-    (t) => _shoot(t, 'call_doctor', const CallDoctorPage()),
+    (t) => _shoot(
+      t,
+      'call_doctor',
+      _Pushed(
+        CallDoctorPage(
+          facilityRepository: FakeFacilityRepository(
+            facilities: _goldenDoctors,
+          ),
+          locationService: FakeLocationService(),
+          tileProvider: StubTileProvider(),
+        ),
+      ),
+      size: const Size(393, 1000),
+    ),
   );
   testWidgets('help', (t) => _shoot(t, 'help', const HelpPage()));
   testWidgets(
