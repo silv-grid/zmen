@@ -164,6 +164,26 @@ void main() {
       );
     });
 
+    testWidgets('default pill padding is pinned: horizontal sm, vertical 6', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const StatusPill(kind: StatusKind.normal)));
+      final padding = tester.widget<Padding>(
+        find.descendant(
+          of: find.byType(StatusPill),
+          matching: find.byWidgetPredicate(
+            (w) => w is Padding && w.child is Row,
+          ),
+        ),
+      );
+      expect(
+        padding.padding,
+        const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 6),
+      );
+      expect(tester.widget<Text>(find.text('Normal')).style?.fontSize, 13);
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+    });
+
     testWidgets('compact is a smaller text-only tag with the same colours', (
       tester,
     ) async {
