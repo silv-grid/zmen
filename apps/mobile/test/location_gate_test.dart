@@ -111,6 +111,75 @@ void main() {
     });
   });
 
+  group('LocationPermissionPanel footer', () {
+    /// The panel card's children: icon, title, body, primary button and the
+    /// spacers between them (7), plus the browse button and its spacer (2).
+    int panelChildren(WidgetTester tester) => tester
+        .widget<Column>(
+          find.descendant(
+            of: find.byKey(const Key('location-permission-panel')),
+            matching: find.byType(Column),
+          ),
+        )
+        .children
+        .length;
+
+    testWidgets('the panel alone renders nothing below its actions', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          LocationPermissionPanel(
+            kind: LocationPanelKind.denied,
+            onPrimary: () {},
+          ),
+        ),
+      );
+      expect(panelChildren(tester), 7);
+      await tester.pumpWidget(
+        _host(
+          LocationPermissionPanel(
+            kind: LocationPanelKind.denied,
+            onPrimary: () {},
+            onBrowseWithoutLocation: () {},
+          ),
+        ),
+      );
+      expect(panelChildren(tester), 9);
+    });
+
+    testWidgets('the gate passes no footer unless given one', (tester) async {
+      await tester.pumpWidget(
+        _host(_gate(FakeLocationService(status: LocationStatus.denied))),
+      );
+      await _settle(tester);
+      expect(panelChildren(tester), 7);
+      expect(
+        tester
+            .widget<LocationPermissionPanel>(
+              find.byType(LocationPermissionPanel),
+            )
+            .footer,
+        isNull,
+      );
+    });
+
+    testWidgets('a given footer is rendered last', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          LocationGate(
+            service: FakeLocationService(status: LocationStatus.denied),
+            grantedBuilder: (context, p) => const SizedBox(),
+            panelFooter: const Text('footer'),
+          ),
+        ),
+      );
+      await _settle(tester);
+      expect(panelChildren(tester), 9);
+      expect(find.text('footer'), findsOneWidget);
+    });
+  });
+
   group('LocationGate buttons', () {
     testWidgets('Allow location calls request() and opens the map on grant', (
       tester,

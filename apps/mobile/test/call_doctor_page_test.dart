@@ -311,9 +311,7 @@ void main() {
       expect(opened, 1);
     });
 
-    testWidgets('Call is a compact 36 dp button', (
-      tester,
-    ) async {
+    testWidgets('Call is a compact 36 dp button', (tester) async {
       await _pump(tester);
       final call = find.descendant(
         of: _row('node/11'),
@@ -358,6 +356,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byKey(const Key('facility-list-skeleton')), findsOneWidget);
+      expect(find.text('Open phone dialer'), findsOneWidget);
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('facility-list-skeleton')), findsNothing);
