@@ -19,6 +19,26 @@ When the behavior is changed on purpose, update the test in the same change.
 | F-7 | AiClient | An error status with a non-JSON body reports "Unexpected server response.", hiding the real status. | `ai_client_test.dart` "an error status with a non-JSON body: decode failure wins" | Backend |
 | F-8 | AiClient | `ping` is true only for exactly 200, not other 2xx. | `ai_client_test.dart` "treats any other 2xx as false" | Informational |
 
+## ELE-15: emulator wiring
+
+| # | Area | Finding | Evidence | Owner to decide |
+|---|---|---|---|---|
+| F-9 | Setup / docs | **RESOLVED (ELE-71, 0628a4b, verified by QA): `firebase_status.dart` no longer imports `firebase_options.dart`. A git export without that file passes `flutter analyze` (no issues) and `flutter test` (+345 ~1). SETUP.md describes the `google-services.json` step.** Earlier note (docs, 62bcead): SETUP.md said a fresh clone needs `firebase_options.dart`. Original finding: `lib/firebase_options.dart` is gitignored and not tracked, but `firebase_status.dart` imports it. On a fresh checkout (git archive of 664a21d) `flutter analyze` fails with 3 errors (`uri_does_not_exist`, `DefaultFirebaseOptions` undefined) and no test can run. `docs/SETUP.md` ("Firebase emulator") says `flutterfire configure` is not needed in emulator mode, which is false for a fresh clone: the file must exist (placeholder or generated) for the app to compile at all. Also the comment in `firebase_status.dart` says the file "ships as a placeholder", but no placeholder is committed. | Export of 664a21d, `flutter analyze` before adding a stub file | Backend / Lead (track a placeholder or a `firebase_options.dart.example` and a one-line setup step, or fix the doc) |
+| F-10 | Tests | `test/firebase_emulator_test.dart` "the flag is off by default in tests" fails when the suite is run with `--dart-define=USE_FIREBASE_EMULATOR=true` (debug mode honours the flag, as intended). Expected, but do not run the whole suite with the flag set. | `flutter test test/firebase_emulator_test.dart --dart-define=USE_FIREBASE_EMULATOR=true --dart-define=FIREBASE_EMULATOR_HOST=localhost`: `+5 -1` | Informational |
+
+## ELE-25: Firestore rules
+
+| # | Area | Finding | Evidence | Owner to decide |
+|---|---|---|---|---|
+| F-11 | firestore.rules | `/users/{uid}` create only checks `isOwner(uid)`. It does not require `request.resource.data.uid == uid`, so a user can create their own doc with any `uid` field. The update rule then pins that wrong value, because it compares against the stored `uid`. Also, create does not require `email_verified`, which matches the issue but means unverified users can have a profile. | `firestore.rules.test.js` "CURRENT BEHAVIOR: owner can create own doc with a mismatched uid field" | Backend |
+
+## ELE-47: facility parsing edge cases
+
+| # | Area | Finding | Evidence | Owner to decide |
+|---|---|---|---|---|
+| F-12 | Facility.fromOverpassElement | An element with out-of-range coordinates (for example `lat: 91` or `lon: 500`) is accepted. Contract §2 only drops missing coordinates, so `distanceKm` and the marker position are garbage. Lead decision 2026-10-10: such elements must be dropped like missing ones. Contract §2 and a Backend issue to follow; the regression test comes with that fix (no known-failure test added). | Code read: `facility.dart` only checks `lat is num`, `lon is num` | Backend (Lead updates contract §2) |
+| F-13 | OverpassFacilityRepository | Tie-break "by name" uses case-sensitive code-unit order (`Zeta` sorts before `alpha`), and ids compare as strings (`node/10` sorts before `node/9`). The contract does not say. Low priority. ELE-47 tests only unambiguous ties (same case, same-length ids). | Code read: `_byDistanceNameId` | Backend / Lead (clarify contract §3) |
+
 ## Test tooling notes
 
 - `fakeAsync` is not exported by `flutter_test` and `fake_async` is not a dependency. Time-based tests use `testWidgets` with `tester.pump(duration)`.

@@ -12,9 +12,16 @@ import '../theme/theme.dart';
 /// collapses to the 24px glyph, which is under every platform's minimum
 /// target size.
 class PageBackButton extends StatelessWidget {
-  const PageBackButton({super.key, this.onPressed});
+  const PageBackButton({
+    super.key,
+    this.onPressed,
+    this.icon = Icons.arrow_back,
+  });
 
   final VoidCallback? onPressed;
+
+  /// Arrow by default; a chevron on screens whose design shows one.
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +30,7 @@ class PageBackButton extends StatelessWidget {
     }
 
     return _HeaderIconButton(
-      icon: Icons.arrow_back,
+      icon: icon,
       tooltip: 'Back',
       onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
     );
@@ -52,7 +59,7 @@ class _HeaderIconButton extends StatelessWidget {
         child: SizedBox(
           width: 48,
           height: 48,
-          child: Icon(icon, color: AppColors.primary),
+          child: Icon(icon, color: AppColors.onSurface),
         ),
       ),
     );

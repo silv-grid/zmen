@@ -40,13 +40,13 @@ scripts/verify.sh   # from the repo root: analyze + test, plus rules/integration
 AI server tests need Python 3.11 (`docs/SETUP.md`).
 
 `npm`, `firebase` (via nvm) and `ANDROID_HOME` are set in `~/.bashrc`, so they only resolve in interactive shells. From a non-interactive shell, run them as `bash -ic '<command>'`.
-The Firebase emulator needs Java 21 (ELE-8); until it is installed, emulator-based work is blocked.
 
 ## Environment (P0-9)
 
-- **All agent work runs against the Firebase Emulator Suite** (`firebase/firebase.json`: auth 9099, firestore 8080).
+- **No Android emulator for agents** (user decision 2026-10-10; it crashed WSL, which has 7 GB RAM). Never boot one or run `flutter run` / `flutter test integration_test`. Work that needs a device carries the Linear label `emulator-deferred`; the user runs it at the end of the project.
+- **The Firebase Emulator Suite is allowed** (`firebase/firebase.json`: auth 9099, firestore 8080, project `demo-zmen`). The Lead starts and stops it, with the JVM heap capped (`JAVA_TOOL_OPTIONS=-Xmx512m`). `scripts/verify.sh` SKIPs the emulator steps when it is down.
 - `zmen-fc15b` is production. Never use it for testing and never write to it.
-- There is no dev Firebase project yet. Until one exists, real-device checks must not sign in or write data; use the emulator.
+- There is no dev Firebase project yet. Until one exists, real-device checks must not sign in or write data.
 - Target platform: **Android only**.
 
 ## Hard rules

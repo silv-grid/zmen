@@ -36,10 +36,30 @@ Emulator rules:
 - Production (`zmen-fc15b`) is never contacted.
 - Start the emulator first with `firebase emulators:start` from `firebase/`. It needs Java 21 (ELE-8).
 
+### Rules tests (ELE-25)
+
+One command, with the Firebase emulator running (project `demo-zmen`, firestore on localhost:8080):
+
+```bash
+bash -ic 'cd firebase && npm ci && npm test'
+```
+
+Tests are in `firebase/test/firestore.rules.test.js` (`@firebase/rules-unit-testing` and Node's built-in runner).
+They load `firebase/firestore.rules` from disk, use the project id `demo-zmen`, and refuse to run when `FIRESTORE_EMULATOR_HOST` is not localhost.
+`scripts/verify.sh` runs `npm ci` once if `firebase/node_modules` is missing, then `npm test`.
+
+CI (ELE-43): `.github/workflows/verify.yml` runs on push to `feat/**` and on PRs to `main`, with no secrets.
+Job `verify` pins Flutter 3.47.7, runs `flutter pub get` and `scripts/verify.sh`. No emulator runs there, so the rules and integration steps print SKIP.
+Job `rules-tests` runs `npm test` under `firebase emulators:exec --project demo-zmen --only firestore` (Java 21, Node 20).
+Only `verify` is meant to be a required check; `rules-tests` is optional, and a failure stays red without blocking merges.
+Integration tests are not run in CI (they need a device, emulator-deferred).
+A fresh clone needs no `firebase_options.dart` (ELE-71), so the workflow generates no stub.
+
 Not included: AI server `pytest` (needs Python 3.11, see `docs/SETUP.md`).
 
-When rules or integration tests are added, the issue that adds them also fills in `run_rules_tests` or `run_integration_tests` in `scripts/verify.sh`.
-Until then those steps print a SKIP even if the emulator is up.
+`run_rules_tests` is wired (ELE-25).
+When integration tests are added, the issue that adds them also fills in `run_integration_tests` in `scripts/verify.sh`.
+Until then that step prints a SKIP even if the emulator is up.
 
 # Test plan
 

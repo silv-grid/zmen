@@ -4,18 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/theme.dart';
-import '../../../core/widgets/widgets.dart';
 import '../../../data/services/ai_client.dart';
 import '../../../data/services/image_source_policy.dart';
 import '../domain/test_flow_state.dart';
-import 'phase_scaffold.dart';
+import 'capture_phase_layout.dart';
 import 'viscosity_test_page.dart';
 
-/// Phase two — semen image processing. Matches `D_SemenIpTestPage`.
+/// Phase two: semen image processing. Matches `ui/test/Phase 2.png`.
 class SemenTestPage extends StatefulWidget {
-  const SemenTestPage({super.key, required this.flowState});
+  const SemenTestPage({super.key, required this.flowState, this.client});
 
   final TestFlowState flowState;
+
+  /// Overrides the AI client in tests.
+  final AiClient? client;
 
   @override
   State<SemenTestPage> createState() => _SemenTestPageState();
@@ -23,7 +25,7 @@ class SemenTestPage extends StatefulWidget {
 
 class _SemenTestPageState extends State<SemenTestPage> {
   final _picker = ImagePicker();
-  final _client = AiClient();
+  late final AiClient _client = widget.client ?? AiClient();
 
   XFile? _image;
   Uint8List? _imageBytes;
@@ -91,42 +93,34 @@ class _SemenTestPageState extends State<SemenTestPage> {
 
   @override
   Widget build(BuildContext context) {
-    return PhaseScaffold(
-      progress: 2 / 3,
-      phaseLabel: 'Phase Two',
+    return CapturePhaseLayout(
+      progressDone: 2,
       title: 'Semen Image Processing',
-      heroBytes: _imageBytes,
-      heroPlaceholderIcon: Icons.biotech_outlined,
-      notes: const [
-        'With the use of deep learning algorithms and image processing '
-            'technology, monitoring sperm health with our phone is now '
-            'possible, and can be enhanced with other attachments.',
-        'Attach your USB Digital Microscope included with your ZMEN Kit. '
-            'Other options are available as well.',
+      body:
+          'With the use of deep learning algorithms and image processing '
+          'technology, monitoring sperm health with our phone is now '
+          'possible, and can be enhanced with other attachments.',
+      icon: Icons.science_outlined,
+      guideChildren: const [
+        Text(
+          'Attach your USB Digital Microscope included with your ZMEN Kit. '
+          'Other options are available as well.',
+          style: AppTypography.body,
+        ),
+        SizedBox(height: AppSpacing.sm),
+        Text(
+          'Watch the ZMEN image processing tutorial here',
+          style: AppTypography.body,
+        ),
       ],
-      tutorialLabel: 'Watch the ZMEN image processing tutorial here',
-      child: Column(
-        children: [
-          if (_error != null) ...[
-            Text(
-              _error!,
-              style: AppTypography.caption.copyWith(color: AppColors.error),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          PrimaryButton(
-            label: _image == null ? 'Capture Sample Image' : 'Retake Photo',
-            variant: AppButtonVariant.secondary,
-            onPressed: _loading ? null : _capture,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          PrimaryButton(
-            label: 'Continue',
-            loading: _loading,
-            onPressed: _image == null ? null : _analyze,
-          ),
-        ],
-      ),
+      viewportContent: _imageBytes == null
+          ? null
+          : Image.memory(_imageBytes!, fit: BoxFit.cover),
+      error: _error,
+      hasImage: _image != null,
+      loading: _loading,
+      onCapture: _capture,
+      onContinue: _analyze,
     );
   }
 }

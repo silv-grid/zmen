@@ -29,7 +29,9 @@ class HospitalCard extends StatelessWidget {
   final String categoryLabel;
   final IconData typeIcon;
 
-  /// Without a phone number Call is disabled.
+  /// Without a phone number the Call button is hidden and Directions takes
+  /// the full width (hospitals contract section 6). Pass [onCall] only when
+  /// [phone] is non-null.
   final String? phone;
   final VoidCallback? onCall;
   final VoidCallback? onDirections;
@@ -97,14 +99,16 @@ class HospitalCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
-              Expanded(
-                child: TonalButton(
-                  label: 'Call',
-                  icon: Icons.call_outlined,
-                  onPressed: phone == null ? null : onCall,
+              if (phone != null) ...[
+                Expanded(
+                  child: TonalButton(
+                    label: 'Call',
+                    icon: Icons.call_outlined,
+                    onPressed: onCall,
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: AppSpacing.sm),
+              ],
               Expanded(
                 child: PrimaryButton(
                   label: 'Directions',

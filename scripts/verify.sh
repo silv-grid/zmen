@@ -114,8 +114,10 @@ emulator_step() { # name, tests dir, runner function
 
 # The issue that adds firebase/test/ puts its command in this function.
 run_rules_tests() {
-  echo "SKIP: tests exist but no rules-test command is wired into verify.sh yet"
-  return "$SKIPPED"
+  if [ ! -d "$ROOT/firebase/node_modules" ]; then
+    bash -ic "cd '$ROOT/firebase' && npm ci" || return 1
+  fi
+  bash -ic "cd '$ROOT/firebase' && npm test"
 }
 
 # The issue that adds integration_test/ puts its command in this function.
