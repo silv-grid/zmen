@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
+import 'package:zmen_mobile/core/widgets/status_pill.dart';
 import 'package:zmen_mobile/core/widgets/trend_chart.dart';
 import 'package:zmen_mobile/data/models/history_entry.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
@@ -208,6 +209,26 @@ void main() {
       expect(find.text('Optimal'), findsOneWidget);
       expect(find.textContaining('7.2'), findsWidgets);
       expect(find.textContaining('16'), findsWidgets);
+    });
+
+    testWidgets('card headers stay on one line at 393 px', (tester) async {
+      await _pump(tester);
+      for (final title in ['pH Level Trend', 'Sperm Concentration']) {
+        final text = tester.widget<Text>(find.text(title));
+        expect(text.style?.fontSize, 15);
+        expect(text.style?.fontWeight, FontWeight.w600);
+        // One line: the rendered height is a single line height.
+        final lineHeight = 15 * (text.style!.height ?? 1.4);
+        expect(
+          tester.getSize(find.text(title)).height,
+          lessThanOrEqualTo(lineHeight * 1.2),
+        );
+      }
+      final pills = find.byType(StatusPill);
+      expect(pills, findsNWidgets(2));
+      for (final pill in tester.widgetList<StatusPill>(pills)) {
+        expect(pill.size, StatusPillSize.compact);
+      }
     });
 
     testWidgets('values below the thresholds read "Low"', (tester) async {

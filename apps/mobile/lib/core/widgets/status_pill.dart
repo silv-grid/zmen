@@ -4,15 +4,27 @@ import '../theme/theme.dart';
 
 enum StatusKind { normal, bphFlagged, unknown }
 
+/// [regular] is the verdict pill; [compact] is the small text-only tag used in
+/// card headers (the trend cards on Home), where the title must stay on one
+/// line.
+enum StatusPillSize { regular, compact }
+
 /// Verdict pill: Normal, BPH Flagged, Unknown (assumed). Meaning is carried
 /// by the icon and the label as well as the colour.
 class StatusPill extends StatelessWidget {
-  const StatusPill({super.key, required this.kind, this.label});
+  const StatusPill({
+    super.key,
+    required this.kind,
+    this.label,
+    this.size = StatusPillSize.regular,
+  });
 
   final StatusKind kind;
 
   /// Overrides the default label ("Optimal", for instance).
   final String? label;
+
+  final StatusPillSize size;
 
   @override
   Widget build(BuildContext context) {
@@ -38,29 +50,34 @@ class StatusPill extends StatelessWidget {
       ),
     };
     final shown = label ?? text;
+    final compact = size == StatusPillSize.compact;
 
     return Semantics(
       label: shown,
       excludeSemantics: true,
       child: DecoratedBox(
-        decoration: ShapeDecoration(
+        decoration: BoxDecoration(
           color: background,
-          shape: const StadiumBorder(),
-        ).toBoxDecoration(),
+          borderRadius: BorderRadius.circular(compact ? 6 : 999),
+        ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: 6,
-          ),
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: 8, vertical: 3)
+              : const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: 6,
+                ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 16, color: foreground),
-              const SizedBox(width: AppSpacing.xxs),
+              if (!compact) ...[
+                Icon(icon, size: 16, color: foreground),
+                const SizedBox(width: AppSpacing.xxs),
+              ],
               Text(
                 shown,
                 style: AppTypography.button.copyWith(
-                  fontSize: 13,
+                  fontSize: compact ? 11 : 13,
                   color: foreground,
                 ),
               ),
@@ -70,9 +87,4 @@ class StatusPill extends StatelessWidget {
       ),
     );
   }
-}
-
-extension on ShapeDecoration {
-  BoxDecoration toBoxDecoration() =>
-      BoxDecoration(color: color, borderRadius: BorderRadius.circular(999));
 }

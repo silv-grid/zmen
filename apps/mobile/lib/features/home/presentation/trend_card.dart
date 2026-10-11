@@ -33,6 +33,7 @@ class TrendCard extends StatelessWidget {
       color: color,
       latest: values.last.toStringAsFixed(1),
       pill: StatusPill(
+        size: StatusPillSize.compact,
         kind: isLow ? StatusKind.bphFlagged : StatusKind.normal,
         label: isLow ? 'Low' : 'Normal',
       ),
@@ -67,6 +68,7 @@ class TrendCard extends StatelessWidget {
       color: color,
       latest: '${_num(values.last)} M/mL',
       pill: StatusPill(
+        size: StatusPillSize.compact,
         kind: isLow ? StatusKind.bphFlagged : StatusKind.normal,
         label: isLow ? 'Low' : 'Optimal',
       ),
@@ -150,13 +152,18 @@ class TrendCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: AppTypography.titleSmall.copyWith(fontSize: 16),
+                  style: AppTypography.titleSmall.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               Text(
                 latest,
                 style: AppTypography.titleSmall.copyWith(
-                  fontSize: 16,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
                 ),
               ),

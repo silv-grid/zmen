@@ -148,6 +148,47 @@ void main() {
       expect(find.bySemanticsLabel('BPH Flagged'), findsWidgets);
     });
 
+    testWidgets('regular size is the default and keeps icon and 13 text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const StatusPill(kind: StatusKind.normal)));
+      expect(
+        tester.widget<StatusPill>(find.byType(StatusPill)).size,
+        StatusPillSize.regular,
+      );
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+      expect(tester.widget<Text>(find.text('Normal')).style?.fontSize, 13);
+      expect(
+        tester.getSize(find.byType(StatusPill)).height,
+        greaterThanOrEqualTo(28),
+      );
+    });
+
+    testWidgets('compact is a smaller text-only tag with the same colours', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const StatusPill(
+            kind: StatusKind.normal,
+            size: StatusPillSize.compact,
+          ),
+        ),
+      );
+      expect(find.text('Normal'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_outline), findsNothing);
+      expect(tester.widget<Text>(find.text('Normal')).style?.fontSize, 11);
+      final box = _decoration(
+        tester,
+        find.descendant(
+          of: find.byType(StatusPill),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      expect(box.color, AppColors.primaryContainer);
+      expect(tester.getSize(find.byType(StatusPill)).height, lessThan(28));
+    });
+
     testWidgets('label can be overridden', (tester) async {
       await tester.pumpWidget(
         _host(const StatusPill(kind: StatusKind.normal, label: 'Optimal')),
