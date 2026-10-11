@@ -40,11 +40,16 @@ class _MainShellState extends State<MainShell> {
   final _visited = <int>{0};
 
   Widget _pageFor(int index) => switch (index) {
-    0 => const HomePage(),
+    0 => HomePage(onOpenCare: () => _selectTab(2)),
     1 => const HistoryPage(),
     2 => const FindHospitalPage(),
     _ => const AccountSettingsPage(),
   };
+
+  void _selectTab(int tab) => setState(() {
+    _visited.add(tab);
+    _index = tab;
+  });
 
   /// Bar slot -> tab index, skipping the centre action.
   int _tabForSlot(int slot) => slot > _testSlot ? slot - 1 : slot;
@@ -112,10 +117,7 @@ class _MainShellState extends State<MainShell> {
               _navigatorKeys[tab].currentState?.popUntil((r) => r.isFirst);
               return;
             }
-            setState(() {
-              _visited.add(tab);
-              _index = tab;
-            });
+            _selectTab(tab);
           },
         ),
       ),

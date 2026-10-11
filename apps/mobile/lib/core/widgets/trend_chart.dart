@@ -31,6 +31,7 @@ class TrendChart extends StatelessWidget {
     required this.points,
     this.referenceLow,
     this.referenceHigh,
+    this.referenceIsMinimum = false,
     this.lineColor,
     this.isOutlier,
     this.height = 140,
@@ -40,6 +41,11 @@ class TrendChart extends StatelessWidget {
   final List<TrendPoint> points;
   final double? referenceLow;
   final double? referenceHigh;
+
+  /// Treats [referenceLow] as a lower threshold with no upper bound (pH >= 7.2,
+  /// concentration >= 16): a dashed threshold line with the normal side shaded
+  /// above it. Off by default, so a lone [referenceLow] draws nothing.
+  final bool referenceIsMinimum;
 
   /// Defaults to `chartPh`.
   final Color? lineColor;
@@ -56,6 +62,9 @@ class TrendChart extends StatelessWidget {
 
     bool outlier(TrendPoint p) {
       if (isOutlier != null) return isOutlier!(p);
+      if (referenceIsMinimum && referenceLow != null) {
+        return p.value < referenceLow!;
+      }
       if (referenceLow == null || referenceHigh == null) return false;
       return p.value < referenceLow! || p.value > referenceHigh!;
     }
@@ -64,6 +73,7 @@ class TrendChart extends StatelessWidget {
       points: points,
       referenceLow: referenceLow,
       referenceHigh: referenceHigh,
+      referenceIsMinimum: referenceIsMinimum,
       lineColor: color,
       outlierColor: zmen.chartOutlier,
       labelColor: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -95,11 +105,13 @@ class TrendChartPainter extends CustomPainter {
     required this.outliers,
     this.referenceLow,
     this.referenceHigh,
+    this.referenceIsMinimum = false,
   });
 
   final List<TrendPoint> points;
   final double? referenceLow;
   final double? referenceHigh;
+  final bool referenceIsMinimum;
   final Color lineColor;
   final Color outlierColor;
   final Color labelColor;
@@ -114,6 +126,7 @@ class TrendChartPainter extends CustomPainter {
   /// Pure layout, separate from painting so it can be checked directly.
   TrendChartLayout layout(Size size) {
     final hasBand = referenceLow != null && referenceHigh != null;
+    final hasMinimum = referenceIsMinimum && referenceLow != null;
     final values = [
       for (final p in points) p.value,
       ?referenceLow,
@@ -144,6 +157,8 @@ class TrendChartPainter extends CustomPainter {
       ],
       band: hasBand
           ? Rect.fromLTRB(0, y(referenceHigh!), size.width, y(referenceLow!))
+          : hasMinimum
+          ? Rect.fromLTRB(0, plotTop, size.width, y(referenceLow!))
           : null,
     );
   }
@@ -158,8 +173,12 @@ class TrendChartPainter extends CustomPainter {
       final edge = Paint()
         ..color = lineColor.withValues(alpha: 0.25)
         ..strokeWidth = 1;
-      canvas.drawLine(band.topLeft, band.topRight, edge);
-      canvas.drawLine(band.bottomLeft, band.bottomRight, edge);
+      if (referenceIsMinimum) {
+        _dashedLine(canvas, band.bottomLeft, band.bottomRight, edge);
+      } else {
+        canvas.drawLine(band.topLeft, band.topRight, edge);
+        canvas.drawLine(band.bottomLeft, band.bottomRight, edge);
+      }
     }
 
     if (l.points.isEmpty) return;
@@ -235,11 +254,24 @@ class TrendChartPainter extends CustomPainter {
     }
   }
 
+  static void _dashedLine(Canvas canvas, Offset a, Offset b, Paint paint) {
+    const dash = 4.0;
+    const gap = 3.0;
+    for (var x = a.dx; x < b.dx; x += dash + gap) {
+      canvas.drawLine(
+        Offset(x, a.dy),
+        Offset(math.min(x + dash, b.dx), a.dy),
+        paint,
+      );
+    }
+  }
+
   @override
   bool shouldRepaint(TrendChartPainter old) =>
       old.points != points ||
       old.referenceLow != referenceLow ||
       old.referenceHigh != referenceHigh ||
+      old.referenceIsMinimum != referenceIsMinimum ||
       old.lineColor != lineColor ||
       old.outlierColor != outlierColor ||
       old.labelColor != labelColor ||
