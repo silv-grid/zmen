@@ -5,7 +5,9 @@ import 'package:latlong2/latlong.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
+import 'package:zmen_mobile/data/models/risk_level.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
+import 'package:zmen_mobile/features/doctor/domain/facility_relevance.dart';
 import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_repository.dart';
 import 'package:zmen_mobile/features/doctor/domain/location_service.dart';
@@ -96,6 +98,7 @@ LatLng _center(WidgetTester tester) =>
     MapCamera.of(tester.element(find.byType(TileLayer))).center;
 
 Widget _page({
+  ScreeningContext? screening,
   FacilityRepository? repo,
   LocationService? location,
   void Function(Facility)? onCall,
@@ -106,6 +109,7 @@ Widget _page({
     facilityRepository: repo ?? FakeFacilityRepository(facilities: _facilities),
     locationService: location ?? FakeLocationService(),
     tileProvider: StubTileProvider(),
+    screeningContext: screening,
     onCall: onCall,
     onDirections: onDirections,
   ),
@@ -195,6 +199,22 @@ void main() {
     await _load(tester, _page());
     expect(find.byIcon(Icons.check), findsOneWidget);
     expect(_marker, findsNWidgets(4));
+  });
+
+  testWidgets('a screening context picks the starting chip', (tester) async {
+    await _load(
+      tester,
+      _page(
+        screening: const ScreeningContext(
+          risk: RiskLevel.high,
+          phAbnormal: true,
+          concentrationAbnormal: false,
+        ),
+      ),
+    );
+    // High risk starts on Urology: node/2 and node/4.
+    expect(_ids(_markers, 'facility-marker-').toSet(), {'node/2', 'node/4'});
+    expect(find.text('2 found'), findsOneWidget);
   });
 
   testWidgets('chips filter markers on the client without a refetch', (
