@@ -114,6 +114,41 @@ describe('create on assessments and history requires email_verified', () => {
   }
 });
 
+describe('history entries carrying metric values (ELE-19)', () => {
+  const p = `users/${ALICE}/history/new1`;
+  const entry = {
+    entryType: 'pro_assessment',
+    result: 'Normal',
+    sourceId: 'a1',
+    phLevel: 7.2,
+    spermConcentration: 61.0,
+    viscosity: 45.0,
+  };
+
+  it('verified owner can create an entry with metrics', async () => {
+    await assertSucceeds(setDoc(doc(verified(ALICE), p), entry));
+  });
+
+  it('verified owner can create an entry with a null viscosity', async () => {
+    await assertSucceeds(setDoc(doc(verified(ALICE), p), { ...entry, viscosity: null }));
+  });
+
+  it('unverified owner cannot create an entry with metrics', async () => {
+    await assertFails(setDoc(doc(unverified(ALICE), p), entry));
+  });
+
+  it('verified other user cannot create an entry with metrics', async () => {
+    await assertFails(setDoc(doc(verified(BOB), p), entry));
+  });
+
+  it('verified owner cannot update the metrics of an existing entry', async () => {
+    await seed({ ...SEED, [`users/${ALICE}/history/h2`]: entry });
+    await assertFails(
+      updateDoc(doc(verified(ALICE), `users/${ALICE}/history/h2`), { phLevel: 9 }),
+    );
+  });
+});
+
 describe('update and delete on assessments and history are denied', () => {
   for (const col of ['pro_assessments', 'history']) {
     const id = col === 'history' ? 'h1' : 'a1';
