@@ -251,18 +251,26 @@ void main() {
     (t) => _shoot(
       t,
       'history',
-      HistoryPage(
-        clock: () => DateTime(2026, 10, 1, 9, 30),
-        historyStream: () => Stream.value([
-          _historyEntry(DateTime(2026, 10, 1, 9, 14), 7.4, 42, null),
-          _historyEntry(DateTime(2026, 9, 29, 20, 2), 8.1, 12, 40, high: true),
-          _historyEntry(DateTime(2026, 9, 12, 10, 30), 7.3, 28, 35),
-          // Predates the stored metrics: filled through the fallback.
-          _historyEntry(DateTime(2026, 8, 4, 14, 15), null, null, null),
-        ]),
-        fillMetrics: (e) async => _historyEntry(e.createdAt, 7.2, 22, null),
+      _Pushed(
+        HistoryPage(
+          clock: () => DateTime(2026, 10, 1, 9, 30),
+          historyStream: () => Stream.value([
+            _historyEntry(DateTime(2026, 10, 1, 9, 14), 7.4, 42, null),
+            _historyEntry(
+              DateTime(2026, 9, 29, 20, 2),
+              8.1,
+              12,
+              40,
+              high: true,
+            ),
+            _historyEntry(DateTime(2026, 9, 12, 10, 30), 7.3, 28, 35),
+            // Predates the stored metrics: filled through the fallback.
+            _historyEntry(DateTime(2026, 8, 4, 14, 15), null, null, null),
+          ]),
+          fillMetrics: (e) async => _historyEntry(e.createdAt, 7.2, 22, null),
+        ),
       ),
-      size: const Size(393, 1500),
+      size: const Size(393, 1900),
     ),
   );
   testWidgets(

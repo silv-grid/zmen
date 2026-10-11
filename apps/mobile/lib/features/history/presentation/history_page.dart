@@ -130,7 +130,10 @@ class _HistoryPageState extends State<HistoryPage> {
 
     return Scaffold(
       backgroundColor: AppColors.surface,
-      appBar: const AppTopBar(title: 'History'),
+      appBar: const AppTopBar(
+        title: 'History',
+        leading: TopBarLeading.backChevron,
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.pageGutter,
@@ -256,7 +259,7 @@ class _EntryCard extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(AppSpacing.xs),
+                  borderRadius: BorderRadius.circular(4),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
