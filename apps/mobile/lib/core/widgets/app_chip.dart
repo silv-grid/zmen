@@ -77,30 +77,37 @@ class AppChip extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: _isFilter ? AppSpacing.md : AppSpacing.xs,
-          vertical: _isFilter ? 7 : 3,
+          vertical: _isFilter ? 0 : 3,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isSelected) ...[
-              Icon(Icons.check, size: 16, color: foreground),
-              const SizedBox(width: AppSpacing.xxs),
-            ],
-            if (icon != null) ...[
-              Icon(icon, size: 14, color: foreground),
-              const SizedBox(width: AppSpacing.xxs),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                style: AppTypography.button.copyWith(
-                  fontSize: _isFilter ? 14 : 11,
-                  color: foreground,
-                  fontWeight: _isFilter ? FontWeight.w600 : FontWeight.w700,
+        child: SizedBox(
+          // Filter chips are 32 dp tall in ui/others/Find a Hospital.png.
+          height: _isFilter ? 32 : null,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isSelected) ...[
+                Icon(Icons.check, size: 16, color: foreground),
+                const SizedBox(width: AppSpacing.xxs),
+              ],
+              if (icon != null) ...[
+                Icon(icon, size: 14, color: foreground),
+                const SizedBox(width: AppSpacing.xxs),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTypography.button.copyWith(
+                    fontSize: _isFilter ? 13 : 11,
+                    color: foreground,
+                    // The PNG: medium when selected, regular otherwise.
+                    fontWeight: _isFilter
+                        ? (isSelected ? FontWeight.w500 : FontWeight.w400)
+                        : FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
