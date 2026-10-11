@@ -320,6 +320,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(_inSheet('Alpha General Hospital'), findsOneWidget);
     expect(_inSheet('Hospital'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(HospitalDetailsSheet),
+        matching: find.textContaining('km'),
+      ),
+      findsOneWidget,
+    );
     expect(_inSheet('1 Alpha Street, Manila'), findsOneWidget);
     expect(_inSheet('Call'), findsOneWidget);
     expect(_inSheet('Directions'), findsOneWidget);
@@ -520,16 +527,21 @@ void main() {
         find.byType(Scrollable).first,
       );
       expect(scroll.position.pixels, 0);
-      await tester.tap(find.byKey(const Key('facility-marker-node/2')));
+      // The farthest card is last in the list and starts below the fold.
+      final lastId = _ids(_cards, 'facility-card-').last;
+      expect(tester.getRect(_cardOf(lastId)).top, greaterThanOrEqualTo(852));
+
+      await tester.tap(find.byKey(Key('facility-marker-$lastId')));
       await tester.pumpAndSettle();
-      expect(_selectedMark('node/2'), findsOneWidget);
+      expect(_selectedMark(lastId), findsOneWidget);
       expect(find.byType(HospitalDetailsSheet), findsOneWidget);
       // Close the sheet; the card stays selected and scrolled into view.
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(find.byType(HospitalDetailsSheet), findsNothing);
-      expect(_selectedMark('node/2'), findsOneWidget);
-      final rect = tester.getRect(_cardOf('node/2'));
+      expect(_selectedMark(lastId), findsOneWidget);
+      expect(scroll.position.pixels, greaterThan(0));
+      final rect = tester.getRect(_cardOf(lastId));
       expect(rect.top, greaterThanOrEqualTo(0));
       expect(rect.bottom, lessThanOrEqualTo(852));
     });
