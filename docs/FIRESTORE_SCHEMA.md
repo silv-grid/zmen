@@ -65,9 +65,22 @@ one without the other.
   "resultBadge": "low",
   "sourceCollection": "pro_assessments",
   "sourceId": "<docId of the full record>",
+  "phLevel": 7.2,
+  "spermConcentration": 61.0,
+  "viscosity": 45.0,
   "createdAt": "<serverTimestamp>"
 }
 ```
+
+`phLevel`, `spermConcentration` and `viscosity` are copies of the values on the
+linked `pro_assessments` document (`docs/DESIGN.md` §7 D7), so History cards
+and Home trends need no second read. `viscosity` is an explicit `null` when
+the user skipped that phase. Entries written before this change have none of
+the three fields; `HistoryEntry` parses them as null and `hasMetrics` is
+false. `ProAssessmentRepository.withMetrics(entry)` fills them in for such
+entries with one `getAssessment(sourceId)` read, and returns entries that
+already have them untouched. The security rules do not change: history is
+still create-only for a verified owner.
 
 The History screen queries this collection with
 `orderBy('createdAt', descending: true).limit(20)` — a fixed-cost read
