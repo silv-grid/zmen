@@ -407,6 +407,10 @@ void main() {
         tester.widget<Icon>(find.byIcon(Icons.science_outlined)).color,
         AppColors.error,
       );
+      expect(
+        tester.widget<Text>(find.text('8.1')).style?.color,
+        AppColors.onSurface,
+      );
     });
   });
 
