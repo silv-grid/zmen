@@ -6,7 +6,7 @@ import 'icon_circle.dart';
 import 'primary_button.dart';
 import 'tonal_button.dart';
 
-/// A facility in the "Verified Centers" list: type icon, name, distance and
+/// A facility in the "Nearby Centers" list: type icon, name, distance and
 /// category, then Call (tonal) and Directions (filled).
 ///
 /// Takes plain fields, not a data model: the facility contract belongs to the

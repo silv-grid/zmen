@@ -10,12 +10,14 @@ import '../domain/facility.dart';
 import '../domain/facility_relevance.dart';
 import '../domain/facility_repository.dart';
 import '../domain/location_service.dart';
+import 'facility_list.dart';
 import 'facility_map_card.dart';
+import 'fetch_state_cards.dart';
 import 'location_gate.dart';
 
-/// Find a Hospital (`ui/others/Find a Hospital.png`): search, filter chips and
-/// the embedded OSM map. The list under the map is ELE-51; the permission
-/// fallbacks, pan-and-search and error states are ELE-52.
+/// Find a Hospital (`ui/others/Find a Hospital.png`): search, filter chips,
+/// the embedded OSM map and the Nearby Centers list under it. Without location
+/// the user can browse Metro Manila and "Search this area" (contract §4).
 class FindHospitalPage extends StatefulWidget {
   const FindHospitalPage({
     super.key,
@@ -42,7 +44,11 @@ class FindHospitalPage extends StatefulWidget {
 }
 
 class _FindHospitalPageState extends State<FindHospitalPage> {
-  static const _radiusKm = 15.0;
+  static const _defaultRadiusKm = 15.0;
+  static const _expandedRadiusKm = 30.0;
+
+  /// Where the map opens in browse mode (contract §4).
+  static const _metroManila = (lat: 14.5995, lon: 120.9842);
 
   late final FacilityRepository _repository =
       widget.facilityRepository ?? FakeFacilityRepository();
@@ -52,10 +58,22 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
   final _search = TextEditingController();
 
   LatLon? _fetchedFor;
+
+  /// The user's fix; null in browse mode.
   LatLon? _position;
+
+  /// Center of the latest query, kept for Retry and Expand. Null before the
+  /// first one.
+  LatLon? _searchCenter;
+  double _radiusKm = _defaultRadiusKm;
+  bool _browse = false;
+  bool _loading = false;
+  FacilityErrorKind? _error;
+  int _requestId = 0;
   List<Facility> _facilities = const [];
   FacilityFilter _filter = FacilityFilter.allNearby;
   String? _selectedId;
+  final _cardKeys = <String, GlobalKey>{};
 
   @override
   void dispose() {
@@ -64,9 +82,17 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
     super.dispose();
   }
 
-  /// One fetch per location; chips and search never trigger another
-  /// (contract §3).
-  Future<void> _fetch(LatLon position) async {
+  /// One fetch per location and radius; chips and search never trigger
+  /// another (contract §3). A failure keeps the earlier results on screen.
+  Future<void> _fetch(LatLon position, {double? radiusKm}) async {
+    final id = ++_requestId;
+    setState(() {
+      _searchCenter = position;
+      if (!_browse) _position = position;
+      if (radiusKm != null) _radiusKm = radiusKm;
+      _loading = true;
+      _error = null;
+    });
     try {
       final found = await _repository.findNearby(
         FacilityQuery(
@@ -75,17 +101,56 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
           radiusKm: _radiusKm,
         ),
       );
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
       setState(() {
-        _position = position;
         _facilities = found;
+        _loading = false;
       });
-    } on FacilityException {
-      // Error and Retry states are ELE-52.
-      if (!mounted) return;
-      setState(() => _position = position);
+    } on FacilityException catch (e) {
+      if (!mounted || id != _requestId) return;
+      setState(() {
+        _error = e.kind;
+        _loading = false;
+      });
     }
   }
+
+  /// Drops results and state of the previous search when the mode changes.
+  void _resetSearch({required bool browse}) {
+    _requestId++;
+    setState(() {
+      _browse = browse;
+      _fetchedFor = null;
+      _position = null;
+      _searchCenter = null;
+      _radiusKm = _defaultRadiusKm;
+      _facilities = const [];
+      _loading = false;
+      _error = null;
+      _selectedId = null;
+    });
+  }
+
+  void _retry() {
+    final center = _searchCenter;
+    if (center != null) _fetch(center);
+  }
+
+  void _expand() {
+    final center = _searchCenter;
+    if (center != null) _fetch(center, radiusKm: _expandedRadiusKm);
+  }
+
+  void _searchThisArea() {
+    final c = _map.camera.center;
+    _fetch((lat: c.latitude, lon: c.longitude), radiusKm: _defaultRadiusKm);
+  }
+
+  /// Resets the chip and the search text, no refetch.
+  void _showAll() => _refilter(() {
+    _filter = FacilityFilter.allNearby;
+    _search.clear();
+  });
 
   List<Facility> get _visible {
     final query = _search.text.trim().toLowerCase();
@@ -103,8 +168,34 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
     _map.move(LatLng(p.lat, p.lon), _map.camera.zoom);
   }
 
-  Future<void> _select(Facility f) async {
+  /// Filter or search changed: a selected facility that left the list is
+  /// deselected, so the selection never points at a hidden marker.
+  void _refilter(VoidCallback change) {
+    setState(() {
+      change();
+      if (!_visible.any((f) => f.id == _selectedId)) _selectedId = null;
+    });
+  }
+
+  /// Card tap: select it and center the map on its marker.
+  void _selectCard(Facility f) {
     setState(() => _selectedId = f.id);
+    _map.move(LatLng(f.lat, f.lon), _map.camera.zoom);
+  }
+
+  /// Marker tap: highlight and scroll to its card, then open the details
+  /// sheet. The selection stays after the sheet closes.
+  Future<void> _selectMarker(Facility f) async {
+    setState(() => _selectedId = f.id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final cardContext = _cardKeys[f.id]?.currentContext;
+      if (!mounted || cardContext == null) return;
+      Scrollable.ensureVisible(
+        cardContext,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
     await showHospitalDetailsSheet(
       context,
       name: f.name,
@@ -115,14 +206,25 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
       onCall: f.phone == null ? null : () => widget.onCall?.call(f),
       onDirections: () => widget.onDirections?.call(f),
     );
-    if (mounted) setState(() => _selectedId = null);
   }
+
+  Widget _buildBrowseMap() => FacilityMapCard(
+    controller: _map,
+    position: _metroManila,
+    facilities: _visible,
+    selectedId: _selectedId,
+    onSelect: _selectMarker,
+    onRecenter: _recenter,
+    onSearchArea: _searchThisArea,
+    searching: _loading,
+    tileProvider: widget.tileProvider,
+  );
 
   Widget _buildMap(BuildContext context, LatLon position) {
     if (_fetchedFor != position) {
       _fetchedFor = position;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _fetch(position);
+        if (mounted) _fetch(position, radiusKm: _defaultRadiusKm);
       });
     }
     return FacilityMapCard(
@@ -130,67 +232,137 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
       position: position,
       facilities: _visible,
       selectedId: _selectedId,
-      onSelect: _select,
+      onSelect: _selectMarker,
       onRecenter: _recenter,
       tileProvider: widget.tileProvider,
     );
+  }
+
+  /// Everything under the map: hint, error, skeleton, no-results or the list.
+  List<Widget> _resultSections() {
+    const gap = SizedBox(height: AppSpacing.sectionGap);
+    if (_browse && _searchCenter == null) {
+      return [
+        gap,
+        Text(
+          'Move the map, then tap Search this area.',
+          style: AppTypography.caption,
+          textAlign: TextAlign.center,
+        ),
+      ];
+    }
+    if (_searchCenter == null) return const [];
+    final visible = _visible;
+    return [
+      gap,
+      if (_error case final kind?)
+        FacilityErrorCard(kind: kind, onRetry: _retry)
+      else if (_loading && _facilities.isEmpty)
+        const FacilityListSkeleton()
+      else if (!_loading && visible.isEmpty)
+        FacilityEmptyCard(
+          filtered: _facilities.isNotEmpty,
+          radiusKm: _radiusKm.round(),
+          onShowAll: _showAll,
+          onExpand: _radiusKm < _expandedRadiusKm ? _expand : null,
+        ),
+      if (_error != null && visible.isNotEmpty) gap,
+      if (visible.isNotEmpty) ...[
+        if (_browse) ...[
+          Text(
+            'Distances are measured from the searched area.',
+            style: AppTypography.caption,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+        ],
+        FacilityList(
+          facilities: visible,
+          selectedId: _selectedId,
+          cardKeys: _cardKeys,
+          onSelect: _selectCard,
+          onCall: (f) => widget.onCall?.call(f),
+          onDirections: (f) => widget.onDirections?.call(f),
+        ),
+      ],
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const AppTopBar(title: 'Find A Hospital'),
-      body: Column(
-        children: [
-          const SizedBox(height: 18),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.pageGutter,
-            ),
-            child: _SearchField(
-              controller: _search,
-              onChanged: (_) => setState(() {}),
-              onLocate: _position == null ? null : _recenter,
-            ),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 48,
-            // A plain scroll view, not a ListView, so all four chips exist
-            // even while the last one is scrolled out of view.
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+      // One page scroll. A drag that starts on the map belongs to the map
+      // (flutter_map claims it), so the page scrolls from everywhere else.
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            const SizedBox(height: 18),
+            Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.pageGutter,
               ),
-              child: Row(
-                children: [
-                  for (final (filter, label) in const [
-                    (FacilityFilter.allNearby, 'All Nearby'),
-                    (FacilityFilter.urology, 'Urology'),
-                    (FacilityFilter.generalHospital, 'General Hospital'),
-                    (FacilityFilter.fertility, 'Fertility'),
-                  ])
-                    Padding(
-                      padding: const EdgeInsets.only(right: AppSpacing.xs),
-                      child: AppChip.filter(
-                        label: label,
-                        selected: _filter == filter,
-                        onSelected: (_) => setState(() => _filter = filter),
+              child: _SearchField(
+                controller: _search,
+                onChanged: (_) => _refilter(() {}),
+                onLocate: _browse
+                    ? () => _resetSearch(browse: false)
+                    : _position == null
+                    ? null
+                    : _recenter,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 48,
+              // A plain scroll view, not a ListView, so all four chips exist
+              // even while the last one is scrolled out of view.
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.pageGutter,
+                ),
+                child: Row(
+                  children: [
+                    for (final (filter, label) in const [
+                      (FacilityFilter.allNearby, 'All Nearby'),
+                      (FacilityFilter.urology, 'Urology'),
+                      (FacilityFilter.generalHospital, 'General Hospital'),
+                      (FacilityFilter.fertility, 'Fertility'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: AppSpacing.xs),
+                        child: AppChip.filter(
+                          label: label,
+                          selected: _filter == filter,
+                          onSelected: (_) => _refilter(() => _filter = filter),
+                        ),
                       ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.pageGutter,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_browse)
+                    _buildBrowseMap()
+                  else
+                    LocationGate(
+                      service: _location,
+                      grantedBuilder: _buildMap,
+                      onBrowseWithoutLocation: () => _resetSearch(browse: true),
                     ),
+                  ..._resultSections(),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.pageGutter,
-            ),
-            child: LocationGate(service: _location, grantedBuilder: _buildMap),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
