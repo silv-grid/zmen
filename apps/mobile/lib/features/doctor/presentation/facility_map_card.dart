@@ -45,6 +45,8 @@ class FacilityMapCard extends StatelessWidget {
     required this.onSelect,
     required this.onRecenter,
     this.tileProvider,
+    this.onSearchArea,
+    this.searching = false,
   });
 
   final MapController controller;
@@ -56,6 +58,13 @@ class FacilityMapCard extends StatelessWidget {
 
   /// Tests pass a stub so no tile is ever requested from the network.
   final TileProvider? tileProvider;
+
+  /// Browse mode (no location, contract §4): set, the card shows no user
+  /// marker or recenter button, and offers "Search this area" instead.
+  final VoidCallback? onSearchArea;
+  final bool searching;
+
+  bool get _browse => onSearchArea != null;
 
   @override
   Widget build(BuildContext context) {
@@ -84,12 +93,13 @@ class FacilityMapCard extends StatelessWidget {
                 ),
                 MarkerLayer(
                   markers: [
-                    Marker(
-                      point: user,
-                      width: 40,
-                      height: 40,
-                      child: const MapMarker.user(),
-                    ),
+                    if (!_browse)
+                      Marker(
+                        point: user,
+                        width: 40,
+                        height: 40,
+                        child: const MapMarker.user(),
+                      ),
                     for (final f in facilities)
                       Marker(
                         point: LatLng(f.lat, f.lon),
@@ -109,13 +119,27 @@ class FacilityMapCard extends StatelessWidget {
                 ),
               ],
             ),
-            const Positioned(left: 12, top: 12, child: _LocationChip()),
-            const Positioned(left: 8, bottom: 8, child: _Attribution()),
             Positioned(
-              right: 12,
-              bottom: 12,
-              child: _RecenterButton(onPressed: onRecenter),
+              left: 12,
+              top: 12,
+              child: _LocationChip(browse: _browse),
             ),
+            const Positioned(left: 8, bottom: 8, child: _Attribution()),
+            if (_browse)
+              Positioned(
+                right: 12,
+                bottom: 12,
+                child: _SearchAreaButton(
+                  onPressed: searching ? null : onSearchArea!,
+                  searching: searching,
+                ),
+              )
+            else
+              Positioned(
+                right: 12,
+                bottom: 12,
+                child: _RecenterButton(onPressed: onRecenter),
+              ),
           ],
         ),
       ),
@@ -124,7 +148,9 @@ class FacilityMapCard extends StatelessWidget {
 }
 
 class _LocationChip extends StatelessWidget {
-  const _LocationChip();
+  const _LocationChip({required this.browse});
+
+  final bool browse;
 
   @override
   Widget build(BuildContext context) {
@@ -153,13 +179,65 @@ class _LocationChip extends StatelessWidget {
             const SizedBox(width: AppSpacing.xs),
             Text(
               // No geocoder (contract §4), so no city name.
-              'Location enabled • Near you',
+              browse
+                  ? 'Browsing map • Metro Manila'
+                  : 'Location enabled • Near you',
               style: AppTypography.caption.copyWith(
                 color: scheme.onSurface,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchAreaButton extends StatelessWidget {
+  const _SearchAreaButton({required this.onPressed, required this.searching});
+
+  final VoidCallback? onPressed;
+  final bool searching;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: AppShadows.card,
+      ),
+      child: InkWell(
+        key: const Key('search-this-area'),
+        borderRadius: BorderRadius.circular(999),
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: 9,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (searching)
+                const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                Icon(Icons.search, size: 18, color: scheme.primary),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                'Search this area',
+                style: AppTypography.caption.copyWith(
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

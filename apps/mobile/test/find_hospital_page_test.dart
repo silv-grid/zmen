@@ -129,6 +129,49 @@ Future<void> _tapChip(WidgetTester tester, String label) async {
   await tester.tap(find.text(label));
 }
 
+/// Succeeds or fails per call, in order; the last outcome repeats.
+class _ScriptedRepo implements FacilityRepository {
+  _ScriptedRepo(this.outcomes);
+
+  /// Null means success.
+  final List<FacilityErrorKind?> outcomes;
+  final queries = <FacilityQuery>[];
+
+  @override
+  Future<List<Facility>> findNearby(FacilityQuery query) async {
+    final i = queries.length < outcomes.length
+        ? queries.length
+        : outcomes.length - 1;
+    queries.add(query);
+    final kind = outcomes[i];
+    if (kind != null) throw FacilityException(kind, 'test');
+    return _facilities;
+  }
+}
+
+Future<void> _browse(WidgetTester tester, FacilityRepository repo) async {
+  await _load(
+    tester,
+    _page(
+      repo: repo,
+      location: FakeLocationService(status: LocationStatus.denied),
+    ),
+  );
+  await tester.tap(find.text('Browse the map instead'));
+  for (var i = 0; i < 3; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+Future<void> _tapText(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text));
+  await tester.pump();
+  await tester.tap(find.text(text));
+  for (var i = 0; i < 3; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
 void main() {
   testWidgets('shows the header, search field and the four chips', (
     tester,
@@ -327,7 +370,8 @@ void main() {
     expect(selected, hasLength(1));
   });
 
-  testWidgets('denied location shows the panel and no browse button', (
+  // ELE-52 flipped this: the browse button now exists (contract §4, ELE-7).
+  testWidgets('denied location shows the panel with the browse button', (
     tester,
   ) async {
     await _load(
@@ -335,7 +379,7 @@ void main() {
       _page(location: FakeLocationService(status: LocationStatus.denied)),
     );
     expect(find.byKey(const Key('location-permission-panel')), findsOneWidget);
-    expect(find.text('Browse the map instead'), findsNothing);
+    expect(find.text('Browse the map instead'), findsOneWidget);
     expect(find.byType(FlutterMap), findsNothing);
   });
 
@@ -519,6 +563,215 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(scroll.position.pixels, 0);
       expect(_center(tester).latitude, isNot(closeTo(before.latitude, 1e-4)));
+    });
+  });
+
+  group('browse mode, empty and error states (ELE-52)', () {
+    testWidgets('browse opens Metro Manila with no user marker, no fetch', (
+      tester,
+    ) async {
+      final repo = FakeFacilityRepository(facilities: _facilities);
+      await _browse(tester, repo);
+      expect(find.byType(FlutterMap), findsOneWidget);
+      expect(find.byKey(const Key('location-permission-panel')), findsNothing);
+      expect(_center(tester).latitude, closeTo(14.5995, 1e-3));
+      expect(_center(tester).longitude, closeTo(120.9842, 1e-3));
+      expect(find.byKey(const ValueKey('map-marker-user')), findsNothing);
+      expect(find.byTooltip('Recenter map'), findsNothing);
+      expect(find.text('Browsing map • Metro Manila'), findsOneWidget);
+      expect(find.text('Search this area'), findsOneWidget);
+      expect(
+        find.text('Move the map, then tap Search this area.'),
+        findsOneWidget,
+      );
+      expect(repo.callCount, 0);
+      expect(_cards, findsNothing);
+    });
+
+    testWidgets('Search this area fetches at the map center, once per tap', (
+      tester,
+    ) async {
+      final repo = FakeFacilityRepository(facilities: _facilities);
+      await _browse(tester, repo);
+      await tester.drag(find.byType(FlutterMap), const Offset(-100, 0));
+      await tester.pump(const Duration(milliseconds: 100));
+      final center = _center(tester);
+      await _tapText(tester, 'Search this area');
+      expect(repo.callCount, 1);
+      expect(repo.lastQuery!.lat, closeTo(center.latitude, 1e-6));
+      expect(repo.lastQuery!.lon, closeTo(center.longitude, 1e-6));
+      expect(repo.lastQuery!.radiusKm, 15);
+      expect(
+        find.text('Move the map, then tap Search this area.'),
+        findsNothing,
+      );
+      expect(
+        find.text('Distances are measured from the searched area.'),
+        findsOneWidget,
+      );
+      expect(_ids(_cards, 'facility-card-'), isNotEmpty);
+      expect(
+        _ids(_cards, 'facility-card-'),
+        _ids(_markers, 'facility-marker-'),
+      );
+      await _tapText(tester, 'Search this area');
+      expect(repo.callCount, 2);
+    });
+
+    testWidgets('the locate icon leaves browse and returns to the gate', (
+      tester,
+    ) async {
+      await _browse(tester, FakeFacilityRepository(facilities: _facilities));
+      await tester.tap(find.byTooltip('Use my location'));
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(
+        find.byKey(const Key('location-permission-panel')),
+        findsOneWidget,
+      );
+      expect(find.text('Search this area'), findsNothing);
+    });
+
+    for (final (kind, title, body) in const [
+      (
+        FacilityErrorKind.network,
+        "You're offline",
+        'Check your connection and try again.',
+      ),
+      (
+        FacilityErrorKind.timeout,
+        'Taking too long',
+        'The facility search timed out.',
+      ),
+      (
+        FacilityErrorKind.rateLimited,
+        'Busy, try again in a minute',
+        'The facility service is busy.',
+      ),
+      (
+        FacilityErrorKind.serverError,
+        "Couldn't load facilities",
+        'Something went wrong. Please try again.',
+      ),
+      (
+        FacilityErrorKind.badResponse,
+        "Couldn't load facilities",
+        'Something went wrong. Please try again.',
+      ),
+    ]) {
+      testWidgets('a ${kind.name} error shows its message and Retry', (
+        tester,
+      ) async {
+        final repo = FakeFacilityRepository.failing(kind);
+        await _load(tester, _page(repo: repo));
+        expect(find.byKey(const Key('facility-error-card')), findsOneWidget);
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(body), findsOneWidget);
+        expect(_cards, findsNothing);
+        expect(repo.callCount, 1);
+        await _tapText(tester, 'Retry');
+        expect(repo.callCount, 2);
+        expect(find.byKey(const Key('facility-error-card')), findsOneWidget);
+      });
+    }
+
+    testWidgets('Retry recovers and clears the error card', (tester) async {
+      final repo = _ScriptedRepo([FacilityErrorKind.network, null]);
+      await _load(tester, _page(repo: repo));
+      expect(find.byKey(const Key('facility-error-card')), findsOneWidget);
+      await _tapText(tester, 'Retry');
+      expect(find.byKey(const Key('facility-error-card')), findsNothing);
+      expect(_cards, findsNWidgets(4));
+    });
+
+    testWidgets('a refresh error keeps the previous results visible', (
+      tester,
+    ) async {
+      final repo = _ScriptedRepo([null, FacilityErrorKind.timeout]);
+      await _browse(tester, repo);
+      await _tapText(tester, 'Search this area');
+      expect(_cards, findsNWidgets(4));
+      await _tapText(tester, 'Search this area');
+      expect(find.byKey(const Key('facility-error-card')), findsOneWidget);
+      expect(find.text('Taking too long'), findsOneWidget);
+      expect(_cards, findsNWidgets(4));
+      expect(_markers, findsNWidgets(4));
+    });
+
+    testWidgets('a query with no facilities shows the 15 km card', (
+      tester,
+    ) async {
+      final repo = FakeFacilityRepository.empty();
+      await _load(tester, _page(repo: repo));
+      expect(find.byKey(const Key('facility-empty-card')), findsOneWidget);
+      expect(find.text('No facilities found within 15 km'), findsOneWidget);
+      expect(find.text('Try a wider search or move the map.'), findsOneWidget);
+      expect(find.text('Show all nearby'), findsNothing);
+      await _tapText(tester, 'Expand to 30 km');
+      expect(repo.callCount, 2);
+      expect(repo.lastQuery!.radiusKm, 30);
+      expect(find.text('No facilities found within 30 km'), findsOneWidget);
+      expect(find.text('Expand to 30 km'), findsNothing);
+    });
+
+    testWidgets('a chip with no matches offers Show all nearby, no refetch', (
+      tester,
+    ) async {
+      final repo = FakeFacilityRepository(facilities: [_facilities[0]]);
+      await _load(tester, _page(repo: repo));
+      await _tapChip(tester, 'Urology');
+      await tester.pump();
+      expect(find.byKey(const Key('facility-empty-card')), findsOneWidget);
+      expect(find.text('No matching facilities within 15 km'), findsOneWidget);
+      expect(
+        find.text('Try another facility type or clear your search.'),
+        findsOneWidget,
+      );
+      await _tapText(tester, 'Show all nearby');
+      expect(find.byKey(const Key('facility-empty-card')), findsNothing);
+      expect(_cards, findsNWidgets(1));
+      expect(repo.callCount, 1);
+    });
+
+    testWidgets('Show all nearby also clears the search text', (tester) async {
+      await _load(tester, _page());
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pump();
+      expect(find.text('No matching facilities within 15 km'), findsOneWidget);
+      await _tapText(tester, 'Show all nearby');
+      expect(_cards, findsNWidgets(4));
+      expect(find.widgetWithText(TextField, 'zzz'), findsNothing);
+    });
+
+    testWidgets('Expand to 30 km refetches at the same position', (
+      tester,
+    ) async {
+      final repo = FakeFacilityRepository(facilities: [_facilities[0]]);
+      await _load(tester, _page(repo: repo));
+      await _tapChip(tester, 'Urology');
+      await tester.pump();
+      await _tapText(tester, 'Expand to 30 km');
+      expect(repo.callCount, 2);
+      expect(repo.lastQuery!.radiusKm, 30);
+      expect(repo.lastQuery!.lat, closeTo(14.5995, 1e-6));
+      expect(find.text('No matching facilities within 30 km'), findsOneWidget);
+      expect(find.text('Expand to 30 km'), findsNothing);
+    });
+
+    testWidgets('a slow fetch shows skeleton cards, then the list', (
+      tester,
+    ) async {
+      final repo = FakeFacilityRepository(
+        facilities: _facilities,
+        latency: const Duration(milliseconds: 500),
+      );
+      await _load(tester, _page(repo: repo));
+      expect(find.byKey(const Key('facility-list-skeleton')), findsOneWidget);
+      expect(_cards, findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const Key('facility-list-skeleton')), findsNothing);
+      expect(_cards, findsNWidgets(4));
     });
   });
 }
