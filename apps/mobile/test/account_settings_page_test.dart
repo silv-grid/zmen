@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
+import 'helpers/fake_app_services.dart';
 import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'package:zmen_mobile/data/repositories/auth_repository.dart';
 import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
@@ -29,7 +30,11 @@ Future<void> _pump(WidgetTester tester, {bool asPushedRoute = false}) async {
       ),
     );
   }
-  await tester.pumpWidget(MaterialApp(theme: AppTheme.light, home: home));
+  await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      builder: fakeServicesBuilder,
+      home: home,
+    ));
   if (asPushedRoute) {
     await tester.tap(find.text('open'));
   }

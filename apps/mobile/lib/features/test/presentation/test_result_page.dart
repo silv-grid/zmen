@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/app_services.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/risk_level.dart';
-import '../../../data/repositories/fake_facility_repository.dart';
-import '../../../data/services/fake_location_service.dart';
 import '../../doctor/domain/facility_relevance.dart';
 import '../../doctor/domain/facility_repository.dart';
 import '../../doctor/domain/location_service.dart';
@@ -148,8 +147,8 @@ class TestResultPage extends StatelessWidget {
               ),
               _NearestClinic(
                 screening: screening,
-                location: locationService ?? FakeLocationService(),
-                repository: facilityRepository ?? FakeFacilityRepository(),
+                location: locationService ?? AppServices.of(context).locationService,
+                repository: facilityRepository ?? AppServices.of(context).facilityRepository,
               ),
               const SizedBox(height: AppSpacing.cardGap),
               PrimaryButton(
