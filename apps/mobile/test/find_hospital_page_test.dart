@@ -217,6 +217,71 @@ void main() {
     expect(find.text('2 found'), findsOneWidget);
   });
 
+  group('preselected chip (ELE-53)', () {
+    const bph = ScreeningContext(
+      risk: RiskLevel.high,
+      phAbnormal: true,
+      concentrationAbnormal: true,
+    );
+    const lowConcentration = ScreeningContext(
+      risk: RiskLevel.low,
+      phAbnormal: false,
+      concentrationAbnormal: true,
+    );
+    const normal = ScreeningContext(
+      risk: RiskLevel.low,
+      phAbnormal: false,
+      concentrationAbnormal: false,
+    );
+
+    Set<String> ids() => _ids(_markers, 'facility-marker-').toSet();
+
+    testWidgets('BPH preselects Urology', (tester) async {
+      await _load(tester, _page(screening: bph));
+      expect(ids(), {'node/2', 'node/4'});
+    });
+
+    testWidgets('low concentration preselects Fertility', (tester) async {
+      await _load(tester, _page(screening: lowConcentration));
+      expect(ids(), {'node/3'});
+      expect(find.text('1 found'), findsOneWidget);
+    });
+
+    testWidgets('a normal result preselects All Nearby', (tester) async {
+      await _load(tester, _page(screening: normal));
+      expect(_marker, findsNWidgets(4));
+    });
+
+    testWidgets('no context preselects All Nearby', (tester) async {
+      await _load(tester, _page());
+      expect(_marker, findsNWidgets(4));
+    });
+
+    testWidgets('the user can leave a Urology preselection', (tester) async {
+      final repo = FakeFacilityRepository(facilities: _facilities);
+      await _load(tester, _page(repo: repo, screening: bph));
+      expect(ids(), {'node/2', 'node/4'});
+
+      await _tapChip(tester, 'Fertility');
+      await tester.pump();
+      expect(ids(), {'node/3'});
+
+      await _tapChip(tester, 'All Nearby');
+      await tester.pump();
+      expect(_marker, findsNWidgets(4));
+      expect(repo.callCount, 1);
+    });
+
+    testWidgets('the user can leave a Fertility preselection', (tester) async {
+      await _load(tester, _page(screening: lowConcentration));
+      expect(ids(), {'node/3'});
+
+      await _tapChip(tester, 'Urology');
+      await tester.pump();
+      expect(ids(), {'node/2', 'node/4'});
+    });
+  });
+
   testWidgets('chips filter markers on the client without a refetch', (
     tester,
   ) async {
