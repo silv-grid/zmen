@@ -24,11 +24,40 @@ function portOpen(port) {
   });
 }
 
-function runSeed(env = {}) {
-  return spawnSync('node', [SCRIPT], { env: { ...process.env, ...env }, encoding: 'utf8' });
+const PRELOAD = path.join(__dirname, 'no-network-preload.js');
+
+function hostPort(value, fallback) {
+  return Number((value || fallback).split(':').pop());
+}
+const FIRESTORE_PORT = hostPort(process.env.FIRESTORE_EMULATOR_HOST, 'localhost:8080');
+const AUTH_PORT = hostPort(process.env.FIREBASE_AUTH_EMULATOR_HOST, 'localhost:9099');
+
+function runSeed(env = {}, { noNetwork = false } = {}) {
+  const args = noNetwork ? ['--require', PRELOAD, SCRIPT] : [SCRIPT];
+  return spawnSync('node', args, { env: { ...process.env, ...env }, encoding: 'utf8', timeout: 20000 });
 }
 
 describe('seed script refuses non-emulator targets', () => {
+  const bad = [
+    'localhost:8080@example.com',
+    'user:pw@localhost:8080',
+    'localhost:8080/evil',
+    'localhost.example.com:8080',
+    '127.0.0.1.nip.io:8080',
+    'localhost:8080#x',
+    'localhost:abc',
+  ];
+  for (const key of ['FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) {
+    for (const value of bad) {
+      it(`refuses ${key}=${value} before any network call`, () => {
+        const r = runSeed({ [key]: value }, { noNetwork: true });
+        assert.strictEqual(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stderr, /Refusing/);
+        assert.doesNotMatch(r.stderr, /NETWORK-ATTEMPT/);
+      });
+    }
+  }
+
   it('rejects a non-local Firestore host', () => {
     const r = runSeed({ FIRESTORE_EMULATOR_HOST: 'example.com:8080' });
     assert.notStrictEqual(r.status, 0);
@@ -51,11 +80,11 @@ describe('seeded data', () => {
   let up;
 
   before(async () => {
-    up = (await portOpen(8080)) && (await portOpen(9099));
+    up = (await portOpen(FIRESTORE_PORT)) && (await portOpen(AUTH_PORT));
     if (!up) return;
     env = await initializeTestEnvironment({
       projectId: 'demo-zmen',
-      firestore: { host: 'localhost', port: 8080, rules: fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8') },
+      firestore: { host: 'localhost', port: FIRESTORE_PORT, rules: fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8') },
     });
   });
   after(async () => {
@@ -117,6 +146,24 @@ describe('seeded data', () => {
       assert.ok(history.some((h) => h.viscosity === null), 'skipped-viscosity entry missing');
       assert.ok(history.every((h) => h.createdAt.toDate() < new Date()));
     });
+
+    // Number types are pinned over REST: the SDK hides integer vs double.
+    const base = `http://localhost:${FIRESTORE_PORT}/v1/projects/demo-zmen/databases/(default)/documents/users/${UID}`;
+    for (const sub of ['history', 'pro_assessments']) {
+      const res = await fetch(`${base}/${sub}?pageSize=100`, { headers: { Authorization: 'Bearer owner' } });
+      const { documents } = await res.json();
+      assert.strictEqual(documents.length, ASSESSMENTS.length);
+      for (const d of documents) {
+        for (const f of ['phLevel', 'spermConcentration', 'viscosity']) {
+          const v = d.fields[f];
+          assert.ok(v.doubleValue !== undefined || v.nullValue !== undefined, `${sub}.${f} must be double or null: ${JSON.stringify(v)}`);
+          assert.strictEqual(v.integerValue, undefined, `${sub}.${f} stored as integer`);
+        }
+        if (sub === 'pro_assessments') {
+          assert.ok(d.fields.abnormalCount.integerValue !== undefined, 'abnormalCount must be integerValue');
+        }
+      }
+    }
 
     const owner = env.authenticatedContext(UID, { email_verified: true }).firestore();
     await assertSucceeds(getDocs(collection(owner, `users/${UID}/history`)));

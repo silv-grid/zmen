@@ -13,13 +13,26 @@ const { UID, EMAIL, PASSWORD, allDocs } = require('./fixtures');
 const PROJECT_ID = 'demo-zmen';
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
+// Returns "hostname:port" rebuilt from the parsed parts, never the raw value.
 function parseLocalHost(name, value) {
-  const idx = value.lastIndexOf(':');
-  const host = idx === -1 ? value : value.slice(0, idx);
-  if (!LOCAL_HOSTS.includes(host)) {
-    throw new Error(`Refusing to run: ${name}=${value} is not a localhost emulator`);
+  const refuse = () => new Error(`Refusing to run: ${name}=${value} is not a localhost emulator`);
+  let url;
+  try {
+    url = new URL(`http://${value}`);
+  } catch {
+    throw refuse();
   }
-  return value;
+  const ok =
+    LOCAL_HOSTS.includes(url.hostname) &&
+    url.username === '' &&
+    url.password === '' &&
+    url.pathname === '/' &&
+    url.search === '' &&
+    url.hash === '' &&
+    /^\d+$/.test(url.port) &&
+    !/[\/?#@\\]/.test(value);
+  if (!ok) throw refuse();
+  return `${url.hostname}:${url.port}`;
 }
 
 function guard(env = process.env) {
