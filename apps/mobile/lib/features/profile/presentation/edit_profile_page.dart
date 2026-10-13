@@ -215,11 +215,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           card: true,
           readOnly: true,
           prefixIcon: Icons.mail_outline,
-          suffixIcon: const Icon(
-            Icons.lock_outline,
-            size: 20,
-            color: AppColors.onSurfaceVariant,
-          ),
+          suffixIcon: const Icon(Icons.lock_outline),
           keyboardType: TextInputType.emailAddress,
         ),
         AppInputField(

@@ -101,8 +101,22 @@ class AppInputField extends StatelessWidget {
                 hintText: placeholder,
                 prefixIcon: prefixIcon == null
                     ? null
-                    : Icon(prefixIcon, color: AppColors.onSurfaceVariant),
-                suffixIcon: suffixIcon,
+                    : Icon(
+                        prefixIcon,
+                        size: card ? 20 : null,
+                        color: card
+                            ? context.zmen.navInactive
+                            : AppColors.onSurfaceVariant,
+                      ),
+                suffixIcon: card && suffixIcon != null
+                    ? IconTheme(
+                        data: IconThemeData(
+                          size: 20,
+                          color: context.zmen.navInactive,
+                        ),
+                        child: suffixIcon!,
+                      )
+                    : suffixIcon,
                 contentPadding: card
                     ? const EdgeInsets.symmetric(
                         horizontal: AppSpacing.md,
