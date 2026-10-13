@@ -6,6 +6,7 @@ import 'package:zmen_mobile/core/services/app_services.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
 import 'package:zmen_mobile/data/repositories/overpass_facility_repository.dart';
+import 'package:zmen_mobile/data/repositories/pro_assessment_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/data/services/geolocator_location_service.dart';
 import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
@@ -23,6 +24,10 @@ void main() {
         AppServices.createRealLocationService(),
         isA<GeolocatorLocationService>(),
       );
+      expect(
+        AppServices.createRealAssessmentRepository(),
+        isA<ProAssessmentRepository>(),
+      );
     });
 
     test('nothing in lib/ outside lib/data/ constructs a fake', () {
@@ -32,7 +37,8 @@ void main() {
         if (entity.path.startsWith('lib/data/')) continue;
         final text = entity.readAsStringSync();
         if (text.contains('FakeFacilityRepository') ||
-            text.contains('FakeLocationService')) {
+            text.contains('FakeLocationService') ||
+            text.contains('FakeProAssessmentRepository')) {
           offenders.add(entity.path);
         }
       }

@@ -11,6 +11,8 @@ import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
 import 'package:zmen_mobile/features/test/presentation/start_test_page.dart';
 
+import 'helpers/fake_app_services.dart';
+
 /// Thursday 1 October 2026, morning: the day in `ui/main/Home.png`.
 DateTime _clock() => DateTime(2026, 10, 1, 9);
 
@@ -49,6 +51,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
+      builder: fakeServicesBuilder,
       home: HomePage(
         historyStream: stream ?? () => Stream.value(_entries),
         fillMetrics: fill ?? (e) async => e,

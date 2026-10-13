@@ -5,6 +5,7 @@ import 'core/services/app_services.dart';
 import 'core/services/facility_actions.dart';
 import 'core/theme/theme.dart';
 import 'core/widgets/phone_frame.dart';
+import 'data/repositories/pro_assessment_repository.dart';
 import 'data/services/firebase_status.dart';
 import 'features/doctor/domain/facility_repository.dart';
 import 'features/doctor/domain/location_service.dart';
@@ -32,6 +33,8 @@ class _ZmenAppState extends State<ZmenApp> {
   final LocationService _locationService =
       AppServices.createRealLocationService();
   final UriLauncher _uriLauncher = AppServices.createRealUriLauncher();
+  final ProAssessmentRepository _assessmentRepository =
+      AppServices.createRealAssessmentRepository();
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +47,7 @@ class _ZmenAppState extends State<ZmenApp> {
         facilityRepository: _facilityRepository,
         locationService: _locationService,
         uriLauncher: _uriLauncher,
+        assessmentRepository: _assessmentRepository,
         child: PhoneFrame(child: child ?? const SizedBox.shrink()),
       ),
       home: const AuthGate(),
