@@ -35,6 +35,7 @@ import 'package:zmen_mobile/features/test/presentation/viscosity_test_page.dart'
 import 'helpers/bundled_fonts.dart';
 import 'helpers/sdk_fonts.dart';
 import 'helpers/stub_tile_provider.dart';
+import 'helpers/fake_app_services.dart';
 
 /// Renders each screen to a PNG so the layout can be reviewed without a
 /// device. Run with:
@@ -117,6 +118,7 @@ Future<void> _shoot(
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
+        builder: fakeServicesBuilder,
         home: page,
         debugShowCheckedModeBanner: false,
       ),

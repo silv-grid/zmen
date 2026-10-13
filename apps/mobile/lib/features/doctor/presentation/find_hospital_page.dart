@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/services/app_services.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../../data/repositories/fake_facility_repository.dart';
-import '../../../data/services/fake_location_service.dart';
 import '../domain/facility.dart';
 import '../domain/facility_relevance.dart';
 import '../domain/facility_repository.dart';
@@ -55,10 +54,9 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
   /// Where the map opens in browse mode (contract §4).
   static const _metroManila = (lat: 14.5995, lon: 120.9842);
 
-  late final FacilityRepository _repository =
-      widget.facilityRepository ?? FakeFacilityRepository();
-  late final LocationService _location =
-      widget.locationService ?? FakeLocationService();
+  late FacilityRepository _repository;
+  late LocationService _location;
+  bool _servicesResolved = false;
   final _map = MapController();
   final _search = TextEditingController();
 
@@ -79,6 +77,17 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
   late FacilityFilter _filter = defaultFilterFor(widget.screeningContext);
   String? _selectedId;
   final _cardKeys = <String, GlobalKey>{};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_servicesResolved) return;
+    _servicesResolved = true;
+    _repository =
+        widget.facilityRepository ?? AppServices.of(context).facilityRepository;
+    _location =
+        widget.locationService ?? AppServices.of(context).locationService;
+  }
 
   @override
   void dispose() {

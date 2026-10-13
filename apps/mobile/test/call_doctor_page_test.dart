@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
+import 'helpers/fake_app_services.dart';
 import 'package:zmen_mobile/data/models/risk_level.dart';
 import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
@@ -330,7 +331,11 @@ void main() {
 
     testWidgets('the no-arg constructor builds', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(theme: AppTheme.light, home: const CallDoctorPage()),
+        MaterialApp(
+          theme: AppTheme.light,
+          builder: fakeServicesBuilder,
+          home: const CallDoctorPage(),
+        ),
       );
       expect(find.text('Direct Clinical Consultation'), findsOneWidget);
     });
