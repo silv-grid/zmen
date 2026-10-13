@@ -186,6 +186,28 @@ firebase emulators:exec --project demo-zmen --only auth,firestore "<command>"
 `scripts/verify.sh` probes ports 8080 and 9099 on localhost and runs its
 emulator steps only when both answer.
 
+### Seeded test user
+
+The app has no fake data of its own. To see History, Home trends and reports
+populated, seed one test account into the running emulator:
+
+```bash
+cd firebase
+npm run seed
+```
+
+Credentials (**emulator-only**, meaningless anywhere else):
+`tester@zmen.test` / `zmen-test-123`, UID `seed-test-user`, email verified.
+
+It creates the `/users/{uid}` profile, 6 `history` entries over about 5 weeks
+(including a pH 8.1 outlier, one skipped viscosity, one BPH result) and the 6
+matching `pro_assessments`. Documents use fixed IDs and are created through
+the user's own ID token, so `firestore.rules` apply. Running it again is safe:
+existing documents are never overwritten ("0 created, 13 already present").
+The script refuses any host that is not localhost and any project other than
+`demo-zmen`. To start over, clear the emulator data (Emulator UI, or restart).
+Fixtures are in `firebase/seed/fixtures.js`.
+
 ### Pointing the app at the emulator
 
 ```bash

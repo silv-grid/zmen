@@ -3,7 +3,8 @@
   "private": true,
   "description": "Firestore security rules tests. Needs the Firebase emulator on localhost:8080.",
   "scripts": {
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "seed": "node seed/seed-test-user.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^3.0.4",
