@@ -103,6 +103,7 @@ Future<void> _shoot(
   Widget page, {
   Size size = const Size(393, 852), // the design's reference frame
   bool settle = true,
+  Future<void> Function()? beforeShot,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -135,6 +136,8 @@ Future<void> _shoot(
         await tester.pump(const Duration(milliseconds: 250));
       }
     }
+
+    await beforeShot?.call();
 
     await expectLater(
       find.byType(MaterialApp),
@@ -341,6 +344,32 @@ void main() {
       settle: false,
     ),
   );
+  testWidgets('semen_test_denied', (t) async {
+    // Camera permission denied: the picker throws, then Capture is tapped.
+    const channel = MethodChannel('plugins.flutter.io/image_picker');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          channel,
+          (_) async => throw PlatformException(code: 'camera_access_denied'),
+        );
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    await _shoot(
+      t,
+      'semen_test_denied',
+      SemenTestPage(flowState: TestFlowState(phLevel: 7.2)),
+      settle: false,
+      beforeShot: () async {
+        await t.runAsync(() async {
+          await t.tap(find.text('Capture'));
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        });
+        await t.pump();
+      },
+    );
+  });
   testWidgets('maps', (t) async {
     // Fakes and stub tiles: no plugin channel and no network. Tiles are
     // transparent, so the map shows its background colour and the markers.
