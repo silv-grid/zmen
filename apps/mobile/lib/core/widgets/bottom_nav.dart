@@ -20,10 +20,10 @@ class BottomNav extends StatelessWidget {
   final VoidCallback onTestPressed;
 
   static const barHeight = 64.0;
-  static const fabSize = 56.0;
+  static const fabSize = 48.0;
 
   /// How far the FAB rises above the bar.
-  static const fabRise = 20.0;
+  static const fabRise = 3.0;
 
   static const _items = [
     (icon: Icons.home_outlined, active: Icons.home, label: 'Home'),
@@ -187,7 +187,7 @@ class _TestFab extends StatelessWidget {
               dimension: BottomNav.fabSize,
               child: Icon(
                 Icons.science_outlined,
-                size: 26,
+                size: 22,
                 color: Colors.white,
               ),
             ),
