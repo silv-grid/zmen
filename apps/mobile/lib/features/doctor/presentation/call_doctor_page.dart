@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/services/app_services.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../../data/repositories/fake_facility_repository.dart';
-import '../../../data/services/fake_location_service.dart';
 import '../domain/facility.dart';
 import '../domain/facility_relevance.dart';
 import '../domain/facility_repository.dart';
@@ -72,8 +71,8 @@ class CallDoctorPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repository = facilityRepository ?? FakeFacilityRepository();
-    final location = locationService ?? FakeLocationService();
+    final repository = facilityRepository ?? AppServices.of(context).facilityRepository;
+    final location = locationService ?? AppServices.of(context).locationService;
     final scheme = Theme.of(context).colorScheme;
     // The PNG's "Call Telehealth Specialist Now" slot: there is no telehealth,
     // so it opens the phone's own dialer (D4).

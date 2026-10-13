@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/router/main_shell.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
+import 'helpers/fake_app_services.dart';
 import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
@@ -9,7 +10,11 @@ import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
 import 'package:zmen_mobile/features/test/presentation/start_test_page.dart';
 
-Widget _host() => MaterialApp(theme: AppTheme.light, home: const MainShell());
+Widget _host() => MaterialApp(
+  theme: AppTheme.light,
+  builder: fakeServicesBuilder,
+  home: const MainShell(),
+);
 
 void main() {
   group('MainShell navigation', () {
