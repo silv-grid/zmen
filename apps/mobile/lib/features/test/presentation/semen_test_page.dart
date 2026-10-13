@@ -1,12 +1,14 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../data/services/ai_client.dart';
 import '../../../data/services/image_source_policy.dart';
 import '../domain/test_flow_state.dart';
+import 'camera_denied_panel.dart';
 import 'capture_phase_layout.dart';
 import 'viscosity_test_page.dart';
 
@@ -31,23 +33,38 @@ class _SemenTestPageState extends State<SemenTestPage> {
   Uint8List? _imageBytes;
   bool _loading = false;
   String? _error;
+  bool _cameraDenied = false;
 
-  Future<void> _capture() async {
-    setState(() => _error = null);
+  Future<void> _capture({ImageSource? source}) async {
+    setState(() {
+      _error = null;
+      _cameraDenied = false;
+    });
     try {
       final picked = await _picker.pickImage(
-        source: scanImageSource(),
+        source: source ?? scanImageSource(),
         maxWidth: 1600,
         imageQuality: 85,
       );
       if (picked == null) return;
 
       final bytes = await picked.readAsBytes();
+      if (!mounted) return;
       setState(() {
         _image = picked;
         _imageBytes = bytes;
       });
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (e.code == 'camera_access_denied') {
+          _cameraDenied = true;
+        } else {
+          _error = 'Could not open the camera: $e';
+        }
+      });
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = 'Could not open the camera: $e');
     }
   }
@@ -113,14 +130,26 @@ class _SemenTestPageState extends State<SemenTestPage> {
           style: AppTypography.body,
         ),
       ],
-      viewportContent: _imageBytes == null
-          ? null
-          : Image.memory(_imageBytes!, fit: BoxFit.cover),
+      viewportContent: _viewportContent(),
       error: _error,
       hasImage: _image != null,
       loading: _loading,
       onCapture: _capture,
       onContinue: _analyze,
     );
+  }
+
+  Widget? _viewportContent() {
+    final data = _imageBytes;
+    if (data != null) return Image.memory(data, fit: BoxFit.cover);
+    if (_cameraDenied) {
+      return CameraDeniedPanel(
+        message:
+            'Camera access is off. Allow it in your device settings, or '
+            'choose a semen image from your gallery.',
+        onChooseGallery: () => _capture(source: ImageSource.gallery),
+      );
+    }
+    return null;
   }
 }

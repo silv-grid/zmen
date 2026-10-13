@@ -300,4 +300,115 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ViscosityTestPage), findsOneWidget);
   });
+
+  group('camera permission denied', () {
+    const denied = 'camera_access_denied';
+
+    /// Camera (source 0) throws [cameraCode]; the gallery (source 1) returns
+    /// [gallery].
+    void stubCamera({String cameraCode = denied, String? gallery}) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_pickerChannel, (call) async {
+            if (call.method != 'pickImage') return null;
+            if (call.arguments['source'] == 0) {
+              throw PlatformException(code: cameraCode);
+            }
+            return gallery;
+          });
+    }
+
+    testWidgets('shows the explanation and a gallery fallback', (tester) async {
+      stubCamera();
+      await _pump(tester, _client());
+
+      await _tapAsync(tester, find.text('Capture'));
+
+      expect(find.textContaining('Camera access is off'), findsOneWidget);
+      expect(find.text('Choose from gallery'), findsOneWidget);
+      expect(find.textContaining('Could not open the camera'), findsNothing);
+      expect(find.text('Continue'), findsNothing);
+    });
+
+    testWidgets('choosing from the gallery shows the photo and Continue', (
+      tester,
+    ) async {
+      stubCamera(gallery: _file.path);
+      await _pump(tester, _client());
+      await _tapAsync(tester, find.text('Capture'));
+
+      await _tapAsync(tester, find.text('Choose from gallery'));
+
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+      expect(find.text('Choose from gallery'), findsNothing);
+      expect(find.textContaining('Camera access is off'), findsNothing);
+    });
+
+    testWidgets(
+      'a cancelled gallery returns to the empty state without an error',
+      (tester) async {
+        stubCamera();
+        await _pump(tester, _client());
+        await _tapAsync(tester, find.text('Capture'));
+
+        await _tapAsync(tester, find.text('Choose from gallery'));
+
+        expect(find.textContaining('Camera access is off'), findsNothing);
+        expect(find.textContaining('Could not open the camera'), findsNothing);
+        expect(find.byType(Image), findsNothing);
+        expect(find.text('Capture'), findsOneWidget);
+      },
+    );
+
+    testWidgets('another picker failure shows the generic error', (
+      tester,
+    ) async {
+      stubCamera(cameraCode: 'camera_unavailable');
+      await _pump(tester, _client());
+
+      await _tapAsync(tester, find.text('Capture'));
+
+      expect(find.textContaining('Could not open the camera'), findsOneWidget);
+      expect(find.text('Choose from gallery'), findsNothing);
+      expect(find.textContaining('Camera access is off'), findsNothing);
+    });
+
+    testWidgets('a successful retry clears the denied state', (tester) async {
+      var allowed = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_pickerChannel, (call) async {
+            if (call.method != 'pickImage') return null;
+            if (!allowed) throw PlatformException(code: denied);
+            return _file.path;
+          });
+      await _pump(tester, _client());
+      await _tapAsync(tester, find.text('Capture'));
+      expect(find.text('Choose from gallery'), findsOneWidget);
+
+      allowed = true;
+      await _tapAsync(tester, find.text('Capture'));
+
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.text('Choose from gallery'), findsNothing);
+    });
+
+    testWidgets('denied then gallery then Continue keeps the same call and '
+        'hand-off', (tester) async {
+      stubCamera(gallery: _file.path);
+      await _pump(tester, _client(body: {'concentration': 42.5}));
+      await _tapAsync(tester, find.text('Capture'));
+      await _tapAsync(tester, find.text('Choose from gallery'));
+
+      await _tapAsync(tester, find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      expect(_spermCountCalls, 1);
+      final next = tester.widget<ViscosityTestPage>(
+        find.byType(ViscosityTestPage),
+      );
+      expect(next.flowState.phLevel, 7.4);
+      expect(next.flowState.spermConcentration, 42.5);
+      expect(next.flowState.semenImage?.path, _file.path);
+    });
+  });
 }
