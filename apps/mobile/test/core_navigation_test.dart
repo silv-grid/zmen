@@ -126,7 +126,7 @@ void main() {
       final screenCentre = tester.getCenter(find.byType(Scaffold)).dx;
       final fab = find.byKey(const ValueKey('bottom-nav-fab'));
       expect(tester.getCenter(fab).dx, closeTo(screenCentre, 0.5));
-      expect(tester.getSize(fab), const Size(56, 56));
+      expect(tester.getSize(fab), const Size(48, 48));
 
       final homeX = tester.getCenter(find.text('Home')).dx;
       final historyX = tester.getCenter(find.text('History')).dx;
@@ -141,7 +141,10 @@ void main() {
       final barTop = tester
           .getTopLeft(find.byKey(const ValueKey('bottom-nav-bar')))
           .dy;
-      expect(tester.getTopLeft(fab).dy, lessThan(barTop));
+      final fabTop = tester.getTopLeft(fab).dy;
+      expect(fabTop, lessThan(barTop));
+      // ...but only slightly, as in ui/main/Home.png (about 3-4 dp).
+      expect(barTop - fabTop, lessThanOrEqualTo(6));
     });
 
     testWidgets('FAB uses the primaryAction fill', (tester) async {
