@@ -8,10 +8,16 @@ import 'package:zmen_mobile/features/history/presentation/history_page.dart';
 import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
 
+import 'helpers/fake_app_services.dart';
+
 /// ELE-45 QA additions. Kept apart from main_shell_test.dart so Frontend's own
 /// tests are not edited. They close the gaps found while mutating the shell.
 
-Widget _host() => MaterialApp(theme: AppTheme.light, home: const MainShell());
+Widget _host() => MaterialApp(
+  theme: AppTheme.light,
+  builder: fakeServicesBuilder,
+  home: const MainShell(),
+);
 
 Finder _inBar(String label) => find.descendant(
   of: find.byKey(const ValueKey('bottom-nav-bar')),
