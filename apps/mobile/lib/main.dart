@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'core/router/auth_gate.dart';
 import 'core/services/app_services.dart';
+import 'core/services/facility_actions.dart';
 import 'core/theme/theme.dart';
 import 'core/widgets/phone_frame.dart';
 import 'data/services/firebase_status.dart';
@@ -30,6 +31,7 @@ class _ZmenAppState extends State<ZmenApp> {
       AppServices.createRealFacilityRepository();
   final LocationService _locationService =
       AppServices.createRealLocationService();
+  final UriLauncher _uriLauncher = AppServices.createRealUriLauncher();
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +43,7 @@ class _ZmenAppState extends State<ZmenApp> {
       builder: (context, child) => AppServices(
         facilityRepository: _facilityRepository,
         locationService: _locationService,
+        uriLauncher: _uriLauncher,
         child: PhoneFrame(child: child ?? const SizedBox.shrink()),
       ),
       home: const AuthGate(),

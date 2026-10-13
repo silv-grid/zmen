@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/repositories/overpass_facility_repository.dart';
 import '../../data/services/geolocator_location_service.dart';
 import '../../features/doctor/domain/facility_repository.dart';
 import '../../features/doctor/domain/location_service.dart';
+import 'facility_actions.dart';
 
 /// The app's shared services, provided once above the navigator by `ZmenApp`.
 ///
@@ -15,6 +17,7 @@ class AppServices extends InheritedWidget {
     super.key,
     required this.facilityRepository,
     required this.locationService,
+    required this.uriLauncher,
     required super.child,
   });
 
@@ -24,9 +27,13 @@ class AppServices extends InheritedWidget {
       OverpassFacilityRepository();
   static LocationService createRealLocationService() =>
       GeolocatorLocationService();
+  static UriLauncher createRealUriLauncher() => launchUrl;
 
   final FacilityRepository facilityRepository;
   final LocationService locationService;
+
+  /// Opens `tel:` and `geo:` URIs; tests record instead of launching.
+  final UriLauncher uriLauncher;
 
   static AppServices of(BuildContext context) {
     final services = context.dependOnInheritedWidgetOfExactType<AppServices>();
@@ -41,5 +48,6 @@ class AppServices extends InheritedWidget {
   @override
   bool updateShouldNotify(AppServices old) =>
       facilityRepository != old.facilityRepository ||
-      locationService != old.locationService;
+      locationService != old.locationService ||
+      uriLauncher != old.uriLauncher;
 }
