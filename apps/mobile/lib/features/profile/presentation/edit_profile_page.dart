@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme.dart';
@@ -7,9 +6,45 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/services/firebase_status.dart';
 
+/// What the page shows and writes. [email] is display-only.
+class EditProfileData {
+  const EditProfileData({
+    this.name = '',
+    this.age = '',
+    this.address = '',
+    this.email,
+    this.loadFailed = false,
+  });
+
+  final String name;
+  final String age;
+  final String address;
+  final String? email;
+
+  /// The saved details could not be read; the other fields hold whatever the
+  /// auth profile supplied.
+  final bool loadFailed;
+}
+
+/// A save that cannot start, with a message that is safe to show as is.
+class EditProfileException implements Exception {
+  const EditProfileException(this.message);
+
+  final String message;
+}
+
+typedef EditProfileLoader = Future<EditProfileData> Function();
+typedef EditProfileSaver = Future<void> Function(EditProfileData data);
+
 /// Matches `EditProfile_Page`: the editable fields shown on the profile card.
+///
+/// Only the fields that exist today are shown (decision D5). [loadProfile] and
+/// [saveProfile] default to the Firestore reads and writes; tests inject fakes.
 class EditProfilePage extends StatefulWidget {
-  const EditProfilePage({super.key});
+  const EditProfilePage({super.key, this.loadProfile, this.saveProfile});
+
+  final EditProfileLoader? loadProfile;
+  final EditProfileSaver? saveProfile;
 
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();
@@ -19,16 +54,20 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final _name = TextEditingController();
   final _age = TextEditingController();
   final _address = TextEditingController();
+  final _email = TextEditingController();
 
   bool _loading = true;
+  bool _loadFailed = false;
   bool _saving = false;
   String? _message;
-
-  User? get _user => AuthRepository().currentUser;
+  bool _messageIsError = false;
 
   @override
   void initState() {
     super.initState();
+    for (final c in [_name, _age, _address]) {
+      c.addListener(_onEdited);
+    }
     _load();
   }
 
@@ -37,107 +76,325 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _name.dispose();
     _age.dispose();
     _address.dispose();
+    _email.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    final user = _user;
-    _name.text = user?.displayName ?? '';
+  void _onEdited() {
+    if (!mounted) return;
+    setState(() => _message = null);
+  }
 
-    if (user != null) {
-      try {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
-        final data = doc.data();
-        _age.text = data?['age']?.toString() ?? '';
-        _address.text = data?['address'] as String? ?? '';
-      } catch (_) {
-        // Offline or unconfigured Firebase — fall back to the auth profile.
-      }
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
+
+    EditProfileData data;
+    try {
+      data = await (widget.loadProfile ?? _defaultLoad)();
+    } catch (_) {
+      data = const EditProfileData(loadFailed: true);
+    }
+    if (!mounted) return;
+
+    // A retry must not overwrite what the user already typed.
+    void fill(TextEditingController c, String value) {
+      if (c.text.isEmpty) c.text = value;
     }
 
-    if (mounted) setState(() => _loading = false);
+    fill(_name, data.name);
+    fill(_age, data.age);
+    fill(_address, data.address);
+    _email.text = data.email ?? '';
+
+    setState(() {
+      _loading = false;
+      _loadFailed = data.loadFailed;
+    });
   }
 
   Future<void> _save() async {
-    final user = _user;
-    if (user == null) {
-      setState(
-        () => _message = FirebaseStatus.isReady
-            ? 'You are not signed in.'
-            : FirebaseStatus.notConfiguredMessage,
-      );
-      return;
-    }
-
     setState(() {
       _saving = true;
       _message = null;
     });
 
+    final data = EditProfileData(
+      name: _name.text.trim(),
+      age: _age.text.trim(),
+      address: _address.text.trim(),
+    );
+
     try {
-      await user.updateDisplayName(_name.text.trim());
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .update({
-            'displayName': _name.text.trim(),
-            'age': _age.text.trim(),
-            'address': _address.text.trim(),
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
-      if (mounted) setState(() => _message = 'Saved.');
-    } catch (e) {
-      if (mounted) setState(() => _message = 'Could not save: $e');
+      await (widget.saveProfile ?? _defaultSave)(data);
+      if (mounted) {
+        setState(() {
+          _message = 'Saved.';
+          _messageIsError = false;
+        });
+      }
+    } on EditProfileException catch (e) {
+      if (mounted) {
+        setState(() {
+          _message = e.message;
+          _messageIsError = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _message = 'Could not save your changes. Please try again.';
+          _messageIsError = true;
+        });
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
+  /// Required, once trimmed.
+  String? get _nameError =>
+      _name.text.trim().isEmpty ? 'Enter a username.' : null;
+
+  /// Optional; when present, a whole number from 1 to 120.
+  String? get _ageError {
+    final text = _age.text.trim();
+    if (text.isEmpty) return null;
+    final value = int.tryParse(text);
+    if (value == null || value < 1 || value > 120) {
+      return 'Enter an age from 1 to 120.';
+    }
+    return null;
+  }
+
+  bool get _valid => _nameError == null && _ageError == null;
+
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return const Scaffold(
-        backgroundColor: AppColors.surface,
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
+    final canSave = !_loading && !_saving && _valid;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: const Text('Edit Profile'),
-      ),
+      appBar: const AppTopBar(title: 'Edit Profile'),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppInputField(label: 'Username', controller: _name),
-              AppInputField(
-                label: 'Age',
-                controller: _age,
-                keyboardType: TextInputType.number,
-              ),
-              AppInputField(label: 'Address', controller: _address),
-              if (_message != null) ...[
-                Text(_message!, style: AppTypography.caption),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              PrimaryButton(
-                label: 'Save Changes',
-                loading: _saving,
-                onPressed: _save,
-              ),
-            ],
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.pageGutter,
+            AppSpacing.xl,
+            AppSpacing.pageGutter,
+            AppSpacing.xl,
           ),
+          child: _loading ? const _FieldSkeletons() : _form(canSave),
         ),
       ),
     );
   }
+
+  Widget _form(bool canSave) {
+    final messageColor = _messageIsError
+        ? AppColors.error
+        : AppColors.onPrimaryContainer;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_loadFailed) _LoadErrorRow(onRetry: _load),
+        AppInputField(
+          label: 'Username',
+          controller: _name,
+          card: true,
+          prefixIcon: Icons.badge_outlined,
+          errorText: _nameError,
+          enabled: !_saving,
+        ),
+        AppInputField(
+          label: 'Email Address',
+          controller: _email,
+          card: true,
+          readOnly: true,
+          prefixIcon: Icons.mail_outline,
+          suffixIcon: const Icon(
+            Icons.lock_outline,
+            size: 20,
+            color: AppColors.onSurfaceVariant,
+          ),
+          keyboardType: TextInputType.emailAddress,
+        ),
+        AppInputField(
+          label: 'Age',
+          controller: _age,
+          card: true,
+          prefixIcon: Icons.cake_outlined,
+          keyboardType: TextInputType.number,
+          errorText: _ageError,
+          enabled: !_saving,
+        ),
+        AppInputField(
+          label: 'Address',
+          controller: _address,
+          card: true,
+          prefixIcon: Icons.location_on_outlined,
+          multiline: true,
+          keyboardType: TextInputType.streetAddress,
+          enabled: !_saving,
+        ),
+        if (_message != null) ...[
+          Text(
+            _message!,
+            style: AppTypography.caption.copyWith(
+              color: messageColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        PrimaryButton(
+          label: 'Save Changes',
+          icon: Icons.check,
+          iconTrailing: true,
+          tone: PrimaryButtonTone.action,
+          loading: _saving,
+          onPressed: canSave ? _save : null,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Center(
+          child: TextButton(
+            onPressed: _saving ? null : () => Navigator.of(context).maybePop(),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.onSurfaceVariant,
+              minimumSize: const Size(48, 48),
+              textStyle: AppTypography.button,
+            ),
+            child: const Text('Cancel'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Non-blocking: the fields below stay editable.
+class _LoadErrorRow extends StatelessWidget {
+  const _LoadErrorRow({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, size: 18, color: AppColors.error),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              'Could not load your saved details.',
+              style: AppTypography.caption.copyWith(color: AppColors.error),
+            ),
+          ),
+          TextButton(
+            onPressed: onRetry,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              textStyle: AppTypography.button,
+            ),
+            child: const Text('Retry'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Four field-shaped placeholders while the profile loads.
+class _FieldSkeletons extends StatelessWidget {
+  const _FieldSkeletons();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading profile',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < 4; i++) ...[
+            Container(
+              width: 80,
+              height: 12,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(AppSpacing.xxs),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Container(
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppSpacing.xxs),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// The two functions below are the page's original Firestore reads and writes,
+// moved here unchanged: same calls, same map keys, same value types.
+
+Future<EditProfileData> _defaultLoad() async {
+  final user = AuthRepository().currentUser;
+  var age = '';
+  var address = '';
+  var loadFailed = false;
+
+  if (user != null) {
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+      final data = doc.data();
+      age = data?['age']?.toString() ?? '';
+      address = data?['address'] as String? ?? '';
+    } catch (_) {
+      // Offline or unconfigured Firebase: fall back to the auth profile and
+      // let the page offer a retry.
+      loadFailed = true;
+    }
+  }
+
+  return EditProfileData(
+    name: user?.displayName ?? '',
+    age: age,
+    address: address,
+    email: user?.email,
+    loadFailed: loadFailed,
+  );
+}
+
+Future<void> _defaultSave(EditProfileData data) async {
+  final user = AuthRepository().currentUser;
+  if (user == null) {
+    throw EditProfileException(
+      FirebaseStatus.isReady
+          ? 'You are not signed in.'
+          : FirebaseStatus.notConfiguredMessage,
+    );
+  }
+
+  await user.updateDisplayName(data.name);
+  await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+    'displayName': data.name,
+    'age': data.age,
+    'address': data.address,
+    'updatedAt': FieldValue.serverTimestamp(),
+  });
 }

@@ -20,6 +20,12 @@ class AppInputField extends StatelessWidget {
     this.onSubmitted,
     this.autofillHints,
     this.enabled = true,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.readOnly = false,
+    this.helperText,
+    this.card = false,
+    this.multiline = false,
   });
 
   final TextEditingController controller;
@@ -32,6 +38,26 @@ class AppInputField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final Iterable<String>? autofillHints;
   final bool enabled;
+
+  /// Leading icon inside the field (Edit Profile).
+  final IconData? prefixIcon;
+
+  /// Trailing widget inside the field, such as a lock on a read-only value.
+  final Widget? suffixIcon;
+
+  /// Shows the value but ignores input; the field stays focusable for
+  /// selecting and screen readers, unlike [enabled] = false.
+  final bool readOnly;
+
+  /// Small note under the field.
+  final String? helperText;
+
+  /// Borderless white card styling used by Edit Profile. The default outlined
+  /// style is what login and signup render.
+  final bool card;
+
+  /// Grows with the text instead of scrolling a single line.
+  final bool multiline;
 
   @override
   Widget build(BuildContext context) {
@@ -67,9 +93,32 @@ class AppInputField extends StatelessWidget {
               onSubmitted: onSubmitted,
               autofillHints: autofillHints,
               enabled: enabled,
+              readOnly: readOnly,
+              minLines: 1,
+              maxLines: multiline ? null : 1,
               style: AppTypography.body,
               decoration: InputDecoration(
                 hintText: placeholder,
+                prefixIcon: prefixIcon == null
+                    ? null
+                    : Icon(prefixIcon, color: AppColors.onSurfaceVariant),
+                suffixIcon: suffixIcon,
+                contentPadding: card
+                    ? const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: 13,
+                      )
+                    : null,
+                border: card ? _cardBorder : null,
+                enabledBorder: card ? _cardBorder : null,
+                focusedBorder: card
+                    ? _cardOutline(AppColors.primary, 1.6)
+                    : null,
+                disabledBorder: card ? _cardBorder : null,
+                errorBorder: card ? _cardOutline(AppColors.error, 1) : null,
+                focusedErrorBorder: card
+                    ? _cardOutline(AppColors.error, 1.6)
+                    : null,
                 // The theme's placeholder colour must clear 4.5:1 like any
                 // other text, so it uses the secondary text token.
                 hintStyle: AppTypography.body.copyWith(
@@ -79,8 +128,25 @@ class AppInputField extends StatelessWidget {
               ),
             ),
           ),
+          if (helperText != null) ...[
+            const SizedBox(height: AppSpacing.xxs),
+            Text(helperText!, style: AppTypography.caption),
+          ],
         ],
       ),
     );
   }
+
+  static OutlineInputBorder _cardOutline(Color color, double width) =>
+      OutlineInputBorder(
+        borderRadius: _cardRadius,
+        borderSide: BorderSide(color: color, width: width),
+      );
+
+  static const _cardRadius = BorderRadius.all(Radius.circular(AppSpacing.xxs));
+
+  static const _cardBorder = OutlineInputBorder(
+    borderRadius: _cardRadius,
+    borderSide: BorderSide.none,
+  );
 }
