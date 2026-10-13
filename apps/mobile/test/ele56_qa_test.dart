@@ -175,12 +175,14 @@ void main() {
         _findHospital([_f(phone: '+63 2 8123 4567')]),
         launcher.call,
       );
-      await tester.tap(_in('facility-card-node/9', 'Directions'));
+      await tester.tap(_in('facility-card-node/9', 'Call'));
       await tester.pump();
+      expect(find.text("Couldn't open the phone dialer."), findsOneWidget);
       await tester.tap(_in('facility-card-node/9', 'Directions'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text("Couldn't open maps."), findsOneWidget);
+      expect(find.text("Couldn't open the phone dialer."), findsNothing);
       expect(launcher.launched, hasLength(2));
     });
 
