@@ -298,7 +298,20 @@ void main() {
   testWidgets('terms', (t) => _shoot(t, 'terms', const TermsPage()));
   testWidgets(
     'edit_profile',
-    (t) => _shoot(t, 'edit_profile', const EditProfilePage()),
+    (t) => _shoot(
+      t,
+      'edit_profile',
+      _Pushed(
+        EditProfilePage(
+          loadProfile: () async => const EditProfileData(
+            name: 'Marcus Vance',
+            age: '35',
+            address: '742 Evergreen Terrace, Springfield, OR 97477',
+            email: 'marcus.vance@example.com',
+          ),
+        ),
+      ),
+    ),
   );
   testWidgets(
     'history',
