@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/services/app_services.dart';
+import '../../../core/services/facility_actions.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../domain/facility.dart';
@@ -192,6 +193,18 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
   }
 
   /// Card tap: select it and center the map on its marker.
+  void _call(Facility f) {
+    final handler = widget.onCall;
+    if (handler != null) return handler(f);
+    callFacility(context, f);
+  }
+
+  void _directions(Facility f) {
+    final handler = widget.onDirections;
+    if (handler != null) return handler(f);
+    directionsToFacility(context, f);
+  }
+
   void _selectCard(Facility f) {
     setState(() => _selectedId = f.id);
     _map.move(LatLng(f.lat, f.lon), _map.camera.zoom);
@@ -217,8 +230,8 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
       distanceLabel: facilityDistanceLabel(f),
       typeIcon: facilityTypeIcon(f.type),
       address: f.address,
-      onCall: f.phone == null ? null : () => widget.onCall?.call(f),
-      onDirections: () => widget.onDirections?.call(f),
+      onCall: f.phone == null ? null : () => _call(f),
+      onDirections: () => _directions(f),
     );
   }
 
@@ -294,8 +307,8 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
           selectedId: _selectedId,
           cardKeys: _cardKeys,
           onSelect: _selectCard,
-          onCall: (f) => widget.onCall?.call(f),
-          onDirections: (f) => widget.onDirections?.call(f),
+          onCall: _call,
+          onDirections: _directions,
         ),
       ],
     ];

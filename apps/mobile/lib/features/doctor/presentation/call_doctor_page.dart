@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/services/app_services.dart';
+import '../../../core/services/facility_actions.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../domain/facility.dart';
@@ -61,17 +61,16 @@ class CallDoctorPage extends StatelessWidget {
   final void Function(Facility facility)? onCall;
   final VoidCallback? onOpenDialer;
 
-  void _call(Facility f) {
+  void _call(BuildContext context, Facility f) {
     final handler = onCall;
     if (handler != null) return handler(f);
-    final number = f.phone?.replaceAll(RegExp(r'[^\d+]'), '');
-    if (number == null || number.isEmpty) return;
-    launchUrl(Uri(scheme: 'tel', path: number));
+    callFacility(context, f);
   }
 
   @override
   Widget build(BuildContext context) {
-    final repository = facilityRepository ?? AppServices.of(context).facilityRepository;
+    final repository =
+        facilityRepository ?? AppServices.of(context).facilityRepository;
     final location = locationService ?? AppServices.of(context).locationService;
     final scheme = Theme.of(context).colorScheme;
     // The PNG's "Call Telehealth Specialist Now" slot: there is no telehealth,
@@ -80,7 +79,7 @@ class CallDoctorPage extends StatelessWidget {
       key: const Key('dialer-button'),
       label: 'Open phone dialer',
       icon: Icons.phone_outlined,
-      onPressed: onOpenDialer ?? () => launchUrl(Uri.parse('tel:')),
+      onPressed: onOpenDialer ?? () => openDialer(context),
     );
 
     return Scaffold(
@@ -116,7 +115,7 @@ class CallDoctorPage extends StatelessWidget {
                 position: position,
                 repository: repository,
                 screeningContext: screeningContext,
-                onCall: _call,
+                onCall: (f) => _call(context, f),
                 dialer: dialer,
               ),
             ),
