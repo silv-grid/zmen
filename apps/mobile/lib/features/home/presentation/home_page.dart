@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/services/app_services.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/history_entry.dart';
@@ -50,7 +51,8 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   static const _historyLimit = 8;
 
-  late final ProAssessmentRepository _repository = ProAssessmentRepository();
+  ProAssessmentRepository get _repository =>
+      AppServices.of(context).assessmentRepository;
 
   StreamSubscription<List<HistoryEntry>>? _subscription;
   _Load _load = _Load.loading;
@@ -62,9 +64,14 @@ class _HomePageState extends State<HomePage> {
 
   DateTime get _now => (widget.clock ?? DateTime.now)();
 
+  bool _subscribed = false;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Not initState: AppServices is an inherited widget. Subscribed once.
+    if (_subscribed) return;
+    _subscribed = true;
     _subscribe();
   }
 

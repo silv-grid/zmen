@@ -13,6 +13,8 @@ import 'package:zmen_mobile/features/test/presentation/capture_phase_layout.dart
 import 'package:zmen_mobile/features/test/presentation/finished_test_page.dart';
 import 'package:zmen_mobile/features/test/presentation/viscosity_test_page.dart';
 
+import 'helpers/fake_app_services.dart';
+
 final _requests = <Map<String, dynamic>>[];
 
 AiClient _client({Map<String, dynamic>? body, int status = 200}) {
@@ -40,6 +42,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
+      builder: fakeServicesBuilder,
       home: ViscosityTestPage(
         flowState:
             flowState ?? TestFlowState(phLevel: 7.2, spermConcentration: 61),

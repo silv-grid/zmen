@@ -1,10 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/services/app_services.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/history_entry.dart';
-import '../../../data/repositories/pro_assessment_repository.dart';
 import '../../test/domain/test_flow_state.dart';
 import '../../test/presentation/test_result_page.dart';
 
@@ -26,8 +26,15 @@ class HistoryDetailPage extends StatefulWidget {
 
 class _HistoryDetailPageState extends State<HistoryDetailPage> {
   /// Fetched once, not in `build`, so a rebuild does not refetch.
-  late final Future<Map<String, dynamic>?> _assessment =
-      ProAssessmentRepository().getAssessment(widget.entry.sourceId);
+  Future<Map<String, dynamic>?>? _assessment;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _assessment ??= AppServices.of(
+      context,
+    ).assessmentRepository.getAssessment(widget.entry.sourceId);
+  }
 
   @override
   Widget build(BuildContext context) {

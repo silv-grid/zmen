@@ -8,6 +8,8 @@ import 'package:zmen_mobile/features/history/presentation/history_data.dart';
 import 'package:zmen_mobile/features/history/presentation/history_detail_page.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
 
+import 'helpers/fake_app_services.dart';
+
 /// Thursday 1 October 2026, morning: the day in `ui/main/History.png`.
 DateTime _clock() => DateTime(2026, 10, 1, 9, 30);
 
@@ -48,6 +50,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
+      builder: fakeServicesBuilder,
       home: Navigator(
         onGenerateRoute: (_) => MaterialPageRoute<void>(
           builder: (_) => HistoryPage(
@@ -413,7 +416,7 @@ void main() {
     testWidgets('View report opens HistoryDetailPage by default', (
       tester,
     ) async {
-      // Without Firebase the detail page's lookup resolves to null.
+      // The default fake repository has no assessment, so the lookup is null.
       await _pump(tester);
       expect(find.byType(HistoryDetailPage), findsNothing);
       await tester.tap(

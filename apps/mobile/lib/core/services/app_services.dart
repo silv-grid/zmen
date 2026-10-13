@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/repositories/overpass_facility_repository.dart';
+import '../../data/repositories/pro_assessment_repository.dart';
 import '../../data/services/geolocator_location_service.dart';
 import '../../features/doctor/domain/facility_repository.dart';
 import '../../features/doctor/domain/location_service.dart';
@@ -18,6 +19,7 @@ class AppServices extends InheritedWidget {
     required this.facilityRepository,
     required this.locationService,
     required this.uriLauncher,
+    required this.assessmentRepository,
     required super.child,
   });
 
@@ -28,12 +30,17 @@ class AppServices extends InheritedWidget {
   static LocationService createRealLocationService() =>
       GeolocatorLocationService();
   static UriLauncher createRealUriLauncher() => launchUrl;
+  static ProAssessmentRepository createRealAssessmentRepository() =>
+      ProAssessmentRepository();
 
   final FacilityRepository facilityRepository;
   final LocationService locationService;
 
   /// Opens `tel:` and `geo:` URIs; tests record instead of launching.
   final UriLauncher uriLauncher;
+
+  /// Saves and reads the user's assessments and history timeline.
+  final ProAssessmentRepository assessmentRepository;
 
   static AppServices of(BuildContext context) {
     final services = context.dependOnInheritedWidgetOfExactType<AppServices>();
@@ -49,5 +56,6 @@ class AppServices extends InheritedWidget {
   bool updateShouldNotify(AppServices old) =>
       facilityRepository != old.facilityRepository ||
       locationService != old.locationService ||
-      uriLauncher != old.uriLauncher;
+      uriLauncher != old.uriLauncher ||
+      assessmentRepository != old.assessmentRepository;
 }

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/app_services.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../../data/repositories/pro_assessment_repository.dart';
 import '../domain/test_flow_state.dart';
 import '../domain/who_reference.dart';
 import 'test_result_page.dart';
@@ -24,14 +24,17 @@ class FinishedTestPage extends StatefulWidget {
 }
 
 class _FinishedTestPageState extends State<FinishedTestPage> {
-  final _repo = ProAssessmentRepository();
-
   String? _error;
   bool _saving = true;
 
+  bool _started = false;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Not initState: AppServices is an inherited widget. Saved once.
+    if (_started) return;
+    _started = true;
     _save();
   }
 
@@ -50,7 +53,7 @@ class _FinishedTestPageState extends State<FinishedTestPage> {
     ];
 
     try {
-      await _repo.save(
+      await AppServices.of(context).assessmentRepository.save(
         classificationResult: widget.classificationResult,
         phLevel: phLevel,
         spermConcentration: concentration,
