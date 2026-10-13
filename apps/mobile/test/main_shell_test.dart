@@ -143,6 +143,20 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byType(FindHospitalPage), findsOneWidget);
+      expect(
+        tester
+            .widget<FindHospitalPage>(find.byType(FindHospitalPage))
+            .screeningContext,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<CallDoctorPage>(
+              find.byType(CallDoctorPage, skipOffstage: false),
+            )
+            .screeningContext,
+        isNull,
+      );
 
       await tester.tap(find.text('History'));
       await tester.pump();

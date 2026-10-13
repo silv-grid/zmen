@@ -30,11 +30,13 @@ Future<void> _pump(WidgetTester tester, {bool asPushedRoute = false}) async {
       ),
     );
   }
-  await tester.pumpWidget(MaterialApp(
+  await tester.pumpWidget(
+    MaterialApp(
       theme: AppTheme.light,
       builder: fakeServicesBuilder,
       home: home,
-    ));
+    ),
+  );
   if (asPushedRoute) {
     await tester.tap(find.text('open'));
   }
@@ -293,6 +295,12 @@ void main() {
         await _pump(tester);
         await _tapRow(tester, 'Call a Doctor');
         expect(find.byType(CallDoctorPage), findsOneWidget);
+        expect(
+          tester
+              .widget<CallDoctorPage>(find.byType(CallDoctorPage))
+              .screeningContext,
+          isNull,
+        );
       });
 
       testWidgets('Find a Hospital & Clinics opens FindHospitalPage', (
@@ -301,6 +309,12 @@ void main() {
         await _pump(tester);
         await _tapRow(tester, 'Find a Hospital & Clinics', settle: false);
         expect(find.byType(FindHospitalPage), findsOneWidget);
+        expect(
+          tester
+              .widget<FindHospitalPage>(find.byType(FindHospitalPage))
+              .screeningContext,
+          isNull,
+        );
       });
 
       testWidgets('Help & Guides opens HelpPage', (tester) async {
