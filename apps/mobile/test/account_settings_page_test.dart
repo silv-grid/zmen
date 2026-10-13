@@ -8,7 +8,7 @@ import 'package:zmen_mobile/data/repositories/auth_repository.dart';
 import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/help/presentation/help_page.dart';
-import 'package:zmen_mobile/features/legal/presentation/privacy_page.dart';
+import 'package:zmen_mobile/features/legal/presentation/privacy_terms_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/edit_profile_page.dart';
 
@@ -329,10 +329,10 @@ void main() {
         expect(find.byType(HelpPage), findsOneWidget);
       });
 
-      testWidgets('Privacy & Terms opens PrivacyPage', (tester) async {
+      testWidgets('Privacy & Terms opens PrivacyTermsPage', (tester) async {
         await _pump(tester);
         await _tapRow(tester, 'Privacy & Terms');
-        expect(find.byType(PrivacyPage), findsOneWidget);
+        expect(find.byType(PrivacyTermsPage), findsOneWidget);
       });
 
       testWidgets('has no separate Terms of Service row (ELE-38)', (

@@ -8,7 +8,7 @@ import '../../../data/services/firebase_status.dart';
 import '../../doctor/presentation/call_doctor_page.dart';
 import '../../doctor/presentation/find_hospital_page.dart';
 import '../../help/presentation/help_page.dart';
-import '../../legal/presentation/privacy_page.dart';
+import '../../legal/presentation/privacy_terms_page.dart';
 import 'edit_profile_page.dart';
 
 /// Matches `ui/main/Account Settings.png`: profile card, three grouped
@@ -115,7 +115,7 @@ class AccountSettingsPage extends StatelessWidget {
                     title: 'Privacy & Terms',
                     subtitle: 'Scan photos are analyzed, not stored',
                     tone: IconCircleTone.soft,
-                    onTap: () => _open(context, const PrivacyPage()),
+                    onTap: () => _open(context, const PrivacyTermsPage()),
                   ),
                 ],
               ),

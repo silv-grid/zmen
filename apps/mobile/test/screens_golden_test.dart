@@ -16,14 +16,13 @@ import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/help/presentation/help_page.dart';
-import 'package:zmen_mobile/features/legal/presentation/privacy_page.dart';
+import 'package:zmen_mobile/features/legal/presentation/privacy_terms_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
 import 'package:zmen_mobile/data/repositories/auth_repository.dart';
 import 'package:zmen_mobile/features/auth/presentation/verify_email_screen.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/data/models/history_entry.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
-import 'package:zmen_mobile/features/legal/presentation/terms_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/edit_profile_page.dart';
 import 'package:zmen_mobile/features/test/presentation/ph_test_page.dart';
 import 'package:zmen_mobile/features/test/presentation/semen_test_page.dart';
@@ -294,8 +293,21 @@ void main() {
       _Pushed(AccountSettingsPage(auth: AuthRepository(auth: _FakeAuth()))),
     ),
   );
-  testWidgets('privacy', (t) => _shoot(t, 'privacy', const PrivacyPage()));
-  testWidgets('terms', (t) => _shoot(t, 'terms', const TermsPage()));
+  testWidgets(
+    'privacy_terms',
+    (t) => _shoot(t, 'privacy_terms', const _Pushed(PrivacyTermsPage())),
+  );
+  // The page scrolls; a tall frame shows every section for review against the
+  // full-length PNG.
+  testWidgets(
+    'privacy_terms_full',
+    (t) => _shoot(
+      t,
+      'privacy_terms_full',
+      const _Pushed(PrivacyTermsPage()),
+      size: const Size(393, 2600),
+    ),
+  );
   testWidgets(
     'edit_profile',
     (t) => _shoot(
