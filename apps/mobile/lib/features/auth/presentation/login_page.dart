@@ -49,7 +49,6 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -77,13 +76,7 @@ class _LoginPageState extends State<LoginPage> {
                   onSubmitted: (_) => _submit(),
                 ),
                 if (_error != null) ...[
-                  Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.error,
-                    ),
-                  ),
+                  InfoNote.error(text: _error!),
                   const SizedBox(height: AppSpacing.sm),
                 ],
                 const SizedBox(height: AppSpacing.md),
@@ -98,9 +91,8 @@ class _LoginPageState extends State<LoginPage> {
                   style: AppTypography.caption,
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                PrimaryButton(
+                PrimaryButton.outlined(
                   label: 'Sign Up',
-                  variant: AppButtonVariant.ghost,
                   onPressed: _loading
                       ? null
                       : () => Navigator.of(context).push(
@@ -119,9 +111,8 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  PrimaryButton(
+                  TonalButton(
                     label: 'Preview UI (skip sign-in)',
-                    variant: AppButtonVariant.secondary,
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const MainShell()),
                     ),
