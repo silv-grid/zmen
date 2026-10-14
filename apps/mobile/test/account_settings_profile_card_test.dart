@@ -23,6 +23,14 @@ void main() {
       expect(profileInitials(null, 'zed@b.c'), 'Z');
       expect(profileInitials('  ', 'zed@b.c'), 'Z');
     });
+    test('accented and lower-case names are upper-cased', () {
+      expect(profileInitials('élodie', null), 'É');
+      expect(profileInitials('ada lovelace', null), 'AL');
+    });
+    test('an emoji first character is kept whole, not split', () {
+      expect(profileInitials('😀 Smile', null), '😀S');
+      expect(profileInitials(null, '😀@x.test'), '😀');
+    });
     test('nothing gives null', () {
       expect(profileInitials(null, null), isNull);
       expect(profileInitials('', ''), isNull);

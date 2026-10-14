@@ -173,11 +173,14 @@ String? profileInitials(String? name, String? email) {
       .split(RegExp(r'\s+'))
       .where((w) => w.isNotEmpty);
   if (words.isNotEmpty) {
-    return words.take(2).map((w) => w.substring(0, 1)).join().toUpperCase();
+    return words.take(2).map(_firstChar).join().toUpperCase();
   }
   final mail = (email ?? '').trim();
-  return mail.isEmpty ? null : mail.substring(0, 1).toUpperCase();
+  return mail.isEmpty ? null : _firstChar(mail).toUpperCase();
 }
+
+/// The first code point, so an emoji's surrogate pair is never split.
+String _firstChar(String s) => String.fromCharCode(s.runes.first);
 
 String? _blankToNull(String? s) => (s == null || s.trim().isEmpty) ? null : s;
 
