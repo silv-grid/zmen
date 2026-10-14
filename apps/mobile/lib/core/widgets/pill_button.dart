@@ -94,8 +94,12 @@ class PillButton extends StatelessWidget {
             FilledButton.styleFrom(
               foregroundColor: foreground,
               disabledForegroundColor: foreground,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
+              // 20 px at the default text size. Large text gets less so a
+              // label has room to wrap instead of being cut.
+              padding: EdgeInsets.symmetric(
+                horizontal: MediaQuery.textScalerOf(context).scale(14) > 16
+                    ? AppSpacing.sm
+                    : AppSpacing.lg,
                 vertical: AppSpacing.xs,
               ),
               minimumSize: const Size(0, height),

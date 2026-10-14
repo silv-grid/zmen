@@ -107,10 +107,10 @@ class _DayCell extends StatelessWidget {
       excludeSemantics: true,
       child: Column(
         children: [
-          // A minimum, so a larger text size grows the row instead of
-          // clipping the letter.
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 16),
+          // Fixed 16 px at the default text size (the PNG). Large text lets
+          // the row grow instead of clipping the letter.
+          SizedBox(
+            height: MediaQuery.textScalerOf(context).scale(13) > 14 ? null : 16,
             child: Text(
               isToday ? 'TODAY' : letter,
               style: isToday
