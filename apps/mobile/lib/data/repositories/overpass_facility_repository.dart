@@ -20,6 +20,10 @@ class OverpassFacilityRepository implements FacilityRepository {
 
   static const _endpoint = 'https://overpass-api.de/api/interpreter';
 
+  /// Overpass answers 406 to the default Dart User-Agent, so every request
+  /// identifies the app. Matches the map tile layer's user-agent package name.
+  static const userAgent = 'health.zmen.zmen_mobile';
+
   /// Server-side cap. It is larger than [maxResults] because Overpass does not
   /// return elements in distance order, so a cap of 100 could drop the nearest.
   static const _serverLimit = 500;
@@ -33,7 +37,11 @@ class OverpassFacilityRepository implements FacilityRepository {
     final http.Response response;
     try {
       response = await _http
-          .post(Uri.parse(_endpoint), body: {'data': _buildQuery(query)})
+          .post(
+            Uri.parse(_endpoint),
+            headers: {'User-Agent': userAgent},
+            body: {'data': _buildQuery(query)},
+          )
           .timeout(_requestTimeout);
     } on TimeoutException {
       throw const FacilityException(
