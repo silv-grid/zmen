@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/data/models/history_entry.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
+import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 
 import 'helpers/bundled_fonts.dart';
 import 'helpers/fake_app_services.dart';
@@ -60,6 +61,40 @@ void main() {
     await loadBundledFonts();
     await loadSdkFonts();
   });
+
+  // The harness only checks that TODAY is one line tall. With softWrap off,
+  // text wider than its cell stays one line and spills over the neighbours, so
+  // the width has to fit as well.
+  for (final size in _sizes) {
+    for (final scale in _scales) {
+      testWidgets(
+        'week strip TODAY fits its cell, ${size.width.toInt()} @ $scale',
+        (tester) async {
+          await _pump(
+            tester,
+            HomePage(
+              historyStream: () => Stream.value(const <HistoryEntry>[]),
+              fillMetrics: (e) async => e,
+              userName: 'Marcus',
+              clock: () => DateTime(2026, 10, 1, 9, 30),
+              onOpenCare: () {},
+            ),
+            size,
+            scale,
+          );
+          final today = tester.renderObject<RenderParagraph>(
+            find.text('TODAY'),
+          );
+          expect(today.size.height, lessThan(24));
+          expect(
+            today.getMaxIntrinsicWidth(double.infinity),
+            lessThanOrEqualTo(today.size.width + 0.5),
+            reason: 'TODAY is wider than the space its cell gives it',
+          );
+        },
+      );
+    }
+  }
 
   for (final size in _sizes) {
     for (final scale in _scales) {
