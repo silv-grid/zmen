@@ -516,4 +516,48 @@ void main() {
       expect((shape as StadiumBorder).side, isNot(BorderSide.none));
     });
   });
+  group('browse mode and week strip', () {
+    for (final size in _sizes.entries) {
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('browse mode at ${size.key} @ $scale: 48 px target, no '
+            'truncation', (tester) async {
+          final handle = tester.ensureSemantics();
+          await _pumpCase(
+            tester,
+            _c(
+              'find a hospital (browse)',
+              () => _hospitals(status: LocationStatus.denied),
+            ),
+            size.value,
+            textScale: scale,
+          );
+          await tester.tap(find.text('Browse the map instead'));
+          for (var i = 0; i < 3; i++) {
+            await tester.pump(const Duration(milliseconds: 50));
+          }
+          final pill = find.byKey(const Key('search-this-area'));
+          expect(pill, findsOneWidget);
+          expect(tester.takeException(), isNull);
+          expect(tester.getSize(pill).height, greaterThanOrEqualTo(48));
+          expect(_truncated(tester), isEmpty);
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          handle.dispose();
+        });
+      }
+    }
+
+    testWidgets('TODAY stays on one line at 1.3 on 360x640', (tester) async {
+      await _pumpCase(
+        tester,
+        _c('main shell (home)', () => const MainShell(), pushed: false),
+        const Size(360, 640),
+      );
+      final label = find.text('TODAY');
+      expect(label, findsOneWidget);
+      final paragraph = tester.renderObject<RenderParagraph>(label);
+      // One line of 10 px text at 1.3 is about 17 px tall, two lines 34.
+      expect(paragraph.size.height, lessThan(24));
+    });
+  });
 }

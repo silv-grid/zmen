@@ -78,57 +78,60 @@ class FacilityMapCard extends StatelessWidget {
         height: kLocationCardHeight,
         child: Stack(
           children: [
-            FlutterMap(
-              mapController: controller,
-              options: MapOptions(
-                initialCenter: user,
-                initialZoom: _openingZoom,
-                backgroundColor: scheme.surfaceContainer,
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: kTileUrlTemplate,
-                  userAgentPackageName: kTileUserAgentPackage,
-                  tileProvider: tileProvider,
+            Semantics(
+              label: 'Map of nearby facilities',
+              child: FlutterMap(
+                mapController: controller,
+                options: MapOptions(
+                  initialCenter: user,
+                  initialZoom: _openingZoom,
+                  backgroundColor: scheme.surfaceContainer,
                 ),
-                MarkerLayer(
-                  markers: [
-                    if (!_browse)
-                      Marker(
-                        point: user,
-                        width: 40,
-                        height: 40,
-                        child: const MapMarker.user(),
-                      ),
-                    for (final f in facilities)
-                      Marker(
-                        point: LatLng(f.lat, f.lon),
-                        // The pin stays 36 dp, centred on the coordinate; the
-                        // 48 dp box around it is its tap target.
-                        width: 48,
-                        height: 48,
-                        child: Semantics(
-                          button: true,
-                          selected: f.id == selectedId,
-                          label: f.name,
-                          excludeSemantics: true,
-                          onTap: () => onSelect(f),
-                          child: GestureDetector(
-                            key: Key('facility-marker-${f.id}'),
-                            behavior: HitTestBehavior.opaque,
+                children: [
+                  TileLayer(
+                    urlTemplate: kTileUrlTemplate,
+                    userAgentPackageName: kTileUserAgentPackage,
+                    tileProvider: tileProvider,
+                  ),
+                  MarkerLayer(
+                    markers: [
+                      if (!_browse)
+                        Marker(
+                          point: user,
+                          width: 40,
+                          height: 40,
+                          child: const MapMarker.user(),
+                        ),
+                      for (final f in facilities)
+                        Marker(
+                          point: LatLng(f.lat, f.lon),
+                          // The pin stays 36 dp, centred on the coordinate; the
+                          // 48 dp box around it is its tap target.
+                          width: 48,
+                          height: 48,
+                          child: Semantics(
+                            button: true,
+                            selected: f.id == selectedId,
+                            label: f.name,
+                            excludeSemantics: true,
                             onTap: () => onSelect(f),
-                            child: Center(
-                              child: MapMarker.facility(
-                                icon: facilityTypeIcon(f.type),
-                                selected: f.id == selectedId,
+                            child: GestureDetector(
+                              key: Key('facility-marker-${f.id}'),
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => onSelect(f),
+                              child: Center(
+                                child: MapMarker.facility(
+                                  icon: facilityTypeIcon(f.type),
+                                  selected: f.id == selectedId,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
             Positioned(
               left: 12,
@@ -139,7 +142,9 @@ class FacilityMapCard extends StatelessWidget {
             if (_browse)
               Positioned(
                 right: 12,
-                bottom: 12,
+                // The pill sits in a 48 px hit box: 6 px less inset keeps the
+                // visible pill where the design has it.
+                bottom: 6,
                 child: _SearchAreaButton(
                   onPressed: searching ? null : onSearchArea!,
                   searching: searching,
@@ -214,40 +219,48 @@ class _SearchAreaButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: AppShadows.card,
-      ),
-      child: InkWell(
-        key: const Key('search-this-area'),
-        borderRadius: BorderRadius.circular(999),
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: 9,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (searching)
-                const SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else
-                Icon(Icons.search, size: 18, color: scheme.primary),
-              const SizedBox(width: AppSpacing.xs),
-              Text(
-                'Search this area',
-                style: AppTypography.caption.copyWith(
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+    // The visible pill stays 36 px at the default text size inside a 48 px hit
+    // and semantics box (same pattern as the Call pill).
+    return InkWell(
+      key: const Key('search-this-area'),
+      borderRadius: BorderRadius.circular(999),
+      onTap: onPressed,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Center(
+          widthFactor: 1,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: AppShadows.card,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: 9,
               ),
-            ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (searching)
+                    const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  else
+                    Icon(Icons.search, size: 18, color: scheme.primary),
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(
+                    'Search this area',
+                    style: AppTypography.caption.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
