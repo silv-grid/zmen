@@ -163,8 +163,8 @@ void main() {
         expect(_onPressed(tester, 'Capture'), isNotNull);
       });
 
-      testWidgets('Gallery is gone with a photo; Retake opens the camera and '
-          'a cancel keeps the photo and no Gallery', (tester) async {
+      testWidgets('Gallery stays with a photo; Retake opens the camera and '
+          'a cancel keeps the photo and Gallery', (tester) async {
         final sources = <int>[];
         var cancel = false;
         _stub((source) async {
@@ -174,7 +174,7 @@ void main() {
         await _pump(tester, entry.value());
 
         await _tapAsync(tester, find.text('Gallery'));
-        expect(find.text('Gallery'), findsNothing);
+        expect(find.text('Gallery'), findsOneWidget);
         expect(find.text('Capture'), findsNothing);
 
         cancel = true;
@@ -182,11 +182,11 @@ void main() {
 
         expect(sources, [1, 0]);
         expect(find.byType(Image), findsOneWidget);
-        expect(find.text('Gallery'), findsNothing);
+        expect(find.text('Gallery'), findsOneWidget);
       });
 
-      testWidgets('FINDING: Retake with the camera denied leaves a photo '
-          'and neither the panel nor Gallery', (tester) async {
+      testWidgets('Retake with the camera denied clears the photo and '
+          'shows the panel with Capture and Gallery', (tester) async {
         _stub((source) async {
           if (source == 0) {
             throw PlatformException(code: 'camera_access_denied');
@@ -198,9 +198,9 @@ void main() {
 
         await _tapAsync(tester, find.text('Retake Photo'));
 
-        expect(find.byType(Image), findsOneWidget);
-        expect(find.text('Gallery'), findsNothing);
-        expect(find.byType(CameraDeniedPanel), findsNothing);
+        expect(find.byType(Image), findsNothing);
+        expect(find.text('Gallery'), findsOneWidget);
+        expect(find.byType(CameraDeniedPanel), findsOneWidget);
       });
 
       testWidgets('inert while a camera pick is open too', (tester) async {
