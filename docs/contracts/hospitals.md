@@ -73,6 +73,7 @@ abstract interface class FacilityRepository {
 - Other non-200 statuses (not 429 and not 5xx), and a 200 without an `elements` list, are `badResponse`.
 - `FakeFacilityRepository` (P3-7) returns deterministic fixtures and can be told to return empty or throw each `FacilityException` kind.
 - **Filtering is client-side.** The screen fetches once per location and radius; switching filter chips never triggers a new query. This also keeps us well under Overpass rate limits.
+- **Shared, cached and retried (ELE-97).** The app has one repository instance. Identical queries (same radius and center rounded to 3 decimals) share one in-flight request, and successful results are kept in memory for 5 minutes. HTTP 429 and 504 are retried twice (after 2 s and 5 s; `Retry-After` honored up to 8 s), and no retry starts unless it can finish inside 60 s, so the worst case is about 85 s including the last request's 30 s timeout. Errors are never cached. Nothing is persisted; a restart clears the cache.
 
 ### Errors
 
@@ -85,7 +86,7 @@ class FacilityException implements Exception { final FacilityErrorKind kind; fin
 |---|---|---|
 | `network` | No connectivity / socket error | "You're offline" + Retry |
 | `timeout` | No response in 30 s | "Taking too long" + Retry |
-| `rateLimited` | HTTP 429 or 504 | "Busy, try again in a minute" + Retry |
+| `rateLimited` | HTTP 429 or 504 after the retries | "Busy, try again in a minute" + Retry |
 | `serverError` | Other 5xx | Generic error + Retry |
 | `badResponse` | Non-JSON or unexpected shape | Generic error + Retry |
 
