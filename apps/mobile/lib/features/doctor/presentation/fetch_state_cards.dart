@@ -31,10 +31,14 @@ class FacilityErrorCard extends StatelessWidget {
     super.key,
     required this.kind,
     required this.onRetry,
+    this.retrying = false,
   });
 
   final FacilityErrorKind kind;
   final VoidCallback onRetry;
+
+  /// A retry is running: the card stays and Retry shows a spinner.
+  final bool retrying;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +51,9 @@ class FacilityErrorCard extends StatelessWidget {
       tone: IconCircleTone.danger,
       title: title,
       body: body,
-      actions: [PrimaryButton(label: 'Retry', onPressed: onRetry)],
+      actions: [
+        PrimaryButton(label: 'Retry', onPressed: onRetry, loading: retrying),
+      ],
     );
   }
 }

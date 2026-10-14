@@ -209,17 +209,17 @@ class _NearbyDoctorsState extends State<_NearbyDoctors> {
     _fetch();
   }
 
+  /// A retry keeps the error card up, with a busy Retry, until the result
+  /// comes in; the skeleton is for the first load.
   Future<void> _fetch() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() => _loading = true);
     try {
       final found = await widget.repository.findNearby(_query);
       if (!mounted) return;
       setState(() {
         _doctors = orderDoctors(found, widget.screeningContext);
         _loading = false;
+        _error = null;
       });
     } on FacilityException catch (e) {
       if (!mounted) return;
@@ -232,7 +232,7 @@ class _NearbyDoctorsState extends State<_NearbyDoctors> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
+    if (_loading && _error == null) {
       return Column(
         children: [
           const FacilityListSkeleton(),
@@ -244,7 +244,7 @@ class _NearbyDoctorsState extends State<_NearbyDoctors> {
     if (_error case final kind?) {
       return Column(
         children: [
-          FacilityErrorCard(kind: kind, onRetry: _fetch),
+          FacilityErrorCard(kind: kind, onRetry: _fetch, retrying: _loading),
           const SizedBox(height: AppSpacing.cardGap),
           widget.dialer,
         ],
