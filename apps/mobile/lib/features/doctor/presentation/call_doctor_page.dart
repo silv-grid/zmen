@@ -132,6 +132,7 @@ class CallDoctorPage extends StatelessWidget {
                     facilityRepository: repository,
                     locationService: location,
                     tileProvider: tileProvider,
+                    screeningContext: screeningContext,
                     onCall: onCall,
                   ),
                 ),

@@ -301,6 +301,34 @@ void main() {
       expect(find.byType(FindHospitalPage), findsOneWidget);
     });
 
+    testWidgets('the hospital row forwards the screening context', (
+      tester,
+    ) async {
+      await _pump(tester, context: _highRisk);
+      await tester.tap(find.byKey(const Key('hospital-row')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FindHospitalPage>(find.byType(FindHospitalPage))
+            .screeningContext,
+        _highRisk,
+      );
+    });
+
+    testWidgets('the hospital row forwards no context when there is none', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await tester.tap(find.byKey(const Key('hospital-row')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FindHospitalPage>(find.byType(FindHospitalPage))
+            .screeningContext,
+        isNull,
+      );
+    });
+
     testWidgets('the dialer button sits in the card and calls onOpenDialer', (
       tester,
     ) async {

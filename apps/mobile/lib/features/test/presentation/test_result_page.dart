@@ -147,14 +147,23 @@ class TestResultPage extends StatelessWidget {
               ),
               _NearestClinic(
                 screening: screening,
-                location: locationService ?? AppServices.of(context).locationService,
-                repository: facilityRepository ?? AppServices.of(context).facilityRepository,
+                location:
+                    locationService ?? AppServices.of(context).locationService,
+                repository:
+                    facilityRepository ??
+                    AppServices.of(context).facilityRepository,
               ),
               const SizedBox(height: AppSpacing.cardGap),
               PrimaryButton(
                 label: 'Call a Doctor',
                 onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const CallDoctorPage()),
+                  MaterialPageRoute(
+                    builder: (_) => CallDoctorPage(
+                      screeningContext: screening,
+                      locationService: locationService,
+                      facilityRepository: facilityRepository,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
