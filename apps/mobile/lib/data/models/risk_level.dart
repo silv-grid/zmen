@@ -1,7 +1,3 @@
-import 'package:flutter/material.dart';
-
-import '../../core/theme/app_colors.dart';
-
 /// The classifier is a binary Normal/BPH model with no probability output, so
 /// risk is binary too — there is no Medium tier to threshold into
 /// (docs/SCORING.md §3). [unknown] covers a missing or unparseable result.
@@ -30,11 +26,5 @@ enum RiskLevel {
     'low' => RiskLevel.low,
     'high' => RiskLevel.high,
     _ => RiskLevel.unknown,
-  };
-
-  Color get color => switch (this) {
-    RiskLevel.low => AppColors.riskLow,
-    RiskLevel.high => AppColors.riskHigh,
-    RiskLevel.unknown => AppColors.riskUnknown,
   };
 }
