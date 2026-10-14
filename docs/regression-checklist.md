@@ -24,34 +24,42 @@ They are not assertions and never count as verification.
 
 ## Checklist
 
-| ID | Feature | Audit status | Verified by | Test file | Notes |
-|---|---|---|---|---|---|
-| R-01 | Email/password sign up, sign in, sign out | Works, untested | integration | planned: `apps/mobile/integration_test/auth_test.dart` | Against the Auth emulator |
-| R-02 | Email verification gate | Works, untested | integration, rules | planned: `apps/mobile/integration_test/auth_test.dart` | Rules require `email_verified`; test both the gate screen and a rejected write |
-| R-03 | Password reset | Works, untested | integration | planned: `apps/mobile/integration_test/auth_test.dart` | `AuthRepository.sendPasswordReset`; check the emulator's reset-code output |
-| R-04 | Unconfigured-Firebase fallback | Works | unit | planned: `apps/mobile/test/firebase_status_test.dart` | Repositories must return empty, not throw |
-| R-05 | Debug "Preview UI" skip sign-in | Works | manual | none | `kDebugMode` only. Confirm the button is absent in a release build |
-| R-06 | `/users/{uid}` profile create | Works, untested | integration, rules | planned: `apps/mobile/integration_test/profile_test.dart` | Created by `AuthRepository.signUp` |
-| R-07 | Edit Profile (username, age, address) | Works, untested | integration | planned: `apps/mobile/integration_test/profile_test.dart` | Writes to Firestore directly, bypassing the repository. `age` and `address` are missing from `FIRESTORE_SCHEMA.md` |
-| R-08 | Test flow: reminders, pH, semen, viscosity, finished, report | Works | unit | `apps/mobile/test/test_flow_state_test.dart`, `apps/mobile/test/motion_test.dart` | Covers state carry-forward, optional viscosity, phase progress. Screen navigation is only covered by goldens, so add a manual walk-through |
-| R-09 | pH detection (AI server) | Works, uncalibrated | unit | `services/ai-server/tests/test_ph_identifier.py`, `services/ai-server/tests/test_api.py` | Accuracy is not asserted (uncalibrated, `SCORING.md` §1). Needs Python 3.11 |
-| R-10 | Sperm concentration (AI server) | Works, known inherited bug | unit | `services/ai-server/tests/test_concentration.py` | Pins the original formula. Nothing covers the `num_detections` vs `valid_detections` bug, see below |
-| R-11 | Classification Normal/BPH | Works | unit | `services/ai-server/tests/test_api.py` | Only a healthy sample is covered (`test_classifies_a_healthy_sample_as_normal`). No BPH case; model provenance unknown |
-| R-12 | WHO metric status | Works | unit | `apps/mobile/test/who_reference_test.dart` | Boundaries at pH 7.2 and 16 M/mL |
-| R-13 | Risk mapping low/high/unknown | Works | unit | `apps/mobile/test/risk_level_test.dart` | |
-| R-14 | Save assessment + history (one `WriteBatch`) | Works, untested against Firestore | integration, rules | planned: `apps/mobile/integration_test/assessment_history_test.dart` | Assert both docs are written together and that a failed batch writes neither |
-| R-15 | History list (limit 20) and Home preview (limit 4) | Works | unit, integration | `apps/mobile/test/history_mapping_test.dart` | Existing test covers mapping only. The 20 and 4 limits need the emulator: planned `integration_test/assessment_history_test.dart` |
-| R-16 | History detail reopens full report | Works, untested against Firestore | integration | planned: `apps/mobile/integration_test/assessment_history_test.dart` | `getAssessment`; mapping side is covered by `history_mapping_test.dart` |
-| R-17 | Device kit results | Stubbed | manual | none | Always empty by design. Re-check that it stays empty with no crash |
-| R-18 | Call a Doctor sheet (urologists nearby, dialer) | Works, untested | manual | none | Needs a device with a dialer. Data source is the same Overpass client as R-19 |
-| R-19 | Find a Hospital (GPS + Overpass, list only, no map) | Works, untested | unit, manual | `apps/mobile/test/overpass_facility_repository_test.dart` (request, query validation, parsing, filtering, cap, sort, errors) and `apps/mobile/test/facility_test.dart` | Parse and sort with a fake HTTP client, no live network. GPS permission states are manual. Behaviour will change under `docs/contracts/hospitals.md` |
-| R-20 | Help & Guides videos | Stubbed | manual | none | Expect a SnackBar and no crash |
-| R-21 | Testing kit ordering | Stubbed | manual | none | Expect a SnackBar on Home |
-| R-22 | Privacy, Terms | Works (static) | manual | none | Screens render and scroll. Golden renders exist as review artifacts only |
-| R-23 | Firestore security rules | Written, untested | rules | planned: `apps/mobile/integration_test/rules/` | Tooling choice (no new dependency without approval) goes to the test plan. Cover: owner-only read/write, unverified email denied, unauthenticated denied |
-| R-24 | Firestore indexes | Written, not deployed | rules | planned: `apps/mobile/integration_test/rules/` | Emulator loads `firebase/firestore.indexes.json`; the History and Home queries must run without an index error. Deploying is not allowed |
-| R-25 | AI server API-key guard, lazy model loading | Works per README | unit | `services/ai-server/tests/test_api.py` | Lazy loading is covered (`test_stays_up_when_a_model_cannot_load`, `test_an_unloadable_model_is_503_not_500`). The API-key guard is **not** covered: the tests force `REQUIRE_API_KEY=false`. Planned: `services/ai-server/tests/test_api_key.py` |
-| R-26 | CI | Missing | manual | none | No `.github/workflows`. Tracked as a gap, not a test. `scripts/verify.sh` (P2-6) is the interim pass/fail command |
+| ID | Feature | Audit status | Verified by | Test file | Status (1ea6b65) | Notes |
+|---|---|---|---|---|---|---|
+| R-01 | Email/password sign up, sign in, sign out | Works, untested | integration | planned: `apps/mobile/integration_test/auth_test.dart`. Unit only for error notes: `apps/mobile/test/auth_screens_test.dart` | DEFERRED (device) | Against the Auth emulator. No auth integration test exists yet |
+| R-02 | Email verification gate | Works, untested | integration, rules | `firebase/test/firestore.rules.test.js` (unverified create denied). Gate screen: planned `apps/mobile/integration_test/auth_test.dart`; "not verified yet" note: `apps/mobile/test/auth_screens_test.dart` | PASS (rules), DEFERRED (gate screen, device) | Rules require `email_verified`; rejected write is covered |
+| R-03 | Password reset | Works, untested | integration | planned: `apps/mobile/integration_test/auth_test.dart` | DEFERRED (device) | `AuthRepository.sendPasswordReset`; check the emulator's reset-code output |
+| R-04 | Unconfigured-Firebase fallback | Works | unit | `apps/mobile/test/firebase_status_test.dart`, `apps/mobile/test/firebase_emulator_test.dart` | PASS (unit) | Repositories must return empty, not throw |
+| R-05 | Debug "Preview UI" skip sign-in | Works | manual | none | DEFERRED (manual, device) | `kDebugMode` only. Confirm the button is absent in a release build. No automated test found |
+| R-06 | `/users/{uid}` profile create | Works, untested | integration, rules | `firebase/test/firestore.rules.test.js` (users document, incl. ELE-75). Integration: planned `apps/mobile/integration_test/profile_test.dart` | PASS (rules), DEFERRED (signUp write, device) | Created by `AuthRepository.signUp` |
+| R-07 | Edit Profile (username, age, address) | Works, untested | unit, integration, rules | `apps/mobile/test/edit_profile_page_test.dart` (form, validation, save and load states), `firebase/test/firestore.rules.test.js` (users update). Integration: planned `apps/mobile/integration_test/profile_test.dart` | PASS (unit, rules), DEFERRED (real Firestore write, device) | Unit tests use an injected loader and saver, so the real write is not exercised |
+| R-08 | Test flow: reminders, pH, semen, viscosity, finished, report | Works | unit | `apps/mobile/test/test_flow_state_test.dart`, `apps/mobile/test/motion_test.dart`, plus page tests `start_test_page_test.dart`, `ph_test_page_test.dart`, `semen_test_page_test.dart`, `viscosity_test_page_test.dart`, `test_result_page_test.dart` | PASS (unit) | Covers state carry-forward, optional viscosity, phase progress and each page. A full device walk-through is still manual (DEFERRED) |
+| R-09 | pH detection (AI server) | Works, uncalibrated | unit | `services/ai-server/tests/test_ph_identifier.py`, `services/ai-server/tests/test_api.py` | NOT RUN (no Python 3.11) | Accuracy is not asserted (uncalibrated, `SCORING.md` §1). WSL has Python 3.14 only |
+| R-10 | Sperm concentration (AI server) | Works, known inherited bug | unit | `services/ai-server/tests/test_concentration.py` | NOT RUN (no Python 3.11) | Pins the original formula. No test mentions `valid_detections`, so the `num_detections` bug is NOT COVERED |
+| R-11 | Classification Normal/BPH | Works | unit | `services/ai-server/tests/test_api.py` | NOT RUN (no Python 3.11) | Only a healthy sample is covered. No BPH case; model provenance unknown |
+| R-12 | WHO metric status | Works | unit | `apps/mobile/test/who_reference_test.dart` | PASS (unit) | Boundaries at pH 7.2 and 16 M/mL |
+| R-13 | Risk mapping low/high/unknown | Works | unit | `apps/mobile/test/risk_level_test.dart`, `apps/mobile/test/risk_level_colors_test.dart`, `apps/mobile/test/ele69_qa_test.dart` | PASS (unit) | |
+| R-14 | Save assessment + history (one `WriteBatch`) | Works, untested against Firestore | integration, rules | `apps/mobile/integration_test/pro_assessment_repository_test.dart` (batch, same timestamp, unverified rejected), `firebase/test/firestore.rules.test.js` (create needs `email_verified`) | PASS (rules), DEFERRED (batch test, device) | The integration file exists but cannot run without a device |
+| R-15 | History list (limit 20) and Home preview (limit 4) | Works | unit, integration | `apps/mobile/test/history_mapping_test.dart`, `apps/mobile/test/history_page_test.dart`, `apps/mobile/test/home_data_test.dart`; limit 20 in `apps/mobile/integration_test/pro_assessment_repository_test.dart` | PASS (unit: mapping, grouping), DEFERRED (query limits, device) | No test found for the Home limit of 4 at the query level |
+| R-16 | History detail reopens full report | Works, untested against Firestore | integration | `apps/mobile/integration_test/pro_assessment_repository_test.dart` (`getAssessment`); mapping: `apps/mobile/test/history_mapping_test.dart` | PASS (unit: mapping), DEFERRED (getAssessment, device) | |
+| R-17 | Device kit results | Stubbed | unit | `apps/mobile/test/history_page_test.dart` (kit section, empty state) | PASS (unit) | Always empty by design; section renders without a crash |
+| R-18 | Call a Doctor sheet (urologists nearby, dialer) | Works, untested | unit, manual | `apps/mobile/test/call_doctor_page_test.dart`, `apps/mobile/test/facility_actions_test.dart` (tel: launch, SnackBar on failure) | PASS (unit, fake launcher), DEFERRED (real dialer, device) | Data source is the same Overpass client as R-19 |
+| R-19 | Find a Hospital (GPS + Overpass, list only, no map) | Works, untested | unit, manual | `apps/mobile/test/overpass_facility_repository_test.dart`, `apps/mobile/test/facility_test.dart`, `apps/mobile/test/find_hospital_page_test.dart`, `apps/mobile/test/location_gate_test.dart`, `apps/mobile/test/location_permission_states_test.dart`, `apps/mobile/test/geolocator_location_service_test.dart` | PASS (unit), DEFERRED (real GPS and map, device) | Fake HTTP client and fake location service, no live network |
+| R-20 | Help & Guides videos | Stubbed | unit | `apps/mobile/test/help_page_test.dart` (not-bundled SnackBar) | PASS (unit) | |
+| R-21 | Testing kit ordering | Stubbed | unit | `apps/mobile/test/home_page_test.dart` (coming-soon SnackBar) | PASS (unit) | |
+| R-22 | Privacy, Terms | Works (static) | unit | `apps/mobile/test/privacy_terms_page_test.dart` | PASS (unit) | Renders, disclaimer and data-flow claims. Goldens remain review artifacts only |
+| R-23 | Firestore security rules | Written, untested | rules | `firebase/test/firestore.rules.test.js` (71 tests, run by `scripts/verify.sh`) | PASS (rules) | Owner-only read/write, unverified denied, unauthenticated denied, update/delete denied, other paths denied |
+| R-24 | Firestore indexes | Written, not deployed | rules | none: planned `apps/mobile/integration_test/rules/` was not created | NOT COVERED | No test loads `firebase/firestore.indexes.json` or runs the History and Home queries. The orderBy query is only exercised in the deferred integration file. Deploying is not allowed |
+| R-25 | AI server API-key guard, lazy model loading | Works per README | unit | `services/ai-server/tests/test_api.py` | NOT RUN (no Python 3.11) | Lazy loading tests exist. The API-key guard is NOT COVERED: tests force `REQUIRE_API_KEY=false` and no `test_api_key.py` exists |
+| R-26 | CI | Missing | manual | `.github/workflows/verify.yml` now exists (flutter pub get, analyze/test, rules via emulators:exec) | NOT RUN (workflow never executed here; pytest not in it) | `scripts/verify.sh` is the interim pass/fail command. Execution on GitHub cannot be verified from here |
+
+## Status key (as of 1ea6b65)
+
+- **PASS (kind)**: the test was run green in the Lead's `scripts/verify.sh` run on 1ea6b65 (analyze PASS, `flutter test` +1213 ~1, rules 71/71).
+- **DEFERRED (device)**: needs a device or the Android emulator, which agents may not run. Labelled `emulator-deferred`, run by the user at the end of the project.
+- **NOT RUN**: a test exists but could not be run here.
+- **NOT COVERED**: nothing tests it.
+- Mixed cells list each part separately.
 
 ## Cross-links to the test plan
 
@@ -86,5 +94,5 @@ These are recorded in the audit and must get a failing regression test before th
 ## Not verifiable in this environment
 
 - `flutter run` and any device check: no Android SDK in WSL (see the audit).
-- AI server `pytest`: needs Python 3.11, WSL has 3.14 (`docs/SETUP.md`).
-- Emulator-based rows (R-01 to R-03, R-06, R-07, R-14 to R-16, R-23, R-24): blocked until Java 21 is installed (ELE-8).
+- AI server `pytest`: needs Python 3.11, WSL has 3.14 only and no 3.11 interpreter or venv was found (`docs/SETUP.md`). R-09, R-10, R-11, R-25 are NOT RUN.
+- Emulator-based rows (R-01 to R-03, R-06, R-07, R-14 to R-16, R-23, R-24): deferred to the device run. The one integration file that exists is `apps/mobile/integration_test/pro_assessment_repository_test.dart`.
