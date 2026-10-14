@@ -116,7 +116,7 @@ Settings → "Find a Hospital & Clinics" and Reports → "Find Nearby Urologists
 
 | Component | Variants and states |
 |---|---|
-| `PrimaryButton` | Filled `primary` or `primaryAction`, pill, optional leading icon. States: default, pressed (darken ~8%), disabled (38% opacity), loading (spinner, label hidden) |
+| `PrimaryButton` | Filled `primary` or `primaryAction`, pill, optional leading icon. States: default, pressed (darken ~8%), disabled (38% opacity), loading (spinner, label hidden; announced as "<label>, loading", ELE-93) |
 | `PrimaryButton.outlined` | White pill, `primary` outline and text, same states as `PrimaryButton` ("Buy Testing Kit", "Find Nearby Urologists & Clinics"; added 2026-10-10, ELE-29) |
 | `TonalButton` | `surfaceContainerLow` fill, `primary` text ("Call", "Card Guide Help") |
 | `DangerTonalButton` | `errorSoft` fill, `error` text (Log Out) |
@@ -159,7 +159,7 @@ Settings → "Find a Hospital & Clinics" and Reports → "Find Nearby Urologists
 
 | Screen | State | Default |
 |---|---|---|
-| Any data screen | Loading | Skeleton cards in the card shape, no spinner over the whole page |
+| Any data screen | Loading | Skeleton cards in the card shape, no spinner over the whole page. `Shimmer` + `Skeleton*` (`lib/core/widgets/skeleton.dart`): surface-token shapes sized like the loaded content, a light band sweeping left to right every 1.4 s, static under reduced motion, one semantics label (ELE-98) |
 | History, Home | Empty | IconCircle + "No tests yet" + "Test Now" button |
 | Find a Hospital | Location permission denied | Map card replaced by a panel: explanation + "Allow location" button + "Browse the map instead" (opens the map on Metro Manila for pan-and-search, contract §4) |
 | Find a Hospital | Permanently denied | Same panel, button opens app settings |
