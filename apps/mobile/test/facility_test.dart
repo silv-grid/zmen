@@ -430,4 +430,92 @@ void main() {
       expect(f.distanceKm, closeTo(21.5, 0.2));
     });
   });
+
+  group('coordinate range (ELE-77)', () {
+    Map<String, dynamic> way({Object? lat = 14.6, Object? lon = 121.0}) => {
+      'type': 'way',
+      'id': 7,
+      'center': {'lat': ?lat, 'lon': ?lon},
+      'tags': {'name': 'X', 'amenity': 'hospital'},
+    };
+
+    final kept = <String, List<num>>{
+      'lat 90': [90, 0],
+      'lat -90': [-90, 0],
+      'lon 180': [0, 180],
+      'lon -180': [0, -180],
+    };
+    final dropped = <String, List<num>>{
+      'lat 90.0001': [90.0001, 0],
+      'lat -90.0001': [-90.0001, 0],
+      'lon 180.0001': [0, 180.0001],
+      'lon -180.0001': [0, -180.0001],
+      'lat 91': [91, 121],
+      'lon 500': [14.6, 500],
+    };
+
+    kept.forEach((label, v) {
+      test('node $label is kept', () {
+        final f = parse(node({}, lat: v[0], lon: v[1]))!;
+        expect((f.lat, f.lon), (v[0].toDouble(), v[1].toDouble()));
+        expect(f.distanceKm.isFinite, isTrue);
+      });
+      test('way center $label is kept', () {
+        expect(parse(way(lat: v[0], lon: v[1])), isNotNull);
+      });
+    });
+
+    dropped.forEach((label, v) {
+      test('node $label is dropped', () {
+        expect(parse(node({}, lat: v[0], lon: v[1])), isNull);
+      });
+      test('way center $label is dropped', () {
+        expect(parse(way(lat: v[0], lon: v[1])), isNull);
+      });
+    });
+
+    test('relation center out of range is dropped', () {
+      final e = way(lat: 91)..['type'] = 'relation';
+      expect(parse(e), isNull);
+    });
+
+    final nonNumeric = <String, Object?>{
+      'string "12.3"': '12.3',
+      'string "14.6"': '14.6',
+      'bool': true,
+      'NaN': double.nan,
+      'Infinity': double.infinity,
+      '-Infinity': double.negativeInfinity,
+    };
+    nonNumeric.forEach((label, bad) {
+      test('node lat $label is dropped', () {
+        expect(parse(node({}, lat: bad)), isNull);
+      });
+      test('node lon $label is dropped', () {
+        expect(parse(node({}, lon: bad)), isNull);
+      });
+      test('way center lat $label is dropped', () {
+        expect(parse(way(lat: bad)), isNull);
+      });
+      test('way center lon $label is dropped', () {
+        expect(parse(way(lon: bad)), isNull);
+      });
+    });
+
+    test('null center coordinates are dropped', () {
+      expect(parse(way(lat: null)), isNull);
+      expect(parse(way(lon: null)), isNull);
+    });
+
+    test('out-of-range own lat is not rescued by a valid center', () {
+      final e = node({}, lat: 91, lon: 121.0)
+        ..['center'] = {'lat': 14.6, 'lon': 121.0};
+      expect(parse(e), isNull);
+    });
+    test('out-of-range own lon is not rescued by a valid center', () {
+      final e = node({}, lat: 14.6, lon: 500)
+        ..['center'] = {'lat': 14.6, 'lon': 121.0};
+      expect(parse(e), isNull);
+    });
+  });
 }
