@@ -13,9 +13,10 @@ app's screens for them were unwired UI, and the legacy core backend that
 would have served them was never built (`Zmen_Backend` is an empty repo — see
 §0).
 
-Around that flow sits the full app shell: **Home, History, Account Settings,
-Edit Profile, Privacy, Terms, Help & Guides**, and a **Call a Doctor / Find a
-Hospital** pair.
+Around that flow sits the full app shell: **Home, History, Care, Account
+Settings, Edit Profile, Privacy, Terms, Help & Guides**, and a **Call a Doctor /
+Find a Hospital** pair with an embedded OpenStreetMap map.
+The Care tab is Call a Doctor.
 
 ## 0. What came from where
 
@@ -48,7 +49,8 @@ Flutter page to its FlutterFlow original.
 ┌──────────────────────────────────────────────┐
 │  Flutter app  (apps/mobile)                  │
 │  Home · Test flow · History · Account ·      │
-│  Help · Legal · Call a Doctor                │
+│  Help · Legal · Care (Call a Doctor,          │
+│  Find a Hospital map)                        │
 └───────┬──────────────────┬───────────┬───────┘
         │ Firebase SDK      │ HTTPS      │ HTTPS (no key)
         ▼                  ▼           ▼
@@ -72,6 +74,7 @@ Three independent backends, each doing one job:
   thing standing between a user and their data.
 - **Overpass** is queried live, on demand, by the doctor finder. Nothing it
   returns is stored — a fresh location means a fresh query.
+  Map tiles come from OpenStreetMap's tile server; neither needs a key.
 
 ## 3. Zero-cost constraint
 
@@ -95,14 +98,14 @@ memory and are discarded after inference; only the derived numbers
 ### What the free tier costs you
 
 - **AI server cold starts.** A sleeping Space loading TensorFlow takes
-  roughly 30-60s to answer its first request. `PhStripScanScreen` calls
+  roughly 30-60s to answer its first request. `PhTestPage` calls
   `GET /health` on open so it wakes while the user positions the strip.
 - **Overpass coverage varies by region.** It depends on OSM's crowd-sourced
   tagging — dense in some countries, sparse in others. That's the trade-off
   for a free, keyless API; Google Places would have better coverage but
   needs a card.
 - **Firestore daily quotas.** Ample for a class project; a runaway listener
-  could burn them, so `HistoryListScreen` caps its query at 20 documents.
+  could burn them, so `HistoryPage` caps its query at 20 documents.
 
 ## 4. Repository layout
 
@@ -154,8 +157,53 @@ no reason to make a network round trip.
 
 ## 7. New surface not in either legacy repo
 
-The **nearby doctors/hospitals finder** (`features/doctors`) has no legacy
+The **nearby doctors/hospitals finder** (`features/doctor`) has no legacy
 equivalent — the old `DoctorsListScreen` was a hardcoded static list. This one
 uses the device's real GPS location (`geolocator`) against a live Overpass
-query, and hands off to the phone's dialer/maps app via `url_launcher` for
-calling or getting directions. It stores nothing.
+query, draws the results on an embedded `flutter_map` map, and hands off to the
+phone's dialer/maps app via `url_launcher` for calling or getting directions.
+It stores nothing.
+
+### Facility and location services
+
+The interfaces are fixed by `docs/contracts/hospitals.md`.
+
+| Piece | Where | Role |
+|---|---|---|
+| `FacilityRepository` | `features/doctor/domain/facility_repository.dart` | `findNearby(FacilityQuery)`: facilities within the radius (default 15 km, max 50), nearest first, at most 100. Throws `FacilityException` with a `FacilityErrorKind` |
+| `OverpassFacilityRepository` | `data/repositories/overpass_facility_repository.dart` | The production implementation. One POST to the Overpass interpreter, coordinates rounded to 3 decimals, 30 s timeout |
+| `FakeFacilityRepository` | `data/repositories/fake_facility_repository.dart` | Deterministic fixtures. Tests only |
+| `LocationService` | `features/doctor/domain/location_service.dart` | Permission status, request, current position, open app or location settings |
+| `GeolocatorLocationService` | `data/services/geolocator_location_service.dart` | The production implementation (`geolocator`) |
+| `FakeLocationService` | `data/services/fake_location_service.dart` | Tests only |
+
+`AppServices` (`core/services/app_services.dart`) is an `InheritedWidget`
+`ZmenApp` places above the navigator.
+It holds the `FacilityRepository`, the `LocationService`, a `UriLauncher` (for
+`tel:` and `geo:`) and the `ProAssessmentRepository`.
+Its `createReal...` factories are the only place the app picks the production
+implementations.
+There is no fallback: a page built without an `AppServices` ancestor fails
+loudly instead of showing fake data.
+Tests wrap pages in an `AppServices` with fakes, or pass a fake to the page
+constructor.
+
+Relevance lives in `features/doctor/domain/facility_relevance.dart` as pure
+functions:
+
+- `defaultFilterFor(ScreeningContext?)` picks the starting filter chip from a
+  test result.
+  It never hides a facility.
+- `matches(Facility, FacilityFilter)` says whether a facility belongs under a
+  chip.
+
+Filtering is client-side, so the screen queries once per location and radius.
+Call and Directions helpers (`telUri`, `geoUri`, `callFacility`,
+`directionsToFacility`) are in `core/services/facility_actions.dart`.
+
+The old `OverpassClient` and `NearbyFacility` were removed in ELE-80 once the
+screens moved to `FacilityRepository`.
+
+`RiskLevel` (`data/models/risk_level.dart`) is pure Dart (ELE-69).
+Its colour per tier is presentation, in the `riskColor` extension in
+`core/theme/risk_level_colors.dart`.

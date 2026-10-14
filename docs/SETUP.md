@@ -6,9 +6,14 @@
 |---|---|---|
 | Flutter | 3.x stable | `flutter doctor` should be clean for Android |
 | Python | **3.11** | Not 3.12+. TensorFlow 2.18 has no wheels above 3.11 |
-| Node.js | 18+ | Only for the Firebase CLI |
+| Node.js | 18+ | Only for the Firebase CLI and the rules tests. Installed with nvm in native WSL |
 | Firebase CLI | latest | `npm i -g firebase-tools` |
+| Java | 21 | Only for the Firebase Emulator Suite |
 | FlutterFire CLI | latest | `dart pub global activate flutterfire_cli` |
+
+`npm`, `firebase` and `ANDROID_HOME` are set up in `~/.bashrc`, so they resolve
+only in interactive shells.
+From a script or a non-interactive shell, run them as `bash -ic '<command>'`.
 
 > Your machine's Python 3.14 **cannot install TensorFlow**. Install 3.11
 > alongside it and point the AI server's venv at that.
@@ -89,6 +94,12 @@ flutter run \
   --dart-define=AI_SERVER_API_KEY=<the same API_KEY as the server>
 ```
 
+`AI_SERVER_URL` is read at build time (`String.fromEnvironment`), so changing
+it needs a new build, not a restart.
+A release build must point at an `https://` URL, because the app sends test
+photos to it.
+No code enforces that, so check it when building a release.
+
 Against a local server instead of a Space:
 
 ```bash
@@ -99,16 +110,31 @@ flutter run \
 
 (`10.0.2.2` is the Android emulator's alias for the host machine's
 `localhost`; use your LAN IP for a physical device.)
+### Map and facility data: no keys
+
+Find a Hospital and Call a Doctor need no API key and no account.
+The map is `flutter_map` drawing OpenStreetMap raster tiles from
+`https://tile.openstreetmap.org`.
+Facility data comes from the public Overpass API
+(`https://overpass-api.de/api/interpreter`), queried live and never stored.
+Both are keyless.
+Respect the OSM tile usage policy: the app sends the user agent
+`health.zmen.zmen_mobile` and shows the "© OpenStreetMap contributors"
+attribution.
+Details: `docs/contracts/hospitals.md`.
 
 ### Permissions
 
-The app requests: **camera** (PRO scans), **location** (nearby doctor
-finder), **internet** (all network calls). Declared in
-`android/app/src/main/AndroidManifest.xml` and, for iOS, as
-`NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, and
-`NSLocationWhenInUseUsageDescription` in `ios/Runner/Info.plist`. Those strings
-are not optional on iOS: the system terminates an app that requests a
-permission without one. No iOS build has been run yet.
+The app requests: **camera** (PRO scans), **location** (Find a Hospital and
+Call a Doctor), **internet** (all network calls).
+Android declares `INTERNET`, `CAMERA`, `ACCESS_FINE_LOCATION` and
+`ACCESS_COARSE_LOCATION` in `android/app/src/main/AndroidManifest.xml`.
+The target platform is Android only.
+The iOS usage strings (`NSCameraUsageDescription`,
+`NSPhotoLibraryUsageDescription`, `NSLocationWhenInUseUsageDescription` in
+`ios/Runner/Info.plist`) are still there, but no iOS build has been run.
+Location is optional: without it the app still works, see
+`docs/USER_FLOWS.md` Flow 4.
 
 ## Verifying
 
@@ -116,6 +142,18 @@ permission without one. No iOS build has been run yet.
 cd apps/mobile         && flutter analyze && flutter test
 cd services/ai-server  && python -m pytest
 ```
+
+A fresh clone analyzes and tests without `lib/firebase_options.dart` or
+`google-services.json`.
+`firebase_options.dart` is gitignored and the app never imports it, because
+Firebase starts from the native Android config.
+
+`scripts/verify.sh` (from the repo root) is the single pass/fail command.
+It runs `flutter analyze`, `flutter test`, the rules tests in `firebase/test`
+and the integration tests, and prints PASS, FAIL or SKIP for each step.
+The rules and integration steps are SKIPped when the emulator is not running.
+A SKIP is a warning, not a pass.
+It exits 1 when any step FAILs.
 
 Render the screen PNGs used to review layout without a device:
 
@@ -173,8 +211,12 @@ fully offline, so nothing can reach `zmen-fc15b`.
 
 ```bash
 cd firebase
-firebase emulators:start --project demo-zmen --only auth,firestore
+JAVA_TOOL_OPTIONS=-Xmx512m firebase emulators:start --project demo-zmen --only auth,firestore
 ```
+
+`JAVA_TOOL_OPTIONS=-Xmx512m` caps the JVM heap, which matters on a 7 GB WSL
+machine.
+Ports come from `firebase/firebase.json`: Auth 9099, Firestore 8080, UI 4000.
 
 For a one-shot run that always shuts the emulators down (tests, CI):
 
@@ -185,6 +227,7 @@ firebase emulators:exec --project demo-zmen --only auth,firestore "<command>"
 
 `scripts/verify.sh` probes ports 8080 and 9099 on localhost and runs its
 emulator steps only when both answer.
+The rules tests alone: `cd firebase && npm test`.
 
 ### Seeded test user
 
@@ -195,6 +238,9 @@ populated, seed one test account into the running emulator:
 cd firebase
 npm run seed
 ```
+
+(`npm run seed` runs `firebase/seed/seed-test-user.js`; from a non-interactive
+shell use `bash -ic 'cd firebase && npm run seed'`.)
 
 Credentials (**emulator-only**, meaningless anywhere else):
 `tester@zmen.test` / `zmen-test-123`, UID `seed-test-user`, email verified.

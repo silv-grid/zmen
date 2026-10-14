@@ -29,6 +29,15 @@ return another user's data, and `firebase/firestore.rules` enforces
 
 Created by `AuthRepository.signUp` at signup, edited from the Account screen.
 
+Rules (`firebase/firestore.rules`):
+
+- **Create:** the signed-in owner only, and `data.uid` must equal the path `{uid}` (ELE-75).
+  A profile that names another user's UID, or has no `uid` field, is denied.
+  Creating the profile does not require a verified email, because signup writes it before the verification step.
+- **Update:** the owner only, and `uid` cannot change.
+- **Read:** the owner only.
+- **Delete:** denied for everyone, so the app has no account deletion.
+
 ## `/users/{uid}/pro_assessments/{docId}`
 
 Written by `ProAssessmentRepository.save` when the PRO results screen loads.
@@ -48,6 +57,8 @@ deleted after the fact.
   "createdAt": "<serverTimestamp>"
 }
 ```
+
+`viscosity` is an explicit `null` when the user skipped that phase.
 
 ## `/users/{uid}/history/{entryId}`
 
@@ -72,7 +83,8 @@ one without the other.
 }
 ```
 
-`phLevel`, `spermConcentration` and `viscosity` are copies of the values on the
+The metric fields (ELE-19) are `phLevel` (number), `spermConcentration` (number) and `viscosity` (number or `null`).
+They are copies of the values on the
 linked `pro_assessments` document (`docs/DESIGN.md` §7 D7), so History cards
 and Home trends need no second read. `viscosity` is an explicit `null` when
 the user skipped that phase. Entries written before this change have none of
@@ -89,7 +101,7 @@ regardless of how long the user has been enrolled.
 ## What's not here
 
 No `care_content` — the doctor finder queries OpenStreetMap's Overpass API
-live and stores nothing (`docs/ARCHITECTURE.md`, doctor-finder section). No
+live and stores nothing (`docs/ARCHITECTURE.md` §7). No
 `chat_messages` — there is no chatbot in this build. No `uro_assessments` /
 `uro_strip_scans` — URO is out of scope entirely.
 

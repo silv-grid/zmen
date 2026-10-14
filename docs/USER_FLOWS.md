@@ -22,13 +22,15 @@ AuthGate  (listens to Firebase auth state)
     ├── Home      → HomePage
     │     ├── avatar (top right)  → AccountSettingsPage
     │     ├── View More           → History tab
-    │     ├── Call a Doctor       → CallDoctorPage
+    │     ├── Consult a Doctor    → Care tab
     │     └── Start a Test Now    → the test flow (below)
     ├── History   → HistoryPage
     ├── Test      → pushes StartTestPage over the shell
     ├── Care      → CallDoctorPage
     │     └── Find Nearby Clinics & Hospitals → FindHospitalPage
     └── Settings  → AccountSettingsPage
+          ├── Call a Doctor        → CallDoctorPage
+          ├── Find a Hospital & Clinics → FindHospitalPage
           ├── Edit Profile         → EditProfilePage
           ├── Privacy              → PrivacyPage
           ├── Terms and Conditions → TermsPage
@@ -42,6 +44,10 @@ firing that the instant someone signs in is a surprising permission prompt.
 `FindHospitalPage` is a pushed page, not a tab. It is reachable from Care,
 from Settings (Find a Hospital & Clinics) and from a test report (Find Nearby
 Urologists & Clinics).
+`CallDoctorPage` is the Care tab itself, and is also pushed from Settings
+(Call a Doctor) and from a test report (Call a Doctor).
+The two report entries pass the report's screening context; the Care tab and
+Settings pass none.
 
 ## Screen map
 
@@ -61,8 +67,8 @@ Urologists & Clinics).
 | `HistoryDetailPage` | `History_TestResult_Page` | A past result reopened as its full report |
 | `AccountSettingsPage` | `ProfilePage` | Profile card + settings list |
 | `EditProfilePage` | `EditProfile_Page` | Username, age, address |
-| `CallDoctorPage` | `CallDoctorPage` | Call a Doctor / Find a Hospital |
-| `FindHospitalPage` | `Maps_Page` | Pushed page (no tab). GPS + live Overpass query |
+| `CallDoctorPage` | `CallDoctorPage` | The Care tab. Nearby doctors from OpenStreetMap, phone dialer, link to Find a Hospital |
+| `FindHospitalPage` | `Maps_Page` | Pushed page (no tab). Embedded map, GPS + live Overpass query |
 | `HelpPage` | `HelpPage` | Featured video + tutorial list |
 | `PrivacyPage` | `Privacy_Page` | |
 | `TermsPage` | `TermsConditions_Page` | |
@@ -113,6 +119,10 @@ Home → "Start a Test Now"
   → TestResultPage     ZMEN Analysis Report
 ```
 
+On the two capture phases (pH strip, semen image) a denied camera permission
+shows an explanation and a **Choose from gallery** button in the viewport, so
+the test can continue from a photo.
+
 `TestFlowState` carries results forward by constructor parameter, so a failure
 at the viscosity step never costs the user the two scans they already took.
 
@@ -146,19 +156,89 @@ not-a-diagnosis disclaimer, since a listed diagnosis is still a result.
 The device-kit section renders its empty state rather than being hidden, so the
 structure stays honest about what is and is not wired up.
 
-## Flow 4 — Call a doctor
+## Flow 4 - Care, Call a Doctor and Find a Hospital
 
 ```text
-CallDoctorPage
-  ├── "Call a Doctor"    → sheet → Find Urologists Nearby | Open Phone Dialer
-  └── "Find a Hospital"  → FindHospitalPage
-        request location permission (geolocator)
-        → Overpass: hospitals + healthcare:speciality=urology within 15km
-        → sorted by rough distance
-        → Directions (geo:) / Call (tel:) hand off to the device
+Care tab = CallDoctorPage
+  ├── LocationGate  (location permission states, below)
+  │     granted → Overpass query → "Nearby Doctors" (type == doctor)
+  │               Call per doctor, "Show all N" past the first 3
+  ├── "Open phone dialer"                 → the phone's dialer, no number
+  └── "Find Nearby Clinics & Hospitals"   → FindHospitalPage
 ```
 
-Nothing here is persisted — a fresh open means a fresh query.
+Call a Doctor lists only what OpenStreetMap has: name, specialty, distance,
+phone.
+Call is hidden on a doctor row when the number has nothing dialable (the
+`tel:` URI is built from the first segment of the OSM `phone` that still has
+digits).
+With no doctors found, the card says so and offers the dialer and the hospital
+list.
+Loading, error (offline, timeout, busy, other) and empty states all keep the
+dialer button.
+When location is not usable, the same permission panel as Find a Hospital
+shows here, with the dialer button below it and no browse option.
+
+### From a test report
+
+The Reports page (`TestResultPage`) has two recommended actions, both built
+with the report's screening context:
+
+- **Find Nearby Urologists & Clinics** opens Find a Hospital with the filter
+  chip preselected from the result (`defaultFilterFor`): High risk selects
+  Urology; Low risk with abnormal concentration selects Fertility; Low risk
+  with only abnormal pH selects Urology; otherwise, and for an unclassified
+  result, All Nearby.
+- **Call a Doctor** opens Call a Doctor, with doctors that match that chip
+  listed first.
+  Nothing is hidden.
+
+If location is already granted, the report also shows a **Nearest Clinic**
+card for the closest relevant facility.
+The report only reads the permission status and never asks for location.
+
+### Find a Hospital
+
+```text
+FindHospitalPage
+  search by name · chips: All Nearby | Urology | General Hospital | Fertility
+  LocationGate
+    granted           → map + one Overpass query within 15 km
+    denied            → panel: Allow location (system prompt) | Browse the map instead
+    denied forever    → panel: Open app settings | Browse the map instead
+    location services off → panel: Open location settings | Browse the map instead
+    error             → panel: Retry | Browse the map instead
+  Browse the map instead → map opens on Metro Manila
+        → "Search this area" queries at the map center
+```
+
+- The permission is re-checked when the app resumes, so returning from system
+  settings updates the page without a manual refresh.
+- Without location, distances are measured from the searched area, not from
+  the user.
+- The map and the Nearby Centers list below it are drawn from the same
+  filtered, sorted list, so they cannot disagree.
+  Tapping a marker highlights and scrolls to its card and opens a details
+  sheet.
+  Tapping a card selects it and centers the map on its marker.
+- One fetch per location and radius.
+  Switching chips or typing in the search field filters what was already
+  loaded and never queries again.
+- If the chosen chip has no matches but there are results, the empty card
+  offers **Show all nearby** (resets the chip and the search text).
+  An empty area offers **Expand to 30 km**, once.
+- Errors (offline, timeout, busy, other) show an inline card with **Retry**
+  and keep earlier results on screen.
+- **Directions** opens the maps app through a `geo:` URI.
+  **Call** opens the dialer through a `tel:` URI and is hidden when the
+  facility has no usable phone.
+  If nothing can handle the URI, a snackbar says so.
+
+The list header reads "Nearby Centers" (the PNG says "Verified Centers", but
+nothing is verified).
+Every facility list carries the OpenStreetMap-may-be-incomplete note and the
+screening disclaimer.
+Nothing here is persisted, so a fresh open means a fresh query.
 
 ## Layout
 
