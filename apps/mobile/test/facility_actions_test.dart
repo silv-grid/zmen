@@ -305,4 +305,21 @@ void main() {
       expect(telUri(' ; / '), isNull);
     });
   });
+
+  group('ELE-84 telUri keeps a + that comes before the first digit', () {
+    const cases = <String, String>{
+      '(+63) 2 8123 4567': 'tel:+63281234567',
+      '( +63 ) 2 8123': 'tel:+6328123',
+      '(02) 8123': 'tel:028123',
+      'n/a +63 2 8123': 'tel:+6328123',
+      '0917 123 4567; +63 2 8123': 'tel:09171234567',
+      '63+2': 'tel:632',
+      '++63 2': 'tel:+632',
+    };
+    cases.forEach((input, expected) {
+      test('"$input" -> $expected', () {
+        expect(telUri(input).toString(), expected);
+      });
+    });
+  });
 }

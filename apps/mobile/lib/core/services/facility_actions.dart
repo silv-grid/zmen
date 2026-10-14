@@ -13,8 +13,9 @@ final _extension = RegExp(r'(?<![a-z])(ext\.?|x)\s*\d', caseSensitive: false);
 /// `tel:` URI for the first dialable number in [phone]. OSM `phone` tags often
 /// hold several numbers separated by `;`, `,` or `/`, so only the first
 /// segment that still has digits is used. An extension (`ext 12`, `x12`) is
-/// dropped, and the number keeps digits plus at most one `+`, only at the
-/// start. Null when nothing dialable is left, in which case nothing should
+/// dropped, and the number keeps digits plus at most one `+`. The `+` is kept
+/// only when it comes before the first digit, so `(+63) 2 8123` and
+/// `n/a +63 2 8123` stay international while `63+2` loses it. Null when nothing dialable is left, in which case nothing should
 /// launch and the Call button is hidden.
 Uri? telUri(String? phone) {
   if (phone == null) return null;
@@ -23,7 +24,9 @@ Uri? telUri(String? phone) {
     final main = ext == null ? segment : segment.substring(0, ext.start);
     final digits = main.replaceAll(RegExp(r'\D'), '');
     if (digits.isEmpty) continue;
-    final plus = main.trimLeft().startsWith(RegExp(r'\++')) ? '+' : '';
+    final plus = main.substring(0, main.indexOf(RegExp(r'\d'))).contains('+')
+        ? '+'
+        : '';
     return Uri(scheme: 'tel', path: '$plus$digits');
   }
   return null;
