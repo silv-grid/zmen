@@ -141,38 +141,41 @@ class _HistoryPageState extends State<HistoryPage> {
         title: 'History',
         leading: TopBarLeading.backChevron,
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.pageGutter,
-          AppSpacing.md,
-          AppSpacing.pageGutter,
-          AppSpacing.xxl,
-        ),
-        children: [
-          switch (_load) {
-            _Load.loading => const _Skeletons(),
-            _Load.error => _ErrorCard(onRetry: _retry),
-            _Load.data when groups.isEmpty => _EmptyState(onTest: _startTest),
-            _Load.data => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final group in groups) ...[
-                  _DayHeader(group: group),
-                  const SizedBox(height: AppSpacing.sm),
-                  for (final entry in group.entries) ...[
-                    _EntryCard(entry: entry, onOpen: () => _open(entry)),
-                    const SizedBox(height: AppSpacing.md),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.pageGutter,
+            AppSpacing.md,
+            AppSpacing.pageGutter,
+            AppSpacing.xxl,
+          ),
+          children: [
+            switch (_load) {
+              _Load.loading => const _Skeletons(),
+              _Load.error => _ErrorCard(onRetry: _retry),
+              _Load.data when groups.isEmpty => _EmptyState(onTest: _startTest),
+              _Load.data => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final group in groups) ...[
+                    _DayHeader(group: group),
+                    const SizedBox(height: AppSpacing.sm),
+                    for (final entry in group.entries) ...[
+                      _EntryCard(entry: entry, onOpen: () => _open(entry)),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                    const SizedBox(height: AppSpacing.xs),
                   ],
-                  const SizedBox(height: AppSpacing.xs),
                 ],
-              ],
-            ),
-          },
-          const SizedBox(height: AppSpacing.lg),
-          const _DeviceKitSection(),
-          const SizedBox(height: AppSpacing.xl),
-          const _Footer(),
-        ],
+              ),
+            },
+            const SizedBox(height: AppSpacing.lg),
+            const _DeviceKitSection(),
+            const SizedBox(height: AppSpacing.xl),
+            const _Footer(),
+          ],
+        ),
       ),
     );
   }

@@ -320,75 +320,80 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
       appBar: const AppTopBar(title: 'Find A Hospital'),
       // One page scroll. A drag that starts on the map belongs to the map
       // (flutter_map claims it), so the page scrolls from everywhere else.
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            const SizedBox(height: 18),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.pageGutter,
-              ),
-              child: _SearchField(
-                controller: _search,
-                onChanged: (_) => _refilter(() {}),
-                onLocate: _browse
-                    ? () => _resetSearch(browse: false)
-                    : _position == null
-                    ? null
-                    : _recenter,
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 48,
-              // A plain scroll view, not a ListView, so all four chips exist
-              // even while the last one is scrolled out of view.
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              const SizedBox(height: 18),
+              Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.pageGutter,
                 ),
-                child: Row(
-                  children: [
-                    for (final (filter, label) in const [
-                      (FacilityFilter.allNearby, 'All Nearby'),
-                      (FacilityFilter.urology, 'Urology'),
-                      (FacilityFilter.generalHospital, 'General Hospital'),
-                      (FacilityFilter.fertility, 'Fertility'),
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.only(right: AppSpacing.xs),
-                        child: AppChip.filter(
-                          label: label,
-                          selected: _filter == filter,
-                          onSelected: (_) => _refilter(() => _filter = filter),
+                child: _SearchField(
+                  controller: _search,
+                  onChanged: (_) => _refilter(() {}),
+                  onLocate: _browse
+                      ? () => _resetSearch(browse: false)
+                      : _position == null
+                      ? null
+                      : _recenter,
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 48,
+                // A plain scroll view, not a ListView, so all four chips exist
+                // even while the last one is scrolled out of view.
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.pageGutter,
+                  ),
+                  child: Row(
+                    children: [
+                      for (final (filter, label) in const [
+                        (FacilityFilter.allNearby, 'All Nearby'),
+                        (FacilityFilter.urology, 'Urology'),
+                        (FacilityFilter.generalHospital, 'General Hospital'),
+                        (FacilityFilter.fertility, 'Fertility'),
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.xs),
+                          child: AppChip.filter(
+                            label: label,
+                            selected: _filter == filter,
+                            onSelected: (_) =>
+                                _refilter(() => _filter = filter),
+                          ),
                         ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.pageGutter,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_browse)
+                      _buildBrowseMap()
+                    else
+                      LocationGate(
+                        service: _location,
+                        grantedBuilder: _buildMap,
+                        onBrowseWithoutLocation: () =>
+                            _resetSearch(browse: true),
                       ),
+                    ..._resultSections(),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.pageGutter,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_browse)
-                    _buildBrowseMap()
-                  else
-                    LocationGate(
-                      service: _location,
-                      grantedBuilder: _buildMap,
-                      onBrowseWithoutLocation: () => _resetSearch(browse: true),
-                    ),
-                  ..._resultSections(),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
