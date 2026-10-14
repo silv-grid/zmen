@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/models/risk_level.dart';
+import '../theme/risk_level_colors.dart';
 import '../theme/theme.dart';
 
 /// A row in the "Previous Tests" lists on Home and History: a trend glyph, the
@@ -39,7 +40,7 @@ class PreviousTestTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.show_chart, color: risk.color, size: 28),
+              Icon(Icons.show_chart, color: risk.riskColor, size: 28),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(

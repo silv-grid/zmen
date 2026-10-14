@@ -69,7 +69,8 @@ abstract final class AppColors {
   static const warningOnLight = tertiary;
 
   /// Risk tier colours for the classifier's binary output
-  /// (see `docs/SCORING.md` §3). Used by `lib/data/models/risk_level.dart`.
+  /// (see `docs/SCORING.md` §3). Mapped to `RiskLevel` in
+  /// `risk_level_colors.dart`.
   static const riskLow = onPrimaryContainer;
   static const riskHigh = error;
   static const riskUnknown = onSurfaceVariant;
