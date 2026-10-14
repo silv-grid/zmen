@@ -36,7 +36,7 @@ class FirebaseEmulatorConfig {
     apiKey: 'demo-api-key',
     appId: '1:000000000000:android:0000000000000000',
     messagingSenderId: '000000000000',
-    projectId: 'demo-zmen',
+    projectId: demoProjectId,
   );
 
   /// The emulator settings for this build, or null for a normal build.
@@ -57,16 +57,30 @@ class FirebaseEmulatorConfig {
     return FirebaseEmulatorConfig(host: host.isEmpty ? defaultHost : host);
   }
 
+  /// The only project emulator mode may run against.
+  static const demoProjectId = 'demo-zmen';
+
+  /// Throws unless [projectId] is [demoProjectId]. Pure, so it can be
+  /// unit-tested; [connect] calls it before redirecting anything.
+  static void verifyProject(String? projectId) {
+    if (projectId != demoProjectId) {
+      throw StateError(
+        'Emulator mode requires the $demoProjectId project. Refusing to '
+        'start Firebase under any other project.',
+      );
+    }
+  }
+
   /// Starts Firebase against the emulator and returns the app in use.
   ///
   /// Order matters, and nothing may touch Auth or Firestore before this
-  /// returns. On Android a real `google-services.json` lets the native
-  /// FirebaseInitProvider create the `[DEFAULT]` app with the *production*
-  /// options before Dart runs, so `initializeApp(demoOptions)` may clash with
-  /// it. The guarantee therefore does not rest on the options: whichever app
-  /// is the default, both services are redirected to the emulator host here,
-  /// before any other call. If the redirect fails the error propagates and the
-  /// caller stays "not ready", so the app never falls back to production.
+  /// returns. Debug builds remove the native FirebaseInitProvider
+  /// (`android/app/src/debug/AndroidManifest.xml`), so no `[DEFAULT]` app
+  /// exists yet and `initializeApp(demoOptions)` creates it as `demo-zmen`.
+  /// If some other app is already the default (for example a hot restart, or
+  /// the provider coming back), the project check below rejects it before
+  /// either service is redirected. A failure propagates and the caller stays
+  /// "not ready", so the app never runs against production.
   Future<FirebaseApp> connect() async {
     FirebaseApp app;
     try {
@@ -75,10 +89,10 @@ class FirebaseEmulatorConfig {
       if (e.code != 'duplicate-app') rethrow;
       app = Firebase.app();
     }
-    FirebaseFirestore.instanceFor(app: app).useFirestoreEmulator(
-      host,
-      firestorePort,
-    );
+    verifyProject(app.options.projectId);
+    FirebaseFirestore.instanceFor(
+      app: app,
+    ).useFirestoreEmulator(host, firestorePort);
     await FirebaseAuth.instanceFor(app: app).useAuthEmulator(host, authPort);
     return app;
   }

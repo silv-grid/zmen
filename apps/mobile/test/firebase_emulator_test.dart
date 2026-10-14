@@ -50,4 +50,40 @@ void main() {
   test('the flag is off by default in tests', () {
     expect(FirebaseEmulatorConfig.active, isNull);
   });
+
+  group('FirebaseEmulatorConfig.verifyProject', () {
+    test('accepts the demo project', () {
+      expect(
+        () => FirebaseEmulatorConfig.verifyProject('demo-zmen'),
+        returnsNormally,
+      );
+    });
+
+    test('rejects the production project', () {
+      expect(
+        () => FirebaseEmulatorConfig.verifyProject('zmen-fc15b'),
+        throwsStateError,
+      );
+    });
+
+    test('rejects a missing, empty or look-alike project id', () {
+      for (final id in [null, '', 'demo-zmen2', 'Demo-Zmen', ' demo-zmen']) {
+        expect(
+          () => FirebaseEmulatorConfig.verifyProject(id),
+          throwsStateError,
+          reason: 'id: $id',
+        );
+      }
+    });
+
+    test('the error names the expected project, not the rejected one', () {
+      try {
+        FirebaseEmulatorConfig.verifyProject('zmen-fc15b');
+        fail('should throw');
+      } on StateError catch (e) {
+        expect(e.message, contains('demo-zmen'));
+        expect(e.message, isNot(contains('zmen-fc15b')));
+      }
+    });
+  });
 }

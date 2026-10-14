@@ -293,19 +293,15 @@ the flag:
 - After a hot restart the Firestore instance may refuse new emulator settings.
   Do a full stop and run again.
 
-### Risk: native default app on Android
+### Native default app on Android
 
-If a real `google-services.json` is present, the native `FirebaseInitProvider`
-can create the `[DEFAULT]` app with the production options before Dart runs, so
-the demo options may not take effect. The code does not rely on them: it
-catches the duplicate-app case, uses the existing default app, and still calls
-`useFirestoreEmulator` and `useAuthEmulator` on it before anything else uses
-Firebase, so all traffic goes to the emulator host whatever the project ID is.
-This is not verified on a device (device checks must not sign in or write
-data). The device checklist (ELE-60) should confirm with a build that has a real
-`google-services.json`: with the flag set, the emulator UI at
-<http://localhost:4000> shows the sign-up, and the Firebase console for
-`zmen-fc15b` shows nothing new.
+Debug builds do not auto-initialize Firebase natively: the debug manifest
+removes `FirebaseInitProvider`, so emulator mode creates `[DEFAULT]` as
+`demo-zmen` from Dart.
+Emulator mode refuses to start if the default app is any other project, so it
+can never read or write `zmen-fc15b`.
+Check on a device with the flag set: the seeded history shows in the app, and
+the emulator UI at <http://localhost:4000> shows the data under `demo-zmen`.
 
 ## Secrets — never commit
 
