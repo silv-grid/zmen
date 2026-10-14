@@ -15,8 +15,13 @@ class OverpassFacilityRepository implements FacilityRepository {
   OverpassFacilityRepository({
     http.Client? httpClient,
     Duration timeout = const Duration(seconds: 30),
+    this._cacheTtl = const Duration(minutes: 5),
+    this._retryDelays = const [Duration(seconds: 2), Duration(seconds: 5)],
+    this._totalLimit = const Duration(seconds: 60),
+    DateTime Function()? now,
   }) : _http = httpClient ?? http.Client(),
-       _requestTimeout = timeout;
+       _requestTimeout = timeout,
+       _now = now ?? DateTime.now;
 
   static const _endpoint = 'https://overpass-api.de/api/interpreter';
 
@@ -31,9 +36,72 @@ class OverpassFacilityRepository implements FacilityRepository {
 
   final http.Client _http;
   final Duration _requestTimeout;
+  final Duration _cacheTtl;
+  final List<Duration> _retryDelays;
+  final Duration _totalLimit;
+  final DateTime Function() _now;
+
+  /// A retry-after hint is honored up to this long.
+  static const _maxRetryAfter = Duration(seconds: 8);
+
+  /// A retry is only started if a further attempt could still plausibly
+  /// finish inside the total limit.
+  static const _minAttemptTime = Duration(seconds: 5);
+
+  // Memory only, cleared on restart: nothing is persisted (contract §7).
+  // Keyed on the `around:` clause exactly as sent, so two queries share work
+  // only when they would be the same request. Distances in a shared result are
+  // relative to the first caller's center; the difference is under ~80 m
+  // (3-decimal rounding) and is shown rounded to 0.1 km.
+  final _inFlight = <String, Future<List<Facility>>>{};
+  final _cache = <String, ({DateTime at, List<Facility> facilities})>{};
 
   @override
-  Future<List<Facility>> findNearby(FacilityQuery query) async {
+  Future<List<Facility>> findNearby(FacilityQuery query) {
+    final key = _around(query);
+    final cached = _cache[key];
+    if (cached != null && _now().difference(cached.at) < _cacheTtl) {
+      return Future.value(List.of(cached.facilities));
+    }
+    _cache.remove(key);
+    final shared = _inFlight[key] ??= _load(key, query);
+    return shared.then((facilities) => List.of(facilities));
+  }
+
+  Future<List<Facility>> _load(String key, FacilityQuery query) async {
+    try {
+      final facilities = await _fetchWithRetry(query);
+      _cache[key] = (at: _now(), facilities: facilities);
+      return facilities;
+    } finally {
+      // Errors are never cached; the next call starts a new request.
+      _inFlight.remove(key);
+    }
+  }
+
+  /// Overpass answers 429/504 when it has no free slot for this client, and a
+  /// moment later the same query usually works.
+  Future<List<Facility>> _fetchWithRetry(FacilityQuery query) async {
+    final started = _now();
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await _fetch(query);
+      } on _Busy catch (busy) {
+        if (attempt >= _retryDelays.length) throw busy.error;
+        var delay = _retryDelays[attempt];
+        final hint = busy.retryAfter;
+        if (hint != null) {
+          final capped = hint < _maxRetryAfter ? hint : _maxRetryAfter;
+          if (capped > delay) delay = capped;
+        }
+        final elapsed = _now().difference(started);
+        if (elapsed + delay + _minAttemptTime > _totalLimit) throw busy.error;
+        await Future<void>.delayed(delay);
+      }
+    }
+  }
+
+  Future<List<Facility>> _fetch(FacilityQuery query) async {
     final http.Response response;
     try {
       response = await _http
@@ -57,7 +125,7 @@ class OverpassFacilityRepository implements FacilityRepository {
       );
     }
 
-    _checkStatus(response.statusCode);
+    _checkStatus(response);
 
     final body = _decode(response.body);
     _checkRemark(body['remark']);
@@ -80,10 +148,12 @@ class OverpassFacilityRepository implements FacilityRepository {
     return facilities.take(maxResults).toList();
   }
 
+  static String _around(FacilityQuery q) =>
+      '(around:${(q.radiusKm * 1000).round()},'
+      '${q.lat.toStringAsFixed(3)},${q.lon.toStringAsFixed(3)})';
+
   static String _buildQuery(FacilityQuery q) {
-    final around =
-        '(around:${(q.radiusKm * 1000).round()},'
-        '${q.lat.toStringAsFixed(3)},${q.lon.toStringAsFixed(3)})';
+    final around = _around(q);
     return '''
 [out:json][timeout:25];
 (
@@ -94,12 +164,17 @@ out center $_serverLimit;
 ''';
   }
 
-  static void _checkStatus(int status) {
+  static void _checkStatus(http.Response response) {
+    final status = response.statusCode;
     if (status == 200) return;
     if (status == 429 || status == 504) {
-      throw const FacilityException(
-        FacilityErrorKind.rateLimited,
-        'The facility service is busy.',
+      final seconds = int.tryParse(response.headers['retry-after'] ?? '');
+      throw _Busy(
+        const FacilityException(
+          FacilityErrorKind.rateLimited,
+          'The facility service is busy.',
+        ),
+        seconds == null || seconds < 0 ? null : Duration(seconds: seconds),
       );
     }
     if (status >= 500 && status < 600) {
@@ -150,4 +225,12 @@ out center $_serverLimit;
     if (byName != 0) return byName;
     return a.id.compareTo(b.id);
   }
+}
+
+/// A 429/504 answer: retried inside the repository, surfaced as [error] when
+/// the retries run out.
+class _Busy implements Exception {
+  const _Busy(this.error, this.retryAfter);
+  final FacilityException error;
+  final Duration? retryAfter;
 }

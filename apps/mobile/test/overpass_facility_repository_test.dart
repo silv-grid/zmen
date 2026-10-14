@@ -34,6 +34,9 @@ OverpassFacilityRepository _repo(
 }) => OverpassFacilityRepository(
   httpClient: MockClient((r) async => handler(r)),
   timeout: timeout,
+  // ELE-97: busy answers are retried in production; these tests check the
+  // status mapping, so they ask for the first answer to be final.
+  retryDelays: const [],
 );
 
 FacilityQuery _q({
