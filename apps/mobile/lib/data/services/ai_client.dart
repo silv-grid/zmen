@@ -82,13 +82,15 @@ class AiClient {
         ),
       );
 
-    final streamed = await request.send().timeout(
-      const Duration(seconds: 60),
-      onTimeout: () => throw AiClientException(
-        'The AI server took too long to respond. It may be waking up from '
-        'sleep — try again in a moment.',
-      ),
-    );
+    final streamed = await _http
+        .send(request)
+        .timeout(
+          const Duration(seconds: 60),
+          onTimeout: () => throw AiClientException(
+            'The AI server took too long to respond. It may be waking up from '
+            'sleep — try again in a moment.',
+          ),
+        );
     final response = await http.Response.fromStream(streamed);
     return _decode(response);
   }

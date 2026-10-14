@@ -320,17 +320,28 @@ void main() {
       expect(error, isA<http.ClientException>());
     });
 
-    test('uploads ignore the injected httpClient (known quirk)', () async {
+    test('uploads go through the injected httpClient, not the ambient one '
+        '(ELE-74)', () async {
+      // Before ELE-74 uploads used the ambient client (the old "known quirk").
       final injected = _Recorder(() => _json({'via': 'injected'}));
-      final ambient = _Recorder(() => _json({'via': 'ambient'}));
+      var ambientCalls = 0;
+      final ambient = MockClient.streaming((_, _) async {
+        ambientCalls++;
+        throw StateError('ambient client used');
+      });
       final ai = AiClient(
         baseUrl: _base,
         apiKey: '',
         httpClient: injected.client,
       );
 
-      final upload = await ambient.scoped(() => ai.detectPh(_image()));
-      expect(upload, {'via': 'ambient'});
+      final upload = await http.runWithClient(
+        () => ai.detectPh(_image()),
+        () => ambient,
+      );
+      expect(upload, {'via': 'injected'});
+      expect(injected.request, isA<http.MultipartRequest>());
+      expect(ambientCalls, 0);
 
       final predict = await ai.predict(
         spermConcentration: 1,
@@ -437,5 +448,64 @@ void main() {
     test('AiClientException.toString is the message', () {
       expect(AiClientException('boom').toString(), 'boom');
     });
+  });
+
+  group('uploads use the injected httpClient (ELE-74)', () {
+    final cases =
+        <
+          String,
+          (String, Future<Map<String, dynamic>> Function(AiClient, XFile))
+        >{
+          'detectPh': ('/zmen-pro/detect-ph/', (c, f) => c.detectPh(f)),
+          'spermCount': ('/zmen-pro/sperm-count/', (c, f) => c.spermCount(f)),
+        };
+
+    for (final entry in cases.entries) {
+      final (path, call) = entry.value;
+
+      test('${entry.key} sends its multipart request via the injected client '
+          'only', () async {
+        final rec = _Recorder(() => _json({'value': 7.0}));
+        final ai = AiClient(baseUrl: _base, apiKey: '', httpClient: rec.client);
+        final ambient = MockClient.streaming(
+          (_, _) async => throw StateError('ambient client used'),
+        );
+
+        final result = await http.runWithClient(
+          () => call(ai, _imageFile('strip.png')),
+          () => ambient,
+        );
+
+        expect(rec.request, isA<http.MultipartRequest>());
+        expect(rec.request.method, 'POST');
+        expect(rec.request.url.path, path);
+        expect(
+          rec.request.headers['content-type'],
+          matches(r'^multipart/form-data; boundary=.+'),
+        );
+        expect(rec.body, contains('name="file"'));
+        expect(rec.body, contains('filename="strip.png"'));
+        expect(result, {'value': 7.0});
+      });
+
+      test(
+        '${entry.key} falls back to upload.jpg via the injected client',
+        () async {
+          final rec = _Recorder(() => _json({}));
+          final ai = AiClient(
+            baseUrl: _base,
+            apiKey: '',
+            httpClient: rec.client,
+          );
+          final ambient = MockClient.streaming(
+            (_, _) async => throw StateError('ambient client used'),
+          );
+
+          await http.runWithClient(() => call(ai, _image()), () => ambient);
+
+          expect(rec.body, contains('filename="upload.jpg"'));
+        },
+      );
+    }
   });
 }
