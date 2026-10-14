@@ -63,13 +63,23 @@ void _stubPicker(Future<Object?> Function(int source) onPick) {
       });
 }
 
-Future<void> _pump(WidgetTester tester, AiClient client) async {
+Future<void> _pump(
+  WidgetTester tester,
+  AiClient client, {
+  double textScale = 1.0,
+}) async {
   tester.view.physicalSize = const Size(393, 852);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: PhTestPage(client: client),
     ),
   );
@@ -77,6 +87,10 @@ Future<void> _pump(WidgetTester tester, AiClient client) async {
 }
 
 Future<void> _tapAsync(WidgetTester tester, Finder finder) async {
+  // The test font is taller than the design font, so buttons can fall below
+  // the 852 dp frame.
+  await tester.ensureVisible(finder);
+  await tester.pump();
   await tester.runAsync(() async {
     await tester.tap(finder);
     await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -290,6 +304,142 @@ void main() {
 
     expect(find.byType(PhTestPage), findsNothing);
     expect(find.text('root'), findsOneWidget);
+  });
+
+  group('Retake and Gallery with a photo', () {
+    Finder buttonFor(String label) => find.byWidgetPredicate(
+      (w) =>
+          (w is TonalButton && w.label == label) ||
+          (w is PrimaryButton && w.label == label),
+    );
+
+    VoidCallback? onPressed(WidgetTester tester, String label) {
+      final w = tester.widget(buttonFor(label));
+      return w is TonalButton ? w.onPressed : (w as PrimaryButton).onPressed;
+    }
+
+    /// Camera (source 0) is denied when [denyCamera] returns true; both
+    /// sources otherwise return the photo. [sources] records each request.
+    void stub(List<int> sources, {bool Function()? denyCamera}) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_pickerChannel, (call) async {
+            if (call.method != 'pickImage') return null;
+            final source = call.arguments['source'] as int;
+            sources.add(source);
+            if (source == 0 && (denyCamera?.call() ?? false)) {
+              throw PlatformException(code: 'camera_access_denied');
+            }
+            return _file.path;
+          });
+    }
+
+    testWidgets('sit in one row below Continue, one Gallery, read once', (
+      tester,
+    ) async {
+      stub([]);
+      await _pump(tester, _client());
+      await _tapAsync(tester, find.text('Capture'));
+
+      expect(find.text('Gallery'), findsOneWidget);
+      expect(find.bySemanticsLabel('Choose from gallery'), findsOneWidget);
+      final retake = tester.getCenter(find.text('Retake Photo'));
+      final gallery = tester.getCenter(find.text('Gallery'));
+      expect(retake.dy, closeTo(gallery.dy, 1));
+      expect(retake.dx, lessThan(gallery.dx));
+      expect(tester.getCenter(find.text('Continue')).dy, lessThan(retake.dy));
+      expect(find.text('Capture'), findsNothing);
+      expect(find.text('Card Guide Help'), findsNothing);
+    });
+
+    testWidgets('Gallery re-picks from the gallery, Retake from the camera', (
+      tester,
+    ) async {
+      final sources = <int>[];
+      stub(sources);
+      await _pump(tester, _client());
+      await _tapAsync(tester, find.text('Capture'));
+
+      await _tapAsync(tester, find.text('Gallery'));
+      await _tapAsync(tester, find.text('Retake Photo'));
+
+      expect(sources, [0, 1, 0]);
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.text('Gallery'), findsOneWidget);
+    });
+
+    testWidgets('a cancelled Retake keeps the photo', (tester) async {
+      var cancel = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_pickerChannel, (call) async {
+            if (call.method != 'pickImage') return null;
+            return cancel ? null : _file.path;
+          });
+      await _pump(tester, _client());
+      await _tapAsync(tester, find.text('Capture'));
+
+      cancel = true;
+      await _tapAsync(tester, find.text('Retake Photo'));
+
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+    });
+
+    testWidgets('Retake with the camera denied clears the photo and shows the '
+        'panel with Capture and Gallery', (tester) async {
+      var deny = false;
+      stub([], denyCamera: () => deny);
+      await _pump(tester, _client());
+      await _tapAsync(tester, find.text('Capture'));
+
+      deny = true;
+      await _tapAsync(tester, find.text('Retake Photo'));
+
+      expect(find.byType(Image), findsNothing);
+      expect(find.textContaining('Camera access is off'), findsOneWidget);
+      expect(find.text('Continue'), findsNothing);
+      expect(find.text('Retake Photo'), findsNothing);
+      expect(find.text('Capture'), findsOneWidget);
+      expect(find.text('Gallery'), findsOneWidget);
+      expect(onPressed(tester, 'Gallery'), isNotNull);
+    });
+
+    testWidgets('both are inert while a pick is open', (tester) async {
+      final pending = Completer<String?>();
+      var first = true;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_pickerChannel, (call) async {
+            if (call.method != 'pickImage') return null;
+            if (first) {
+              first = false;
+              return _file.path;
+            }
+            return pending.future;
+          });
+      await _pump(tester, _client());
+      await _tapAsync(tester, find.text('Capture'));
+
+      await _tapAsync(tester, find.text('Retake Photo'));
+      expect(onPressed(tester, 'Retake Photo'), isNull);
+      expect(onPressed(tester, 'Gallery'), isNull);
+
+      pending.complete(null);
+      await tester.pump();
+      await tester.pump();
+      expect(onPressed(tester, 'Retake Photo'), isNotNull);
+      expect(onPressed(tester, 'Gallery'), isNotNull);
+    });
+
+    testWidgets('stack full width above text scale 1.3', (tester) async {
+      stub([]);
+      await _pump(tester, _client(), textScale: 1.5);
+      await _tapAsync(tester, find.text('Capture'));
+
+      final retake = tester.getRect(buttonFor('Retake Photo'));
+      final gallery = tester.getRect(buttonFor('Gallery'));
+      expect(retake.bottom, lessThanOrEqualTo(gallery.top));
+      expect(retake.width, closeTo(gallery.width, 1));
+      expect(find.text('Gallery'), findsOneWidget);
+    });
   });
 
   testWidgets('with no photo there is no Continue, only Capture', (
