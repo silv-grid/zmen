@@ -1,9 +1,10 @@
 import 'package:geolocator/geolocator.dart';
 
 import '../../features/doctor/domain/location_service.dart';
+import 'location_fix_resolver.dart';
 
 class GeolocatorLocationService implements LocationService {
-  static const _timeLimit = Duration(seconds: 15);
+  static const _timeLimit = Duration(seconds: 10);
 
   @override
   Future<LocationStatus> status() async {
@@ -34,13 +35,26 @@ class GeolocatorLocationService implements LocationService {
         'got ${status.name}',
       );
     }
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: AndroidSettings(
-        accuracy: LocationAccuracy.medium,
-        timeLimit: _timeLimit,
-      ),
-    );
-    return (lat: position.latitude, lon: position.longitude);
+    return LocationFixResolver(
+      current: ({required forceLocationManager}) async {
+        final position = await Geolocator.getCurrentPosition(
+          locationSettings: AndroidSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: _timeLimit,
+            forceLocationManager: forceLocationManager,
+          ),
+        );
+        return (lat: position.latitude, lon: position.longitude);
+      },
+      lastKnown: ({required forceLocationManager}) async {
+        final position = await Geolocator.getLastKnownPosition(
+          forceAndroidLocationManager: forceLocationManager,
+        );
+        return position == null
+            ? null
+            : (lat: position.latitude, lon: position.longitude);
+      },
+    ).resolve();
   }
 
   @override
