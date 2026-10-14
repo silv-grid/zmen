@@ -6,12 +6,27 @@ import 'app_services.dart';
 /// Opens [uri] with another app. True when something handled it.
 typedef UriLauncher = Future<bool> Function(Uri uri);
 
-/// `tel:` URI for [phone]: digits and a leading or inner `+` only. Null when
-/// nothing dialable is left, in which case nothing should launch.
+/// An extension marker (`ext`, `ext.`, `x`) followed by digits. Not preceded
+/// by a letter, so a word that merely contains an `x` is left alone.
+final _extension = RegExp(r'(?<![a-z])(ext\.?|x)\s*\d', caseSensitive: false);
+
+/// `tel:` URI for the first dialable number in [phone]. OSM `phone` tags often
+/// hold several numbers separated by `;`, `,` or `/`, so only the first
+/// segment that still has digits is used. An extension (`ext 12`, `x12`) is
+/// dropped, and the number keeps digits plus at most one `+`, only at the
+/// start. Null when nothing dialable is left, in which case nothing should
+/// launch and the Call button is hidden.
 Uri? telUri(String? phone) {
-  final number = phone?.replaceAll(RegExp(r'[^\d+]'), '');
-  if (number == null || number.isEmpty) return null;
-  return Uri(scheme: 'tel', path: number);
+  if (phone == null) return null;
+  for (final segment in phone.split(RegExp(r'[;,/]'))) {
+    final ext = _extension.firstMatch(segment);
+    final main = ext == null ? segment : segment.substring(0, ext.start);
+    final digits = main.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) continue;
+    final plus = main.trimLeft().startsWith(RegExp(r'\++')) ? '+' : '';
+    return Uri(scheme: 'tel', path: '$plus$digits');
+  }
+  return null;
 }
 
 /// `geo:0,0?q=<lat>,<lon>(<name>)` (hospitals contract section 6). Built as a

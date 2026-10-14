@@ -303,7 +303,7 @@ class _NearbyDoctorsState extends State<_NearbyDoctors> {
             _DoctorRow(
               key: Key('doctor-row-${f.id}'),
               doctor: f,
-              onCall: f.phone == null ? null : () => widget.onCall(f),
+              onCall: telUri(f.phone) == null ? null : () => widget.onCall(f),
             ),
             const SizedBox(height: AppSpacing.xs),
           ],

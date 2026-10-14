@@ -227,13 +227,15 @@ void main() {
       expect(launcher.launched.single.toString(), 'tel:');
     });
 
-    testWidgets('a junk phone launches nothing', (tester) async {
+    testWidgets('a junk phone shows no Call and launches nothing', (
+      tester,
+    ) async {
       final launcher = RecordingUriLauncher();
       await _pumpApp(tester, _callDoctor([_junkPhone]), launcher);
-      // A junk number still shows Call (the guard is on null only) but must
-      // not launch anything.
-      await tester.tap(_in('doctor-row-node/3', 'Call'));
-      await tester.pump();
+      // ELE-82: Call is hidden when telUri(phone) is null, so there is
+      // nothing to tap. The row itself must still render.
+      expect(find.byKey(const Key('doctor-row-node/3')), findsOneWidget);
+      expect(_in('doctor-row-node/3', 'Call'), findsNothing);
       expect(launcher.launched, isEmpty);
     });
 
@@ -273,5 +275,34 @@ void main() {
     await tester.pump();
     expect(launcher.launched.single.scheme, 'tel');
     expect(find.text("Couldn't open the phone dialer."), findsOneWidget);
+  });
+
+  group('ELE-82 telUri dials the first number only', () {
+    const cases = <String, String>{
+      '+63 2 1234; +63 2 5678': 'tel:+6321234',
+      '0917 123 4567 / 0918 765 4321': 'tel:09171234567',
+      '0917 123 4567, 0918 765 4321': 'tel:09171234567',
+      '(02) 8123-4567 ext. 12': 'tel:0281234567',
+      '+63 2 8123 4567 ext12': 'tel:+63281234567',
+      '0917 123 4567 X 12': 'tel:09171234567',
+      '0917 123 4567 x12': 'tel:09171234567',
+      '++63 2': 'tel:+632',
+      '63+2': 'tel:632',
+      'n/a; 0917 123 4567': 'tel:09171234567',
+      '(02) 8123-4567': 'tel:0281234567',
+      '+63 (2) 8000-0001': 'tel:+63280000001',
+      '09171234567': 'tel:09171234567',
+    };
+    cases.forEach((input, expected) {
+      test('"$input" -> $expected', () {
+        expect(telUri(input).toString(), expected);
+      });
+    });
+
+    test('null when nothing dialable is left', () {
+      expect(telUri('n/a'), isNull);
+      expect(telUri('ext 5'), isNull);
+      expect(telUri(' ; / '), isNull);
+    });
   });
 }

@@ -230,7 +230,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
       distanceLabel: facilityDistanceLabel(f),
       typeIcon: facilityTypeIcon(f.type),
       address: f.address,
-      onCall: f.phone == null ? null : () => _call(f),
+      onCall: telUri(f.phone) == null ? null : () => _call(f),
       onDirections: () => _directions(f),
     );
   }

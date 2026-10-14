@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/facility_actions.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../domain/facility.dart';
@@ -47,8 +48,8 @@ class FacilityList extends StatelessWidget {
                 distanceLabel: facilityDistanceLabel(f),
                 categoryLabel: facilityTypeLabel(f.type),
                 typeIcon: facilityTypeIcon(f.type),
-                phone: f.phone,
-                onCall: f.phone == null ? null : () => onCall(f),
+                phone: telUri(f.phone) == null ? null : f.phone,
+                onCall: telUri(f.phone) == null ? null : () => onCall(f),
                 onDirections: () => onDirections(f),
                 onTap: () => onSelect(f),
               ),
