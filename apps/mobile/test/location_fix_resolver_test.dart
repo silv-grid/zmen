@@ -127,4 +127,65 @@ void main() {
       expect(s.calls, ['current:false', 'last:false', 'current:true']);
     },
   );
+
+  bounded();
+}
+
+LocationFixResolver _hanging({
+  required Future<LocationFix> Function(bool force) current,
+  required Future<LocationFix?> Function(bool force) lastKnown,
+  required List<String> calls,
+}) => LocationFixResolver(
+  current: ({required bool forceLocationManager}) {
+    calls.add('current:$forceLocationManager');
+    return current(forceLocationManager);
+  },
+  lastKnown: ({required bool forceLocationManager}) {
+    calls.add('last:$forceLocationManager');
+    return lastKnown(forceLocationManager);
+  },
+  currentTimeout: const Duration(milliseconds: 30),
+  lastKnownTimeout: const Duration(milliseconds: 30),
+);
+
+void bounded() {
+  group('bounded waits', () {
+    test('a last-known that never completes is treated as no fix', () async {
+      final calls = <String>[];
+      final r = _hanging(
+        calls: calls,
+        current: (force) async =>
+            force ? _fix : throw TimeoutException('no fix'),
+        lastKnown: (_) => Completer<LocationFix?>().future,
+      );
+      expect(await r.resolve(), _fix);
+      expect(calls, ['current:false', 'last:false', 'current:true']);
+    });
+
+    test(
+      'a current that never completes is cut off and the chain goes on',
+      () async {
+        final calls = <String>[];
+        final r = _hanging(
+          calls: calls,
+          current: (force) =>
+              force ? Future.value(_fix) : Completer<LocationFix>().future,
+          lastKnown: (_) async => null,
+        );
+        expect(await r.resolve(), _fix);
+        expect(calls, ['current:false', 'last:false', 'current:true']);
+      },
+    );
+
+    test('everything hangs: TimeoutException in bounded time', () async {
+      final calls = <String>[];
+      final r = _hanging(
+        calls: calls,
+        current: (_) => Completer<LocationFix>().future,
+        lastKnown: (_) => Completer<LocationFix?>().future,
+      );
+      await expectLater(r.resolve(), throwsA(isA<TimeoutException>()));
+      expect(calls.length, 4);
+    });
+  });
 }
