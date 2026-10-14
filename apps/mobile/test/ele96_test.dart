@@ -120,7 +120,8 @@ void main() {
         expect(sources, [1]);
         expect(find.byType(Image), findsOneWidget);
         expect(find.text('Continue'), findsOneWidget);
-        expect(find.text('Gallery'), findsNothing);
+        // ELE-99: Gallery stays, beside Retake Photo.
+        expect(find.text('Gallery'), findsOneWidget);
       });
 
       testWidgets('stays when the camera is denied, and only once', (

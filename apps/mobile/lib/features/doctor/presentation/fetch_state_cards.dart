@@ -148,29 +148,3 @@ class _StateCard extends StatelessWidget {
     );
   }
 }
-
-/// Two card-shaped placeholders while a fetch runs and nothing is showing.
-/// Static on purpose: nothing to animate or settle in tests.
-class FacilityListSkeleton extends StatelessWidget {
-  const FacilityListSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.surfaceContainer;
-    return Column(
-      key: const Key('facility-list-skeleton'),
-      children: [
-        for (var i = 0; i < 2; i++) ...[
-          Container(
-            height: 140,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.cardGap),
-        ],
-      ],
-    );
-  }
-}

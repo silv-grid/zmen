@@ -12,6 +12,7 @@ import '../domain/facility_repository.dart';
 import '../domain/location_service.dart';
 import 'facility_list.dart';
 import 'facility_map_card.dart';
+import 'facility_skeletons.dart';
 import 'fetch_state_cards.dart';
 import 'location_gate.dart';
 
@@ -392,6 +393,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
                       LocationGate(
                         service: _location,
                         grantedBuilder: _buildMap,
+                        loadingBuilder: (_) => const FindHospitalSkeleton(),
                         onBrowseWithoutLocation: () =>
                             _resetSearch(browse: true),
                       ),

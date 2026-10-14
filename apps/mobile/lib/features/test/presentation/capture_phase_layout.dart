@@ -88,11 +88,11 @@ class CapturePhaseLayout extends StatelessWidget {
   final VoidCallback? onCapture;
   final VoidCallback? onContinue;
 
-  /// Gallery pick, always shown beside Capture while no photo is chosen
-  /// (ELE-96; the PNG has Capture alone).
+  /// Gallery pick, always shown beside Capture, or beside Retake Photo once a
+  /// photo is chosen (ELE-96, ELE-99; the PNG has Capture alone).
   final VoidCallback? onGallery;
 
-  /// A picker is open: Capture and Gallery are inert until it returns.
+  /// A picker is open: Capture, Retake and Gallery are inert until it returns.
   final bool picking;
 
   /// Replaces the camera viewport (Phase 3 holds the viscosity slider).
@@ -180,24 +180,41 @@ class CapturePhaseLayout extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm),
                 _helpPill(context),
               ] else ...[
-                if (hasImage)
+                if (hasImage) ...[
                   PrimaryButton(
                     label: 'Continue',
                     tone: PrimaryButtonTone.action,
                     loading: loading,
                     onPressed: onContinue,
-                  )
-                else
-                  _captureRow(context),
-                const SizedBox(height: AppSpacing.sm),
-                if (hasImage)
-                  TonalButton(
-                    label: 'Retake Photo',
-                    icon: Icons.refresh,
-                    onPressed: loading ? null : onCapture,
-                  )
-                else
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _withGallery(
+                    context,
+                    TonalButton(
+                      label: 'Retake Photo',
+                      icon: Icons.refresh,
+                      onPressed: picking || loading ? null : onCapture,
+                    ),
+                  ),
+                ] else ...[
+                  _withGallery(
+                    context,
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: captureGlowShadow,
+                      ),
+                      child: PrimaryButton(
+                        label: 'Capture',
+                        icon: Icons.photo_camera,
+                        tone: PrimaryButtonTone.action,
+                        onPressed: picking ? null : onCapture,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   _helpPill(context),
+                ],
               ],
             ],
           ),
@@ -206,32 +223,22 @@ class CapturePhaseLayout extends StatelessWidget {
     );
   }
 
-  Widget _captureRow(BuildContext context) {
-    final capture = DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: captureGlowShadow,
-      ),
-      child: PrimaryButton(
-        label: 'Capture',
-        icon: Icons.photo_camera,
-        tone: PrimaryButtonTone.action,
-        onPressed: picking ? null : onCapture,
-      ),
-    );
-    if (onGallery == null) return capture;
+  /// [first] (Capture or Retake Photo) with the Gallery pill beside it.
+  Widget _withGallery(BuildContext context, Widget first) {
+    if (onGallery == null) return first;
 
+    final inert = picking || loading;
     final gallery = Semantics(
       button: true,
-      enabled: !picking,
+      enabled: !inert,
       label: 'Choose from gallery',
-      onTap: picking ? null : onGallery,
+      onTap: inert ? null : onGallery,
       excludeSemantics: true,
       child: PrimaryButton.outlined(
         label: 'Gallery',
         icon: Icons.photo_library_outlined,
         expand: _stackActions(context),
-        onPressed: picking ? null : onGallery,
+        onPressed: inert ? null : onGallery,
       ),
     );
 
@@ -241,7 +248,7 @@ class CapturePhaseLayout extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          capture,
+          first,
           const SizedBox(height: AppSpacing.xs),
           gallery,
         ],
@@ -250,7 +257,7 @@ class CapturePhaseLayout extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: capture),
+        Expanded(child: first),
         const SizedBox(width: AppSpacing.xs),
         gallery,
       ],

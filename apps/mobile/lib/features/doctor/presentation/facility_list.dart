@@ -35,7 +35,7 @@ class FacilityList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Header(count: facilities.length),
+        FacilityListHeader(count: facilities.length),
         const SizedBox(height: AppSpacing.md),
         for (final f in facilities) ...[
           KeyedSubtree(
@@ -72,8 +72,9 @@ class FacilityList extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({required this.count});
+/// Title row of the facility list: "Nearby Centers", the count chip, sort note.
+class FacilityListHeader extends StatelessWidget {
+  const FacilityListHeader({super.key, required this.count});
 
   final int count;
 

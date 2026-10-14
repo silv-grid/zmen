@@ -65,6 +65,9 @@ class _PhTestPageState extends State<PhTestPage> {
       if (!mounted) return;
       setState(() {
         if (e.code == 'camera_access_denied') {
+          // Continue must never send a photo that is no longer shown.
+          _image = null;
+          _imageBytes = null;
           _cameraDenied = true;
         } else {
           _error = 'Could not open the camera: $e';
