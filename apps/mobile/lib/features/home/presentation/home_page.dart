@@ -9,6 +9,7 @@ import '../../../data/models/history_entry.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
 import '../../history/presentation/history_page.dart';
+import '../../kit/presentation/buy_kit_page.dart';
 import '../../profile/presentation/account_settings_page.dart';
 import '../../test/presentation/start_test_page.dart';
 import 'home_data.dart';
@@ -154,9 +155,9 @@ class _HomePageState extends State<HomePage> {
     rootNavigator: true,
   ).push(MaterialPageRoute(builder: (_) => const StartTestPage()));
 
-  void _buyKit() => ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('Testing kit ordering is not wired up yet.')),
-  );
+  void _buyKit() => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => const BuyKitPage()));
 
   @override
   Widget build(BuildContext context) {
