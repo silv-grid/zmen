@@ -100,6 +100,22 @@ class _DayCell extends StatelessWidget {
         ? faded
         : AppColors.onSurface;
 
+    final largeText = MediaQuery.textScalerOf(context).scale(13) > 14;
+    final label = Text(
+      isToday ? 'TODAY' : letter,
+      maxLines: 1,
+      softWrap: false,
+      style: isToday
+          ? AppTypography.overline.copyWith(
+              fontSize: 10,
+              color: zmen.primaryAction,
+            )
+          : AppTypography.button.copyWith(
+              fontSize: 13,
+              color: isFuture ? faded : AppColors.onSurface,
+            ),
+    );
+
     return Semantics(
       label:
           '${day.day}${hasTest ? ', test taken' : ''}'
@@ -108,21 +124,13 @@ class _DayCell extends StatelessWidget {
       child: Column(
         children: [
           // Fixed 16 px at the default text size (the PNG). Large text lets
-          // the row grow instead of clipping the letter.
+          // the row grow instead of clipping the letter, and TODAY scales
+          // down to fit its cell instead of wrapping mid-word.
           SizedBox(
-            height: MediaQuery.textScalerOf(context).scale(13) > 14 ? null : 16,
-            child: Text(
-              isToday ? 'TODAY' : letter,
-              style: isToday
-                  ? AppTypography.overline.copyWith(
-                      fontSize: 10,
-                      color: zmen.primaryAction,
-                    )
-                  : AppTypography.button.copyWith(
-                      fontSize: 13,
-                      color: isFuture ? faded : AppColors.onSurface,
-                    ),
-            ),
+            height: largeText ? null : 16,
+            child: largeText
+                ? FittedBox(fit: BoxFit.scaleDown, child: label)
+                : label,
           ),
           const SizedBox(height: 4),
           Container(
