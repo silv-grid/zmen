@@ -217,10 +217,20 @@ describe('users document', () => {
     await assertFails(deleteDoc(doc(verified(BOB), `users/${ALICE}`)));
   });
 
-  // Documents current behavior, see docs/qa-findings.md: create does not check
-  // that data.uid matches the auth uid.
-  it('CURRENT BEHAVIOR: owner can create own doc with a mismatched uid field', async () => {
-    await assertSucceeds(setDoc(doc(verified(ALICE), `users/${ALICE}`), userDoc(BOB)));
+  // ELE-75 (fixes F-11 in docs/qa-findings.md): create requires data.uid to
+  // match the auth uid.
+  it('owner cannot create own doc with a mismatched uid field (ELE-75)', async () => {
+    await assertFails(setDoc(doc(verified(ALICE), `users/${ALICE}`), userDoc(BOB)));
+    await assertFails(setDoc(doc(unverified(ALICE), `users/${ALICE}`), userDoc(BOB)));
+  });
+
+  it('owner cannot create own doc with no uid field (ELE-75)', async () => {
+    await assertFails(setDoc(doc(verified(ALICE), `users/${ALICE}`), { email: 'x@example.com' }));
+    await assertFails(setDoc(doc(unverified(ALICE), `users/${ALICE}`), {}));
+  });
+
+  it('owner can create own doc with a matching uid field (ELE-75)', async () => {
+    await assertSucceeds(setDoc(doc(verified(ALICE), `users/${ALICE}`), userDoc(ALICE)));
   });
 });
 
