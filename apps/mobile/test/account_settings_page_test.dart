@@ -12,18 +12,21 @@ import 'package:zmen_mobile/features/legal/presentation/privacy_terms_page.dart'
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/edit_profile_page.dart';
 
+AuthRepository _signedIn() =>
+    _FakeAuth(_FakeUser(displayName: 'Ada Lovelace', email: 'a@x.test'));
+
 Future<void> _pump(WidgetTester tester, {bool asPushedRoute = false}) async {
   tester.view.physicalSize = const Size(393, 852);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
-  Widget home = const AccountSettingsPage();
+  Widget home = AccountSettingsPage(auth: _signedIn());
   if (asPushedRoute) {
     home = Builder(
       builder: (context) => Scaffold(
         body: TextButton(
           onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const AccountSettingsPage()),
+            MaterialPageRoute(builder: (_) => AccountSettingsPage(auth: _signedIn())),
           ),
           child: const Text('open'),
         ),
@@ -117,20 +120,31 @@ void main() {
       expect(find.text('a@x.test'), findsOneWidget);
     });
 
-    testWidgets('falls back to Username and hides the email line when the '
-        'user has neither', (tester) async {
-      await _pumpWithAuth(tester, _FakeAuth(_FakeUser()));
+    testWidgets('without a username the email is the main line, once', (
+      tester,
+    ) async {
+      await _pumpWithAuth(tester, _FakeAuth(_FakeUser(email: 'a@x.test')));
 
-      expect(find.text('Username'), findsOneWidget);
-      expect(find.textContaining('@'), findsNothing);
+      expect(find.text('a@x.test'), findsOneWidget);
+      expect(find.text('Username'), findsNothing);
     });
 
-    testWidgets('with nobody signed in it shows the fallback name', (
+    testWidgets('with neither name nor email there is no placeholder text', (
+      tester,
+    ) async {
+      await _pumpWithAuth(tester, _FakeAuth(_FakeUser()));
+
+      expect(find.text('Username'), findsNothing);
+      expect(find.textContaining('@'), findsNothing);
+      expect(find.byIcon(Icons.person_outline), findsOneWidget);
+    });
+
+    testWidgets('with nobody signed in there is no placeholder text', (
       tester,
     ) async {
       await _pumpWithAuth(tester, _FakeAuth(null));
 
-      expect(find.text('Username'), findsOneWidget);
+      expect(find.text('Username'), findsNothing);
     });
 
     testWidgets('Log Out calls signOut on the injected auth', (tester) async {
@@ -155,7 +169,7 @@ void main() {
     ) async {
       await _pump(tester);
 
-      expect(find.text('Username'), findsOneWidget);
+      expect(find.text('Ada Lovelace'), findsOneWidget);
       expect(find.text('Edit Profile'), findsOneWidget);
     });
 
@@ -164,13 +178,13 @@ void main() {
     ) async {
       await _pump(tester);
 
-      final name = tester.getRect(find.text('Username'));
+      final name = tester.getRect(find.text('Ada Lovelace'));
       final edit = tester.getRect(find.text('Edit Profile'));
       expect(edit.top, greaterThan(name.bottom));
       expect(edit.center.dx, greaterThan(393 / 2));
       final card = tester.getRect(
         find.ancestor(
-          of: find.text('Username'),
+          of: find.text('Ada Lovelace'),
           matching: find.byType(AppCard),
         ),
       );
@@ -180,7 +194,7 @@ void main() {
     testWidgets('the name uses the 18 pt title token', (tester) async {
       await _pump(tester);
 
-      final style = tester.widget<Text>(find.text('Username')).style!;
+      final style = tester.widget<Text>(find.text('Ada Lovelace')).style!;
       expect(style.fontSize, AppTypography.titleSmall.fontSize);
     });
 
@@ -373,7 +387,7 @@ void main() {
             ).copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
-          home: const AccountSettingsPage(),
+          home: AccountSettingsPage(auth: _signedIn()),
         ),
       );
       await tester.pumpAndSettle();
