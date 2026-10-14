@@ -7,6 +7,7 @@ import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
+import 'package:zmen_mobile/features/doctor/presentation/facility_list.dart';
 import 'package:zmen_mobile/features/doctor/presentation/facility_skeletons.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/location_gate.dart';
@@ -342,5 +343,37 @@ void main() {
       expect(find.text('Alpha Family Doctor'), findsOneWidget);
       handle.dispose();
     });
+  });
+
+  testWidgets('list skeleton header wraps like the loaded header at 360', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        const SingleChildScrollView(
+          child: Column(
+            children: [
+              FacilityListHeader(count: 3, key: Key('real-header')),
+              FacilityListSkeleton(),
+            ],
+          ),
+        ),
+        reduced: true,
+      ),
+    );
+    final real = tester.getSize(find.byKey(const Key('real-header'))).height;
+    final skeleton = find.byKey(const Key('facility-list-skeleton'));
+    final cards = tester
+        .getSize(find.byType(FacilityCardSkeleton).first)
+        .height;
+    // header + md gap + 3 cards + 2 card gaps
+    final expected = real + AppSpacing.md + 3 * cards + 2 * AppSpacing.cardGap;
+    expect(
+      (tester.getSize(skeleton).height - expected).abs(),
+      lessThanOrEqualTo(2),
+    );
   });
 }

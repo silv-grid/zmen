@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
+import 'facility_list.dart';
 import 'location_gate.dart';
 
 const _facilitiesLabel = 'Loading nearby facilities';
@@ -132,25 +133,59 @@ class MapCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SkeletonBox(
+    return SizedBox(
+      width: double.infinity,
       height: kLocationCardHeight,
-      radius: AppSpacing.radiusCard,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          // On the page background, so a step darker than the card shapes.
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+        ),
+      ),
+    );
+  }
+}
+
+/// The list header drawn as shapes. An invisible real [FacilityListHeader]
+/// sets the height, so the skeleton wraps at the same widths and text scales
+/// as the loaded header and nothing moves when the list arrives.
+class _HeaderSkeleton extends StatelessWidget {
+  const _HeaderSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const ExcludeSemantics(
+          child: Opacity(opacity: 0, child: FacilityListHeader(count: 3)),
+        ),
+        Positioned.fill(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SkeletonText(
+                style: AppTypography.headingMedium.copyWith(fontSize: 20),
+                width: 150,
+                strong: true,
+              ),
+              const Spacer(),
+              SkeletonText(
+                style: AppTypography.caption,
+                width: 100,
+                strong: true,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
 /// The "Nearby Centers" header and the cards under it.
 List<Widget> _cardSkeletons() => [
-  Row(
-    children: [
-      SkeletonText(
-        style: AppTypography.headingMedium.copyWith(fontSize: 20),
-        width: 150,
-      ),
-      const Spacer(),
-      SkeletonText(style: AppTypography.caption, width: 100),
-    ],
-  ),
+  const _HeaderSkeleton(),
   const SizedBox(height: AppSpacing.md),
   for (var i = 0; i < 3; i++) ...[
     if (i > 0) const SizedBox(height: AppSpacing.cardGap),

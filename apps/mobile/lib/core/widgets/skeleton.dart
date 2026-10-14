@@ -53,9 +53,7 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
     if (AppMotion.isReduced(context)) {
       body = widget.child;
     } else {
-      final band = Theme.of(
-        context,
-      ).colorScheme.surface.withValues(alpha: 0.55);
+      final band = Theme.of(context).colorScheme.surface.withValues(alpha: 0.7);
       final gradient = LinearGradient(
         colors: [band.withValues(alpha: 0), band, band.withValues(alpha: 0)],
         stops: const [0, 0.5, 1],
