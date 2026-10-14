@@ -232,15 +232,25 @@ The rules tests alone: `cd firebase && npm test`.
 ### Seeded test user
 
 The app has no fake data of its own. To see History, Home trends and reports
-populated, seed one test account into the running emulator:
+populated, start the emulator with one seeded test account:
 
 ```bash
 cd firebase
-npm run seed
+npm run dev
 ```
 
-(`npm run seed` runs `firebase/seed/seed-test-user.js`; from a non-interactive
-shell use `bash -ic 'cd firebase && npm run seed'`.)
+`npm run dev` (`firebase/scripts/dev.js`) starts the Auth and Firestore
+emulators for `demo-zmen` with the JVM heap capped, seeds the tester once they
+answer, and stays in the foreground.
+Ctrl+C (or SIGTERM) stops everything.
+Emulator data lives in memory, so the next `npm run dev` seeds again.
+It refuses to start when port 9099, 8080 or 4000 is already in use, and it
+never seeds an emulator it did not start.
+From a non-interactive shell use `bash -ic 'cd firebase && npm run dev'`.
+
+To seed an emulator you started yourself, run `npm run seed`
+(`firebase/seed/seed-test-user.js`; `bash -ic 'cd firebase && npm run seed'`
+from a non-interactive shell).
 
 Credentials (**emulator-only**, meaningless anywhere else):
 `tester@zmen.test` / `zmen-test-123`, UID `seed-test-user`, email verified.
