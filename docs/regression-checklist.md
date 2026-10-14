@@ -44,7 +44,7 @@ They are not assertions and never count as verification.
 | R-16 | History detail reopens full report | Works, untested against Firestore | integration | planned: `apps/mobile/integration_test/assessment_history_test.dart` | `getAssessment`; mapping side is covered by `history_mapping_test.dart` |
 | R-17 | Device kit results | Stubbed | manual | none | Always empty by design. Re-check that it stays empty with no crash |
 | R-18 | Call a Doctor sheet (urologists nearby, dialer) | Works, untested | manual | none | Needs a device with a dialer. Data source is the same Overpass client as R-19 |
-| R-19 | Find a Hospital (GPS + Overpass, list only, no map) | Works, untested | unit, manual | `apps/mobile/test/overpass_client_test.dart` (query, failure, parsing, filtering, sort) | Parse and sort with a fake HTTP client, no live network. GPS permission states are manual. Behaviour will change under `docs/contracts/hospitals.md` |
+| R-19 | Find a Hospital (GPS + Overpass, list only, no map) | Works, untested | unit, manual | `apps/mobile/test/overpass_facility_repository_test.dart` (request, query validation, parsing, filtering, cap, sort, errors) and `apps/mobile/test/facility_test.dart` | Parse and sort with a fake HTTP client, no live network. GPS permission states are manual. Behaviour will change under `docs/contracts/hospitals.md` |
 | R-20 | Help & Guides videos | Stubbed | manual | none | Expect a SnackBar and no crash |
 | R-21 | Testing kit ordering | Stubbed | manual | none | Expect a SnackBar on Home |
 | R-22 | Privacy, Terms | Works (static) | manual | none | Screens render and scroll. Golden renders exist as review artifacts only |
