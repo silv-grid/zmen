@@ -72,7 +72,7 @@ void main() {
     await _pump(
       tester,
       Scaffold(
-        body: CameraDeniedPanel(message: 'msg', onChooseGallery: () {}),
+        body: CameraDeniedPanel(message: 'msg'),
       ),
     );
 
@@ -81,7 +81,8 @@ void main() {
     expect(icon.size, 40);
     expect(icon.color, Colors.white70);
     expect(tester.widget<Text>(find.text('msg')).style?.color, Colors.white);
-    expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
+    // ELE-96: the gallery button moved to the action row.
+    expect(find.byIcon(Icons.photo_library_outlined), findsNothing);
   });
 
   testWidgets('Phase 1 and Phase 2 deny with the same panel and the button '
@@ -103,7 +104,7 @@ void main() {
       await _tapAsync(tester, find.text('Capture'));
       expect(find.byType(CameraDeniedPanel), findsOneWidget);
 
-      await _tapAsync(tester, find.text('Choose from gallery'));
+      await _tapAsync(tester, find.text('Gallery'));
       expect(sources, [0, 1]);
       await tester.pumpWidget(const SizedBox());
     }
@@ -124,10 +125,16 @@ void main() {
     });
     await _pump(tester, _semen());
     await _tapAsync(tester, find.text('Capture'));
-    await _tapAsync(tester, find.text('Choose from gallery'));
+    await _tapAsync(tester, find.text('Gallery'));
 
-    // No second gallery button to double tap while the first pick is open.
-    expect(find.text('Choose from gallery'), findsNothing);
+    // ELE-96: the Gallery button stays in the row but is inert while the
+    // first pick is open, so there is no double tap.
+    expect(find.byType(CameraDeniedPanel), findsNothing);
+    final gallery = find.ancestor(
+      of: find.text('Gallery'),
+      matching: find.byType(FilledButton),
+    );
+    expect(tester.widget<FilledButton>(gallery).onPressed, isNull);
     expect(picks, 2);
 
     pending.complete(_file.path);

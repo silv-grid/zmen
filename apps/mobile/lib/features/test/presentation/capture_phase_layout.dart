@@ -61,6 +61,8 @@ class CapturePhaseLayout extends StatelessWidget {
     this.loading = false,
     this.onCapture,
     this.onContinue,
+    this.onGallery,
+    this.picking = false,
     this.viewport,
     this.actions,
     this.viewportContent,
@@ -85,6 +87,13 @@ class CapturePhaseLayout extends StatelessWidget {
   final bool loading;
   final VoidCallback? onCapture;
   final VoidCallback? onContinue;
+
+  /// Gallery pick, always shown beside Capture while no photo is chosen
+  /// (ELE-96; the PNG has Capture alone).
+  final VoidCallback? onGallery;
+
+  /// A picker is open: Capture and Gallery are inert until it returns.
+  final bool picking;
 
   /// Replaces the camera viewport (Phase 3 holds the viscosity slider).
   final Widget? viewport;
@@ -179,18 +188,7 @@ class CapturePhaseLayout extends StatelessWidget {
                     onPressed: onContinue,
                   )
                 else
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(999),
-                      boxShadow: captureGlowShadow,
-                    ),
-                    child: PrimaryButton(
-                      label: 'Capture',
-                      icon: Icons.photo_camera,
-                      tone: PrimaryButtonTone.action,
-                      onPressed: onCapture,
-                    ),
-                  ),
+                  _captureRow(context),
                 const SizedBox(height: AppSpacing.sm),
                 if (hasImage)
                   TonalButton(
@@ -207,6 +205,60 @@ class CapturePhaseLayout extends StatelessWidget {
       ),
     );
   }
+
+  Widget _captureRow(BuildContext context) {
+    final capture = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: captureGlowShadow,
+      ),
+      child: PrimaryButton(
+        label: 'Capture',
+        icon: Icons.photo_camera,
+        tone: PrimaryButtonTone.action,
+        onPressed: picking ? null : onCapture,
+      ),
+    );
+    if (onGallery == null) return capture;
+
+    final gallery = Semantics(
+      button: true,
+      enabled: !picking,
+      label: 'Choose from gallery',
+      onTap: picking ? null : onGallery,
+      excludeSemantics: true,
+      child: PrimaryButton.outlined(
+        label: 'Gallery',
+        icon: Icons.photo_library_outlined,
+        expand: _stackActions(context),
+        onPressed: picking ? null : onGallery,
+      ),
+    );
+
+    // Large text: both full width, one above the other, so neither label is
+    // squeezed.
+    if (_stackActions(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          capture,
+          const SizedBox(height: AppSpacing.xs),
+          gallery,
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: capture),
+        const SizedBox(width: AppSpacing.xs),
+        gallery,
+      ],
+    );
+  }
+
+  bool _stackActions(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1) > 1.3;
 
   Widget _helpPill(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 4),

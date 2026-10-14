@@ -324,7 +324,7 @@ void main() {
       await _tapAsync(tester, find.text('Capture'));
 
       expect(find.textContaining('Camera access is off'), findsOneWidget);
-      expect(find.text('Choose from gallery'), findsOneWidget);
+      expect(find.text('Gallery'), findsOneWidget);
       expect(find.textContaining('Could not open the camera'), findsNothing);
       expect(find.text('Continue'), findsNothing);
     });
@@ -336,11 +336,11 @@ void main() {
       await _pump(tester, _client());
       await _tapAsync(tester, find.text('Capture'));
 
-      await _tapAsync(tester, find.text('Choose from gallery'));
+      await _tapAsync(tester, find.text('Gallery'));
 
       expect(find.byType(Image), findsOneWidget);
       expect(find.text('Continue'), findsOneWidget);
-      expect(find.text('Choose from gallery'), findsNothing);
+      expect(find.text('Gallery'), findsNothing);
       expect(find.textContaining('Camera access is off'), findsNothing);
     });
 
@@ -351,7 +351,7 @@ void main() {
         await _pump(tester, _client());
         await _tapAsync(tester, find.text('Capture'));
 
-        await _tapAsync(tester, find.text('Choose from gallery'));
+        await _tapAsync(tester, find.text('Gallery'));
 
         expect(find.textContaining('Camera access is off'), findsNothing);
         expect(find.textContaining('Could not open the camera'), findsNothing);
@@ -369,7 +369,8 @@ void main() {
       await _tapAsync(tester, find.text('Capture'));
 
       expect(find.textContaining('Could not open the camera'), findsOneWidget);
-      expect(find.text('Choose from gallery'), findsNothing);
+      // ELE-96: Gallery is always beside Capture, also after another failure.
+      expect(find.text('Gallery'), findsOneWidget);
       expect(find.textContaining('Camera access is off'), findsNothing);
     });
 
@@ -383,13 +384,13 @@ void main() {
           });
       await _pump(tester, _client());
       await _tapAsync(tester, find.text('Capture'));
-      expect(find.text('Choose from gallery'), findsOneWidget);
+      expect(find.text('Gallery'), findsOneWidget);
 
       allowed = true;
       await _tapAsync(tester, find.text('Capture'));
 
       expect(find.byType(Image), findsOneWidget);
-      expect(find.text('Choose from gallery'), findsNothing);
+      expect(find.text('Gallery'), findsNothing);
     });
 
     testWidgets('denied then gallery then Continue keeps the same call and '
@@ -397,7 +398,7 @@ void main() {
       stubCamera(gallery: _file.path);
       await _pump(tester, _client(body: {'concentration': 42.5}));
       await _tapAsync(tester, find.text('Capture'));
-      await _tapAsync(tester, find.text('Choose from gallery'));
+      await _tapAsync(tester, find.text('Gallery'));
 
       await _tapAsync(tester, find.text('Continue'));
       await tester.pumpAndSettle();
