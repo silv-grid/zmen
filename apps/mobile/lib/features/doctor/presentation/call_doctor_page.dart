@@ -10,6 +10,7 @@ import '../domain/facility_relevance.dart';
 import '../domain/facility_repository.dart';
 import '../domain/location_service.dart';
 import 'facility_map_card.dart';
+import 'facility_skeletons.dart';
 import 'fetch_state_cards.dart';
 import 'find_hospital_page.dart';
 import 'location_gate.dart';
@@ -123,6 +124,7 @@ class CallDoctorPage extends StatelessWidget {
               LocationGate(
                 service: location,
                 panelFooter: panelDialer,
+                loadingBuilder: (_) => const DoctorsCardSkeleton(),
                 grantedBuilder: (context, position) => _NearbyDoctors(
                   key: ValueKey(position),
                   position: position,
@@ -233,12 +235,9 @@ class _NearbyDoctorsState extends State<_NearbyDoctors> {
   @override
   Widget build(BuildContext context) {
     if (_loading && _error == null) {
-      return Column(
-        children: [
-          const FacilityListSkeleton(),
-          const SizedBox(height: AppSpacing.xs),
-          widget.dialer,
-        ],
+      return DoctorsCardSkeleton(
+        key: const Key('facility-list-skeleton'),
+        footer: widget.dialer,
       );
     }
     if (_error case final kind?) {

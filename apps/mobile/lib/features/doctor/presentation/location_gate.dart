@@ -23,6 +23,7 @@ class LocationGate extends StatefulWidget {
     required this.grantedBuilder,
     this.onBrowseWithoutLocation,
     this.panelFooter,
+    this.loadingBuilder,
   });
 
   final LocationService service;
@@ -35,6 +36,10 @@ class LocationGate extends StatefulWidget {
   /// Extra content at the bottom of the panel (Call a Doctor keeps its dialer
   /// button there).
   final Widget? panelFooter;
+
+  /// The placeholder shown during the first check; defaults to the map card
+  /// shape. Pages pass the shape of everything their loaded state fills in.
+  final WidgetBuilder? loadingBuilder;
 
   @override
   State<LocationGate> createState() => _LocationGateState();
@@ -110,7 +115,13 @@ class _LocationGateState extends State<LocationGate>
 
   @override
   Widget build(BuildContext context) {
-    if (_checking) return const _LocationSkeleton();
+    if (_checking) {
+      return KeyedSubtree(
+        key: const Key('location-gate-loading'),
+        child:
+            widget.loadingBuilder?.call(context) ?? const _LocationSkeleton(),
+      );
+    }
     final position = _position;
     if (position != null) return widget.grantedBuilder(context, position);
     final kind = _panel ?? LocationPanelKind.error;
@@ -233,19 +244,16 @@ class LocationPermissionPanel extends StatelessWidget {
   }
 }
 
-/// Map-card-shaped placeholder while the first status check runs. Static on
-/// purpose: nothing to animate or settle in tests.
+/// Map-card-shaped placeholder while the first status check runs.
 class _LocationSkeleton extends StatelessWidget {
   const _LocationSkeleton();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      key: const Key('location-gate-loading'),
-      height: kLocationCardHeight,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+    return const Shimmer(
+      child: SkeletonBox(
+        height: kLocationCardHeight,
+        radius: AppSpacing.radiusCard,
       ),
     );
   }

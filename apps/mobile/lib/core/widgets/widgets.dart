@@ -21,6 +21,7 @@ export 'primary_button.dart';
 export 'range_bar.dart';
 export 'section_header.dart';
 export 'settings_row.dart';
+export 'skeleton.dart';
 export 'status_pill.dart';
 export 'tonal_button.dart';
 export 'trend_chart.dart';
