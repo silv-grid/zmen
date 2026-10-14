@@ -77,6 +77,31 @@ void main() {
     });
   });
 
+  group('ELE-91 initials with multi-unit characters', () {
+    test('a flag emoji first does not throw', () {
+      expect(() => profileInitials('🇯🇵 Japan', null), returnsNormally);
+      expect(() => profileInitials(null, '🇯🇵@x.test'), returnsNormally);
+    });
+    test('a ZWJ family emoji first does not throw', () {
+      expect(
+        () => profileInitials('👨‍👩‍👧 Family', 'f@x.test'),
+        returnsNormally,
+      );
+      expect(profileInitials('👨‍👩‍👧', null), isNotEmpty);
+    });
+    test('a combining-mark name does not throw and keeps the base letter', () {
+      // "e" + U+0301 (decomposed), not the precomposed "é".
+      final r = profileInitials('élodie', null);
+      expect(r, isNotNull);
+      expect(r!.startsWith('E'), isTrue);
+    });
+    testWidgets('a flag emoji name and a ZWJ email render', (t) async {
+      await _pumpCard(t, name: '🇯🇵 Japan', email: '👨‍👩‍👧@x.test');
+      await t.pump();
+      expect(t.takeException(), isNull);
+    });
+  });
+
   group('ELE-91 rendering', () {
     testWidgets('an emoji name renders without an exception', (t) async {
       await _pumpCard(t, name: '😀 Smile', email: 'e@x.test');
