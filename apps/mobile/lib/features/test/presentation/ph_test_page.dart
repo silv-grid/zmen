@@ -32,6 +32,7 @@ class _PhTestPageState extends State<PhTestPage> {
   bool _loading = false;
   String? _error;
   bool _cameraDenied = false;
+  bool _picking = false;
 
   @override
   void initState() {
@@ -44,6 +45,7 @@ class _PhTestPageState extends State<PhTestPage> {
     setState(() {
       _error = null;
       _cameraDenied = false;
+      _picking = true;
     });
     try {
       final picked = await _picker.pickImage(
@@ -71,6 +73,8 @@ class _PhTestPageState extends State<PhTestPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = 'Could not open the camera: $e');
+    } finally {
+      if (mounted) setState(() => _picking = false);
     }
   }
 
@@ -136,6 +140,8 @@ class _PhTestPageState extends State<PhTestPage> {
       hasImage: _imageBytes != null,
       loading: _loading,
       onCapture: _capture,
+      onGallery: () => _capture(source: ImageSource.gallery),
+      picking: _picking,
       onContinue: _analyze,
     );
   }
@@ -149,8 +155,7 @@ class _PhTestPageState extends State<PhTestPage> {
       return CameraDeniedPanel(
         message:
             'Camera access is off. Allow it in your device settings, or '
-            'choose a photo of the strip from your gallery.',
-        onChooseGallery: () => _capture(source: ImageSource.gallery),
+            'tap Gallery below to choose a photo of the strip.',
       );
     }
     return null;

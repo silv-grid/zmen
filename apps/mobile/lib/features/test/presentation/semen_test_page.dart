@@ -34,11 +34,13 @@ class _SemenTestPageState extends State<SemenTestPage> {
   bool _loading = false;
   String? _error;
   bool _cameraDenied = false;
+  bool _picking = false;
 
   Future<void> _capture({ImageSource? source}) async {
     setState(() {
       _error = null;
       _cameraDenied = false;
+      _picking = true;
     });
     try {
       final picked = await _picker.pickImage(
@@ -66,6 +68,8 @@ class _SemenTestPageState extends State<SemenTestPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = 'Could not open the camera: $e');
+    } finally {
+      if (mounted) setState(() => _picking = false);
     }
   }
 
@@ -135,6 +139,8 @@ class _SemenTestPageState extends State<SemenTestPage> {
       hasImage: _image != null,
       loading: _loading,
       onCapture: _capture,
+      onGallery: () => _capture(source: ImageSource.gallery),
+      picking: _picking,
       onContinue: _analyze,
     );
   }
@@ -146,8 +152,7 @@ class _SemenTestPageState extends State<SemenTestPage> {
       return CameraDeniedPanel(
         message:
             'Camera access is off. Allow it in your device settings, or '
-            'choose a semen image from your gallery.',
-        onChooseGallery: () => _capture(source: ImageSource.gallery),
+            'tap Gallery below to choose a semen image.',
       );
     }
     return null;

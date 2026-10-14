@@ -260,9 +260,9 @@ void main() {
 
     await _tapAsync(tester, find.text('Capture'));
     expect(find.textContaining('Camera access is off'), findsOneWidget);
-    expect(find.text('Choose from gallery'), findsOneWidget);
+    expect(find.text('Gallery'), findsOneWidget);
 
-    await _tapAsync(tester, find.text('Choose from gallery'));
+    await _tapAsync(tester, find.text('Gallery'));
     expect(sources, [0, 1]);
     expect(find.byType(Image), findsOneWidget);
     expect(find.textContaining('Camera access is off'), findsNothing);
