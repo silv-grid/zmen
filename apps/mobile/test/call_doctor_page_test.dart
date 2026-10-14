@@ -424,4 +424,30 @@ void main() {
       expect(repo.queries, hasLength(2));
     });
   });
+
+  group('ELE-82 junk phone', () {
+    testWidgets('Call is hidden for a doctor whose phone is not dialable', (
+      tester,
+    ) async {
+      const junk = Facility(
+        id: 'node/16',
+        name: 'Junk Phone Doctor',
+        type: FacilityType.doctor,
+        specialties: {Specialty.general},
+        lat: 14.6003,
+        lon: 120.9853,
+        distanceKm: 0,
+        phone: 'n/a',
+      );
+      await _pump(
+        tester,
+        repository: FakeFacilityRepository(facilities: const [junk, _near]),
+      );
+      Finder callIn(String id) =>
+          find.descendant(of: _row(id), matching: find.text('Call'));
+      expect(_row('node/16'), findsOneWidget);
+      expect(callIn('node/16'), findsNothing);
+      expect(callIn('node/11'), findsOneWidget);
+    });
+  });
 }

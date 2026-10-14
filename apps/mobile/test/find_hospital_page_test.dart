@@ -874,4 +874,45 @@ void main() {
       expect(_cards, findsNWidgets(4));
     });
   });
+
+  group('ELE-82 junk phone', () {
+    const junk = Facility(
+      id: 'node/5',
+      name: 'Junk Phone Clinic',
+      type: FacilityType.clinic,
+      specialties: {Specialty.general},
+      lat: 14.5896,
+      lon: 120.9611,
+      distanceKm: 0,
+      phone: 'n/a',
+    );
+
+    testWidgets('the sheet hides Call when the phone is not dialable', (
+      tester,
+    ) async {
+      await _load(
+        tester,
+        _page(repo: FakeFacilityRepository(facilities: [junk])),
+      );
+      await tester.tap(find.byKey(const Key('facility-marker-node/5')));
+      await tester.pumpAndSettle();
+      expect(_inSheet('Junk Phone Clinic'), findsOneWidget);
+      expect(_inSheet('Call'), findsNothing);
+      expect(_inSheet('Directions'), findsOneWidget);
+    });
+
+    testWidgets('the list card hides Call when the phone is not dialable', (
+      tester,
+    ) async {
+      await _load(
+        tester,
+        _page(repo: FakeFacilityRepository(facilities: [junk])),
+      );
+      expect(_cardOf('node/5'), findsOneWidget);
+      expect(
+        find.descendant(of: _cardOf('node/5'), matching: find.text('Call')),
+        findsNothing,
+      );
+    });
+  });
 }
