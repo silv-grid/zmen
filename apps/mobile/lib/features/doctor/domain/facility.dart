@@ -22,7 +22,8 @@ class Facility {
   });
 
   /// Parses an Overpass element (`out center`). Returns null when the element
-  /// is dropped: no name, no coordinates, or not a hospital/clinic/doctor.
+  /// is dropped: no name, no valid coordinates (missing, non-numeric or out of
+  /// range), or not a hospital/clinic/doctor.
   /// [centerLat] and [centerLon] are the query center for [distanceKm].
   static Facility? fromOverpassElement(
     Map<String, dynamic> element, {
@@ -41,6 +42,9 @@ class Facility {
     final lat = (element['lat'] ?? (center is Map ? center['lat'] : null));
     final lon = (element['lon'] ?? (center is Map ? center['lon'] : null));
     if (lat is! num || lon is! num) return null;
+    // Bounds are inclusive. Comparisons with NaN are false, so NaN is dropped.
+    final validRange = lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+    if (!validRange) return null;
 
     final street = _text(tags['addr:street']);
     final number = _text(tags['addr:housenumber']);
