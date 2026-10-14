@@ -1,8 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
-import '../../../core/router/main_shell.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -99,25 +97,6 @@ class _LoginPageState extends State<LoginPage> {
                           MaterialPageRoute(builder: (_) => const SignUpPage()),
                         ),
                 ),
-                if (kDebugMode) ...[
-                  const SizedBox(height: AppSpacing.xl),
-                  const Divider(),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'DEBUG ONLY — Firebase is not connected',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.tertiary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  TonalButton(
-                    label: 'Preview UI (skip sign-in)',
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const MainShell()),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
