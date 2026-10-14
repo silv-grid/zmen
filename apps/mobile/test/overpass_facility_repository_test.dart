@@ -78,6 +78,18 @@ void main() {
       expect(captured.bodyFields.keys, ['data']);
     });
 
+    test(
+      'sends the app User-Agent (Overpass answers 406 to the Dart default)',
+      () async {
+        await run(_q());
+
+        expect(
+          captured.headers['user-agent'],
+          startsWith('health.zmen.zmen_mobile'),
+        );
+      },
+    );
+
     test('uses json output and a 25s server timeout', () async {
       await run(_q());
 

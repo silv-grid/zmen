@@ -69,6 +69,7 @@ abstract interface class FacilityRepository {
 
 - `OverpassFacilityRepository` is a new, independent implementation; it does not wrap the old `OverpassClient` (decided 2026-10-10, ELE-27). The old client, `NearbyFacility` and their characterization test were removed in ELE-80 (2026-10-14), after the screen moved to the repository (ELE-54).
 - Overpass returns `out center 500`; the client then sorts and caps at 100, so the server cap cannot drop the nearest results.
+- Every request sends the app `User-Agent` (`health.zmen.zmen_mobile`); Overpass answers 406 to the default Dart UA (ELE-86).
 - Other non-200 statuses (not 429 and not 5xx), and a 200 without an `elements` list, are `badResponse`.
 - `FakeFacilityRepository` (P3-7) returns deterministic fixtures and can be told to return empty or throw each `FacilityException` kind.
 - **Filtering is client-side.** The screen fetches once per location and radius; switching filter chips never triggers a new query. This also keeps us well under Overpass rate limits.
