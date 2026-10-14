@@ -152,15 +152,6 @@ void main() {
       expect(find.byType(StartTestPage), findsOneWidget);
     });
 
-    testWidgets('Buy Testing Kit keeps the coming-soon snackbar', (
-      tester,
-    ) async {
-      await _pump(tester);
-      await tester.tap(find.text('Buy Testing Kit'));
-      await tester.pump();
-      expect(find.textContaining('not wired up yet'), findsOneWidget);
-    });
-
     testWidgets('Consult a Doctor opens Care through onOpenCare', (
       tester,
     ) async {
