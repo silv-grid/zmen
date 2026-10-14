@@ -22,7 +22,10 @@ Do not rely on earlier conversation. Re-read these every time:
 | Lead | main repo / `feat/ui-map` | Linear, contracts, `CLAUDE.md`, merging, all worktrees, branches and tmux windows | Feature code |
 | Backend | `../zmen-be` / `feat/backend` | `lib/data/`, `lib/features/*/domain/`, `firebase/`, emulator setup | UI widgets and screens |
 | Frontend | `../zmen-fe` / `feat/frontend` | `lib/core/`, `lib/features/*/presentation/`, theme, navigation, map UI | `firebase/`, `lib/data/` (request changes via contract) |
-| QA | `../zmen-qa` / `feat/qa` | `test/`, `integration_test/`, `docs/qa-findings.md`, `docs/test-plan.md`, `scripts/verify.sh` | App code (report bugs, don't fix) |
+| QA | `../zmen-qa` / `feat/qa` | Verifies Frontend issues. `test/`, `integration_test/`, `docs/qa-findings.md`, `docs/test-plan.md`, `scripts/verify.sh` | App code (report bugs, don't fix) |
+| QA2 | `../zmen-qa2` / `feat/qa2` | Verifies Backend issues. Only new `test/eleNN_qa_test.dart` files for its own issues | Existing test files, `docs/qa-findings.md`, `docs/test-plan.md`, `scripts/verify.sh` (send findings to the Lead instead), app code, the Firebase emulator |
+
+The two QA agents never share a file, a branch or a scratch folder. QA scratch exports go in `../qa-scratch-<issue>`, QA2's in `../qa2-scratch-<issue>`.
 
 Need something outside your area? Write it in a Linear comment tagged for the owner, or propose a change to `docs/contracts/*.md` with the `contract` label. Do not edit the other area's files.
 
@@ -63,6 +66,7 @@ AI server tests need Python 3.11 (`docs/SETUP.md`).
 ## Working rules (agents run on Sonnet)
 
 - Start every issue in plan mode. The Lead approves the plan before code is written.
+  - **Exception, small bug fixes** (user decision 2026-10-14): a `Bug` issue that states the repro, the expected behavior and the acceptance criteria, touches at most 3 app files, and changes no contract, public interface or visible layout. Send the Lead a 2-3 line plan for the record and start right away, red test first. The Lead can still stop you.
 - One issue at a time, one purpose per issue.
 - **Shell commands:** agents run as subagents of the Lead's session, so a shell does not start in your worktree, and `cd` does not persist between calls. Use absolute paths into **your own** worktree only (for example `git -C /home/kariya/projects/zmen-qa status`), and run one simple command per call, with no `;`, `&&` or `|` chains. The only allowed chain is the Flutter form, which needs a working directory: `bash -ic 'cd /home/kariya/projects/<your-worktree>/apps/mobile && flutter <args>'`. Use the same form for `dart`.
 - Comment on the Linear issue when you start, when blocked, and when finished (with test output).
