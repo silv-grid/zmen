@@ -301,6 +301,94 @@ void main() {
     });
   });
 
+  group('ELE-90 busy retry', () {
+    Finder panel() => find.byKey(const Key('location-permission-panel'));
+    Finder spinner() => find.descendant(
+      of: panel(),
+      matching: find.byType(CircularProgressIndicator),
+    );
+
+    testWidgets('Retry keeps the panel, same size, with a busy button', (
+      tester,
+    ) async {
+      final service = _RetryService();
+      await tester.pumpWidget(_host(_gate(service, onBrowse: () {})));
+      await _settle(tester);
+      final before = tester.getSize(panel());
+      expect(find.text('Retry'), findsOneWidget);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+
+      expect(panel(), findsOneWidget);
+      expect(find.byKey(const Key('location-gate-loading')), findsNothing);
+      expect(spinner(), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+      expect(tester.getSize(panel()), before);
+    });
+
+    testWidgets('a second tap during the retry does nothing', (tester) async {
+      final service = _RetryService();
+      await tester.pumpWidget(_host(_gate(service)));
+      await _settle(tester);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      expect(service.statusCalls, 2);
+      await tester.tap(spinner(), warnIfMissed: false);
+      await tester.pump();
+      expect(service.statusCalls, 2);
+    });
+
+    testWidgets('the result replaces the busy state', (tester) async {
+      final service = _RetryService();
+      await tester.pumpWidget(_host(_gate(service)));
+      await _settle(tester);
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+
+      service.pending.complete(LocationStatus.granted);
+      await _settle(tester);
+      expect(find.text('map 14.5995,120.9842'), findsOneWidget);
+      expect(panel(), findsNothing);
+    });
+
+    testWidgets('a failed retry brings the Retry button back', (tester) async {
+      final service = _RetryService();
+      await tester.pumpWidget(_host(_gate(service)));
+      await _settle(tester);
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+
+      service.pending.completeError(TimeoutException('again'));
+      await _settle(tester);
+      expect(spinner(), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+    });
+
+    testWidgets('Allow location shows the busy button while it asks', (
+      tester,
+    ) async {
+      final service = _RequestService();
+      await tester.pumpWidget(_host(_gate(service)));
+      await _settle(tester);
+      final before = tester.getSize(panel());
+
+      await tester.tap(find.text('Allow location'));
+      await tester.pump();
+
+      expect(panel(), findsOneWidget);
+      expect(spinner(), findsOneWidget);
+      expect(tester.getSize(panel()), before);
+      expect(service.requestCalls, 1);
+
+      service.pending.complete(LocationStatus.denied);
+      await _settle(tester);
+      expect(spinner(), findsNothing);
+      expect(find.text('Allow location'), findsOneWidget);
+    });
+  });
+
   group('LocationGate resume', () {
     testWidgets('re-checks status on resume and moves to granted', (
       tester,
@@ -387,5 +475,32 @@ class _GatedService extends FakeLocationService {
     statusCalls++;
     await release.future;
     return super.status();
+  }
+}
+
+/// The first status() throws; the second waits on [pending].
+class _RetryService extends FakeLocationService {
+  final pending = Completer<LocationStatus>();
+  int statusCalls = 0;
+
+  @override
+  Future<LocationStatus> status() {
+    statusCalls++;
+    if (statusCalls == 1) return Future.error(TimeoutException('first'));
+    return pending.future;
+  }
+}
+
+/// Denied until request() resolves through [pending].
+class _RequestService extends FakeLocationService {
+  _RequestService() : super(status: LocationStatus.denied);
+
+  final pending = Completer<LocationStatus>();
+  int requestCalls = 0;
+
+  @override
+  Future<LocationStatus> request() {
+    requestCalls++;
+    return pending.future;
   }
 }

@@ -99,14 +99,20 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
 
   /// One fetch per location and radius; chips and search never trigger
   /// another (contract §3). A failure keeps the earlier results on screen.
-  Future<void> _fetch(LatLon position, {double? radiusKm}) async {
+  /// [keepError] leaves the error card up, with a busy Retry, until the
+  /// result comes in.
+  Future<void> _fetch(
+    LatLon position, {
+    double? radiusKm,
+    bool keepError = false,
+  }) async {
     final id = ++_requestId;
     setState(() {
       _searchCenter = position;
       if (!_browse) _position = position;
       if (radiusKm != null) _radiusKm = radiusKm;
       _loading = true;
-      _error = null;
+      if (!keepError) _error = null;
     });
     try {
       final found = await _repository.findNearby(
@@ -120,6 +126,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
       setState(() {
         _facilities = found;
         _loading = false;
+        _error = null;
       });
     } on FacilityException catch (e) {
       if (!mounted || id != _requestId) return;
@@ -148,7 +155,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
 
   void _retry() {
     final center = _searchCenter;
-    if (center != null) _fetch(center);
+    if (center != null) _fetch(center, keepError: true);
   }
 
   void _expand() {
@@ -283,7 +290,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
     return [
       gap,
       if (_error case final kind?)
-        FacilityErrorCard(kind: kind, onRetry: _retry)
+        FacilityErrorCard(kind: kind, onRetry: _retry, retrying: _loading)
       else if (_loading && _facilities.isEmpty)
         const FacilityListSkeleton()
       else if (!_loading && visible.isEmpty)

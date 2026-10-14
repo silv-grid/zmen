@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,6 +152,25 @@ class _ScriptedRepo implements FacilityRepository {
     final kind = outcomes[i];
     if (kind != null) throw FacilityException(kind, 'test');
     return _facilities;
+  }
+}
+
+/// The first call fails; later calls wait on [pending] (the Nth completer).
+class _PendingRetryRepo implements FacilityRepository {
+  final pending = <Completer<List<Facility>>>[];
+  int calls = 0;
+
+  @override
+  Future<List<Facility>> findNearby(FacilityQuery query) {
+    calls++;
+    if (calls == 1) {
+      return Future.error(
+        const FacilityException(FacilityErrorKind.network, 't'),
+      );
+    }
+    final c = Completer<List<Facility>>();
+    pending.add(c);
+    return c.future;
   }
 }
 
@@ -783,6 +804,69 @@ void main() {
       await _tapText(tester, 'Retry');
       expect(find.byKey(const Key('facility-error-card')), findsNothing);
       expect(_cards, findsNWidgets(4));
+    });
+
+    group('ELE-90 busy retry', () {
+      Finder card() => find.byKey(const Key('facility-error-card'));
+      Finder spinner() => find.descendant(
+        of: card(),
+        matching: find.byType(CircularProgressIndicator),
+      );
+
+      Future<_PendingRetryRepo> loadFailed(WidgetTester tester) async {
+        final repo = _PendingRetryRepo();
+        await _load(tester, _page(repo: repo));
+        expect(card(), findsOneWidget);
+        return repo;
+      }
+
+      testWidgets('Retry keeps the card, same size, with a busy button', (
+        tester,
+      ) async {
+        final repo = await loadFailed(tester);
+        final before = tester.getSize(card());
+        await _tapText(tester, 'Retry');
+        expect(repo.calls, 2);
+        expect(card(), findsOneWidget);
+        expect(spinner(), findsOneWidget);
+        expect(find.text('Retry'), findsNothing);
+        expect(find.byKey(const Key('facility-list-skeleton')), findsNothing);
+        expect(tester.getSize(card()), before);
+      });
+
+      testWidgets('a second tap during the retry does nothing', (tester) async {
+        final repo = await loadFailed(tester);
+        await _tapText(tester, 'Retry');
+        await tester.tap(spinner(), warnIfMissed: false);
+        await tester.pump();
+        expect(repo.calls, 2);
+      });
+
+      testWidgets('the result replaces the busy card', (tester) async {
+        final repo = await loadFailed(tester);
+        await _tapText(tester, 'Retry');
+        repo.pending.single.complete(_facilities);
+        await tester.pump();
+        await tester.pump();
+        expect(card(), findsNothing);
+        expect(_cards, findsNWidgets(4));
+      });
+
+      testWidgets('a failed retry brings the Retry button back', (
+        tester,
+      ) async {
+        final repo = await loadFailed(tester);
+        await _tapText(tester, 'Retry');
+        repo.pending.single.completeError(
+          const FacilityException(FacilityErrorKind.timeout, 't'),
+        );
+        await tester.pump();
+        await tester.pump();
+        expect(card(), findsOneWidget);
+        expect(spinner(), findsNothing);
+        expect(find.text('Retry'), findsOneWidget);
+        expect(find.text('Taking too long'), findsOneWidget);
+      });
     });
 
     testWidgets('a refresh error keeps the previous results visible', (

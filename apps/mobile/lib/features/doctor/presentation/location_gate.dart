@@ -48,6 +48,10 @@ class _LocationGateState extends State<LocationGate>
   bool _checking = true;
   bool _busy = false;
 
+  /// A user-started check (Retry, Allow location) is running: the panel stays
+  /// and its primary button shows a spinner.
+  bool _working = false;
+
   @override
   void initState() {
     super.initState();
@@ -68,15 +72,16 @@ class _LocationGateState extends State<LocationGate>
     }
   }
 
-  /// Runs one check; ignored while another is in flight. [showLoading] swaps
-  /// in the skeleton, which resume re-checks skip to avoid a flash.
+  /// Runs one check; ignored while another is in flight. [showLoading] puts
+  /// the panel's button in its busy state, which resume re-checks skip to
+  /// avoid a flash. The skeleton is for the first check only.
   Future<void> _run(
     Future<LocationStatus> Function() getStatus, {
     bool showLoading = false,
   }) async {
     if (_busy) return;
     _busy = true;
-    if (showLoading && !_checking) setState(() => _checking = true);
+    if (showLoading && !_checking) setState(() => _working = true);
     LocationPanelKind? panel;
     LatLon? position;
     try {
@@ -97,6 +102,7 @@ class _LocationGateState extends State<LocationGate>
     if (!mounted) return;
     setState(() {
       _checking = false;
+      _working = false;
       _panel = panel;
       _position = position;
     });
@@ -112,7 +118,10 @@ class _LocationGateState extends State<LocationGate>
     return LocationPermissionPanel(
       kind: kind,
       onPrimary: switch (kind) {
-        LocationPanelKind.denied => () => _run(() => service.request()),
+        LocationPanelKind.denied => () => _run(
+          () => service.request(),
+          showLoading: true,
+        ),
         LocationPanelKind.deniedForever => service.openAppSettings,
         LocationPanelKind.servicesOff => service.openLocationSettings,
         LocationPanelKind.error => () => _run(
@@ -120,6 +129,7 @@ class _LocationGateState extends State<LocationGate>
           showLoading: true,
         ),
       },
+      busy: _working,
       onBrowseWithoutLocation: widget.onBrowseWithoutLocation,
       footer: widget.panelFooter,
     );
@@ -134,12 +144,17 @@ class LocationPermissionPanel extends StatelessWidget {
     super.key,
     required this.kind,
     required this.onPrimary,
+    this.busy = false,
     this.onBrowseWithoutLocation,
     this.footer,
   });
 
   final LocationPanelKind kind;
   final VoidCallback onPrimary;
+
+  /// The primary action is running: its button shows a spinner and ignores
+  /// taps, and the panel keeps its size.
+  final bool busy;
   final VoidCallback? onBrowseWithoutLocation;
   final Widget? footer;
 
@@ -202,7 +217,7 @@ class LocationPermissionPanel extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.md),
-            PrimaryButton(label: action, onPressed: onPrimary),
+            PrimaryButton(label: action, onPressed: onPrimary, loading: busy),
             if (browse != null) ...[
               const SizedBox(height: AppSpacing.xs),
               TonalButton(label: 'Browse the map instead', onPressed: browse),

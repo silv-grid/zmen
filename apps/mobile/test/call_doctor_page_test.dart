@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
@@ -81,6 +83,25 @@ class _CountingRepository implements FacilityRepository {
   Future<List<Facility>> findNearby(FacilityQuery query) {
     queries.add(query);
     return inner.findNearby(query);
+  }
+}
+
+/// The first call fails; later calls wait on [pending].
+class _PendingRetryRepository implements FacilityRepository {
+  final pending = <Completer<List<Facility>>>[];
+  int calls = 0;
+
+  @override
+  Future<List<Facility>> findNearby(FacilityQuery query) {
+    calls++;
+    if (calls == 1) {
+      return Future.error(
+        const FacilityException(FacilityErrorKind.network, 't'),
+      );
+    }
+    final c = Completer<List<Facility>>();
+    pending.add(c);
+    return c.future;
   }
 }
 
@@ -450,6 +471,71 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(repo.queries, hasLength(2));
+    });
+  });
+
+  group('ELE-90 busy retry', () {
+    Finder card() => find.byKey(const Key('facility-error-card'));
+    Finder spinner() => find.descendant(
+      of: card(),
+      matching: find.byType(CircularProgressIndicator),
+    );
+
+    Future<_PendingRetryRepository> loadFailed(WidgetTester tester) async {
+      final repo = _PendingRetryRepository();
+      await _pump(tester, repository: repo);
+      expect(card(), findsOneWidget);
+      return repo;
+    }
+
+    testWidgets('Retry keeps the card, same size, with a busy button', (
+      tester,
+    ) async {
+      final repo = await loadFailed(tester);
+      final before = tester.getSize(card());
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      expect(repo.calls, 2);
+      expect(card(), findsOneWidget);
+      expect(spinner(), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+      expect(find.byKey(const Key('facility-list-skeleton')), findsNothing);
+      expect(find.byKey(const Key('dialer-button')), findsOneWidget);
+      expect(tester.getSize(card()), before);
+    });
+
+    testWidgets('a second tap during the retry does nothing', (tester) async {
+      final repo = await loadFailed(tester);
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      await tester.tap(spinner(), warnIfMissed: false);
+      await tester.pump();
+      expect(repo.calls, 2);
+    });
+
+    testWidgets('the result replaces the busy card', (tester) async {
+      final repo = await loadFailed(tester);
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      repo.pending.single.complete(const [_near]);
+      await tester.pump();
+      await tester.pump();
+      expect(card(), findsNothing);
+      expect(_rowIds(tester), ['node/11']);
+    });
+
+    testWidgets('a failed retry brings the Retry button back', (tester) async {
+      final repo = await loadFailed(tester);
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      repo.pending.single.completeError(
+        const FacilityException(FacilityErrorKind.timeout, 't'),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(card(), findsOneWidget);
+      expect(spinner(), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
     });
   });
 
