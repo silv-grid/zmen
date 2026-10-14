@@ -123,7 +123,7 @@ class PillButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: !_inert,
-      label: label,
+      label: loading ? '$label, loading' : label,
       child: Opacity(
         opacity: onPressed == null && !loading ? disabledOpacity : 1,
         child: button,
