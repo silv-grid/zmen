@@ -49,7 +49,13 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  static const _historyLimit = 8;
+  /// How many entries Home loads: enough for the week strip to reach back a
+  /// couple of months. Only the newest [_metricsLimit] get a metrics lookup.
+  static const _historyLimit = 60;
+
+  /// Entries older than these are only used by the calendar, so they never cost
+  /// the extra `pro_assessments` read of the metrics fallback.
+  static const _metricsLimit = 8;
 
   ProAssessmentRepository get _repository =>
       AppServices.of(context).assessmentRepository;
@@ -106,7 +112,7 @@ class _HomePageState extends State<HomePage> {
       _entries = entries;
       _load = _Load.data;
     });
-    for (final e in entries) {
+    for (final e in entries.take(_metricsLimit)) {
       if (e.hasMetrics || _resolved.containsKey(e.id)) continue;
       // Marked before the await so a second snapshot does not ask again.
       _resolved[e.id] = e;

@@ -390,4 +390,70 @@ void main() {
       expect(find.text('Last Check:'), findsOneWidget);
     });
   });
+
+  group('earlier weeks', () {
+    testWidgets('an older test day is marked after swiping back', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+      await tester.pumpAndSettle();
+      final zmen = AppTheme.light.extension<ZmenColors>()!;
+      // Week of 20 Sep holds entry "b".
+      expect(find.text('Sep 20 - 26'), findsOneWidget);
+      expect(_circleColor(tester, 'day-2026-09-20'), zmen.calendarPast);
+    });
+
+    testWidgets('asks the repository for 60 entries', (tester) async {
+      final repo = _LimitRecordingRepository();
+      tester.view.physicalSize = const Size(393, 1500);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) =>
+              withFakeServices(child!, assessments: repo),
+          home: HomePage(userName: 'Username', clock: _clock),
+        ),
+      );
+      await tester.pump();
+      expect(repo.limits, [60]);
+    });
+
+    testWidgets('resolves metrics for only the newest 8 of 60 entries', (
+      tester,
+    ) async {
+      final asked = <String>[];
+      final entries = [
+        for (var i = 0; i < 60; i++)
+          _entry(
+            'e$i',
+            DateTime(2026, 9, 30).subtract(Duration(days: i)),
+            ph: null,
+            conc: null,
+          ),
+      ];
+      await _pump(
+        tester,
+        stream: () => Stream.value(entries),
+        fill: (e) async {
+          asked.add(e.id);
+          return e;
+        },
+      );
+      await tester.pump();
+      expect(asked, [for (var i = 0; i < 8; i++) 'e$i']);
+    });
+  });
+}
+
+class _LimitRecordingRepository extends FakeProAssessmentRepository {
+  final limits = <int>[];
+
+  @override
+  Stream<List<HistoryEntry>> watchHistory({int limit = 20}) {
+    limits.add(limit);
+    return super.watchHistory(limit: limit);
+  }
 }
