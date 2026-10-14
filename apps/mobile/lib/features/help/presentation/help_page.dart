@@ -20,31 +20,22 @@ class HelpPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      appBar: const AppTopBar(title: 'Help & Guides'),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
+            AppSpacing.pageGutter,
+            AppSpacing.xl,
+            AppSpacing.pageGutter,
             AppSpacing.xxl,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const PageBackButton(),
-              const SizedBox(height: AppSpacing.sm),
-              Text('Help & Guides', style: AppTypography.subheading),
-              const SizedBox(height: AppSpacing.lg),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                  border: Border.all(color: AppColors.surfaceContainerHighest),
-                ),
+              AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -53,78 +44,63 @@ class HelpPage extends StatelessWidget {
                       width: double.infinity,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: scheme.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(
-                          AppSpacing.radiusMd,
+                          AppSpacing.radiusInner,
                         ),
                       ),
-                      child: const Icon(
-                        Icons.play_circle_outline,
-                        size: 48,
-                        color: AppColors.surfaceContainerHighest,
+                      child: const IconCircle(
+                        icon: Icons.play_arrow,
+                        tone: IconCircleTone.soft,
+                        size: 56,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.md),
                     Text(
                       'FEATURED VIDEO',
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.secondary,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1,
+                      style: AppTypography.overline.copyWith(
+                        color: scheme.primary,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
                       'ZMEN App: Introduction',
-                      style: AppTypography.subheading,
+                      style: AppTypography.titleSmall,
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    SizedBox(
-                      width: 160,
-                      child: PrimaryButton(
-                        label: 'Watch Now',
-                        onPressed: () => _notAvailable(context),
-                      ),
+                    PrimaryButton(
+                      label: 'Watch Now',
+                      icon: Icons.play_arrow,
+                      expand: false,
+                      onPressed: () => _notAvailable(context),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
-              Text('Video Tutorials', style: AppTypography.subheading),
-              const SizedBox(height: AppSpacing.sm),
-              for (final tutorial in _tutorials)
-                InkWell(
-                  onTap: () => _notAvailable(context),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.md,
-                    ),
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: AppColors.surfaceContainerHighest,
-                          width: 0.5,
+              const SizedBox(height: AppSpacing.sectionGap),
+              const SectionHeader(label: 'Video Tutorials'),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < _tutorials.length; i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: 1,
+                          indent: AppSpacing.md,
+                          endIndent: AppSpacing.md,
+                          color: scheme.surfaceContainer,
                         ),
+                      SettingsRow(
+                        icon: Icons.play_circle_outline,
+                        title: _tutorials[i],
+                        tone: IconCircleTone.secondary,
+                        onTap: () => _notAvailable(context),
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.play_circle_outline,
-                          color: AppColors.secondary,
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Text(tutorial, style: AppTypography.body),
-                        ),
-                        const Icon(
-                          Icons.chevron_right,
-                          color: AppColors.surfaceContainerHighest,
-                        ),
-                      ],
-                    ),
-                  ),
+                    ],
+                  ],
                 ),
+              ),
             ],
           ),
         ),

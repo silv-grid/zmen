@@ -83,14 +83,17 @@ class _FinishedTestPageState extends State<FinishedTestPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('🎉', style: AppTypography.emoji(72)),
+              const IconCircle(
+                icon: Icons.check,
+                tone: IconCircleTone.primary,
+                size: 72,
+              ),
               const SizedBox(height: AppSpacing.lg),
               Text(
                 'Test complete',
@@ -107,11 +110,7 @@ class _FinishedTestPageState extends State<FinishedTestPage> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpacing.md),
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.caption.copyWith(color: AppColors.error),
-                ),
+                InfoNote.error(text: _error!),
               ],
               const SizedBox(height: AppSpacing.xl),
               if (_saving)

@@ -10,7 +10,8 @@ class InfoNote extends StatelessWidget {
     required String this.text,
     this.icon = Icons.info_outline,
     this.iconColor,
-  }) : child = null;
+  }) : child = null,
+       _error = false;
 
   /// Same panel around custom content (bullets, a link).
   const InfoNote.custom({
@@ -18,7 +19,16 @@ class InfoNote extends StatelessWidget {
     required Widget this.child,
     this.icon = Icons.info_outline,
     this.iconColor,
-  }) : text = null;
+  }) : text = null,
+       _error = false;
+
+  /// Inline error: `errorContainer` fill, `error` icon, `onErrorContainer`
+  /// text. Announced to screen readers as a live region when it appears.
+  const InfoNote.error({super.key, required String this.text})
+    : child = null,
+      icon = Icons.error_outline,
+      iconColor = null,
+      _error = true;
 
   final String? text;
   final Widget? child;
@@ -26,14 +36,15 @@ class InfoNote extends StatelessWidget {
 
   /// Defaults to `onSurfaceVariant`.
   final Color? iconColor;
+  final bool _error;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return DecoratedBox(
+    final note = DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
+        color: _error ? scheme.errorContainer : scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(AppSpacing.radiusInner),
       ),
       child: SizedBox(
@@ -43,14 +54,23 @@ class InfoNote extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 18, color: iconColor ?? scheme.onSurfaceVariant),
+              Icon(
+                icon,
+                size: 18,
+                color:
+                    iconColor ??
+                    (_error ? scheme.error : scheme.onSurfaceVariant),
+              ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child:
                     child ??
                     Text(
                       text!,
-                      style: AppTypography.caption.copyWith(height: 1.5),
+                      style: AppTypography.caption.copyWith(
+                        height: 1.5,
+                        color: _error ? scheme.onErrorContainer : null,
+                      ),
                     ),
               ),
             ],
@@ -58,5 +78,7 @@ class InfoNote extends StatelessWidget {
         ),
       ),
     );
+
+    return _error ? Semantics(liveRegion: true, child: note) : note;
   }
 }

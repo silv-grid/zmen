@@ -63,7 +63,6 @@ class _SignUpPageState extends State<SignUpPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -107,13 +106,7 @@ class _SignUpPageState extends State<SignUpPage> {
                   onSubmitted: (_) => _submit(),
                 ),
                 if (_error != null) ...[
-                  Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.error,
-                    ),
-                  ),
+                  InfoNote.error(text: _error!),
                   const SizedBox(height: AppSpacing.sm),
                 ],
                 const SizedBox(height: AppSpacing.md),
@@ -125,9 +118,8 @@ class _SignUpPageState extends State<SignUpPage> {
                 const SizedBox(height: AppSpacing.md),
                 Text('Already have an account?', style: AppTypography.caption),
                 const SizedBox(height: AppSpacing.xs),
-                PrimaryButton(
+                PrimaryButton.outlined(
                   label: 'Log In',
-                  variant: AppButtonVariant.ghost,
                   onPressed: _loading
                       ? null
                       : () => Navigator.of(context).pop(),

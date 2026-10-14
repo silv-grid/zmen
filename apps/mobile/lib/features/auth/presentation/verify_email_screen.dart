@@ -20,17 +20,20 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   bool _sending = false;
   bool _checking = false;
   String? _message;
+  bool _messageIsError = false;
 
   Future<void> _resend() async {
     setState(() {
       _sending = true;
       _message = null;
+      _messageIsError = false;
     });
     await _repo.resendVerificationEmail();
     if (mounted) {
       setState(() {
         _sending = false;
         _message = 'Verification email sent.';
+        _messageIsError = false;
       });
     }
   }
@@ -46,6 +49,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         _message = _repo.currentUser?.emailVerified == true
             ? null
             : "Not verified yet — check your inbox.";
+        _messageIsError = _message != null;
       });
     }
   }
@@ -60,6 +64,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const IconCircle(
+                icon: Icons.mark_email_unread_outlined,
+                tone: IconCircleTone.primary,
+                size: 56,
+              ),
+              const SizedBox(height: AppSpacing.md),
               Text('Verify your email', style: AppTypography.heading),
               const SizedBox(height: AppSpacing.xs),
               Text(
@@ -70,7 +80,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
               ),
               if (_message != null) ...[
                 const SizedBox(height: AppSpacing.md),
-                Text(_message!, style: AppTypography.caption),
+                if (_messageIsError)
+                  InfoNote.error(text: _message!)
+                else
+                  Semantics(liveRegion: true, child: InfoNote(text: _message!)),
               ],
               const SizedBox(height: AppSpacing.lg),
               PrimaryButton(
@@ -79,16 +92,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 onPressed: _iveVerified,
               ),
               const SizedBox(height: AppSpacing.sm),
-              PrimaryButton(
+              PrimaryButton.outlined(
                 label: 'Resend email',
-                variant: AppButtonVariant.ghost,
                 loading: _sending,
                 onPressed: _resend,
               ),
               const SizedBox(height: AppSpacing.sm),
-              PrimaryButton(
+              PrimaryButton.outlined(
                 label: 'Sign out',
-                variant: AppButtonVariant.ghost,
                 onPressed: () => _repo.signOut(),
               ),
             ],
