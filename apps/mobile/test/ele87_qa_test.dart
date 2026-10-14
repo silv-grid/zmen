@@ -7,6 +7,13 @@ import 'package:zmen_mobile/data/services/location_fix_resolver.dart';
 /// Scripted step: a fix, null (last-known only) or an error to throw.
 typedef _Step = Object?;
 
+/// Step that never completes.
+class _Hang {
+  const _Hang();
+}
+
+const _tiny = Duration(milliseconds: 50);
+
 class _Harness {
   _Harness({List<_Step> current = const [], List<_Step> lastKnown = const []})
     : _current = [...current],
@@ -17,15 +24,19 @@ class _Harness {
   final calls = <String>[];
 
   LocationFixResolver get resolver => LocationFixResolver(
+    currentTimeout: _tiny,
+    lastKnownTimeout: _tiny,
     current: ({required forceLocationManager}) async {
       calls.add('current($forceLocationManager)');
       final step = _current.removeAt(0);
+      if (step is _Hang) return Completer<LocationFix>().future;
       if (step is Object && step is! LocationFix) throw step;
       return step as LocationFix;
     },
     lastKnown: ({required forceLocationManager}) async {
       calls.add('lastKnown($forceLocationManager)');
       final step = _lastKnown.removeAt(0);
+      if (step is _Hang) return Completer<LocationFix?>().future;
       if (step is Object && step is! LocationFix) throw step;
       return step as LocationFix?;
     },
@@ -138,5 +149,58 @@ void main() {
     );
     expect(await h.resolver.resolve(), manila);
     expect(h.calls.last, 'lastKnown(true)');
+  });
+
+  group('timeouts', () {
+    const guard = Timeout(Duration(seconds: 5));
+
+    test('hanging last-known at step 2 still lets LocationManager succeed',
+        () async {
+      final h = _Harness(
+        current: [StateError('a'), other],
+        lastKnown: [const _Hang()],
+      );
+      expect(await h.resolver.resolve(), other);
+      expect(h.calls, ['current(false)', 'lastKnown(false)', 'current(true)']);
+    }, timeout: guard);
+
+    test('hanging first current: its TimeoutException is the first error',
+        () async {
+      final h = _Harness(
+        current: [const _Hang(), StateError('later')],
+        lastKnown: [null, null],
+      );
+      await expectLater(
+        h.resolver.resolve(),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(h.calls.length, 4);
+    }, timeout: guard);
+
+    test('hanging first current then a fix on retry returns the fix',
+        () async {
+      final h = _Harness(current: [const _Hang(), manila], lastKnown: [null]);
+      expect(await h.resolver.resolve(), manila);
+    }, timeout: guard);
+
+    test('everything hangs: TimeoutException in bounded time', () async {
+      final h = _Harness(
+        current: [const _Hang(), const _Hang()],
+        lastKnown: [const _Hang(), const _Hang()],
+      );
+      await expectLater(
+        h.resolver.resolve(),
+        throwsA(isA<TimeoutException>()),
+      );
+    }, timeout: guard);
+
+    test('default durations are 12 s and 3 s', () {
+      final r = LocationFixResolver(
+        current: ({required forceLocationManager}) async => manila,
+        lastKnown: ({required forceLocationManager}) async => null,
+      );
+      expect(r.currentTimeout, const Duration(seconds: 12));
+      expect(r.lastKnownTimeout, const Duration(seconds: 3));
+    });
   });
 }
