@@ -30,7 +30,7 @@ When the behavior is changed on purpose, update the test in the same change.
 
 | # | Area | Finding | Evidence | Owner to decide |
 |---|---|---|---|---|
-| F-11 | firestore.rules | `/users/{uid}` create only checks `isOwner(uid)`. It does not require `request.resource.data.uid == uid`, so a user can create their own doc with any `uid` field. The update rule then pins that wrong value, because it compares against the stored `uid`. Also, create does not require `email_verified`, which matches the issue but means unverified users can have a profile. | `firestore.rules.test.js` "CURRENT BEHAVIOR: owner can create own doc with a mismatched uid field" | Backend |
+| F-11 | firestore.rules | **RESOLVED (ELE-75, 5dce3c4, verified by QA): create now requires `request.resource.data.uid == uid`. A mismatched or missing `uid` is denied; a matching one is allowed, also for an unverified owner.** Original finding: `/users/{uid}` create only checked `isOwner(uid)`. It does not require `request.resource.data.uid == uid`, so a user can create their own doc with any `uid` field. The update rule then pins that wrong value, because it compares against the stored `uid`. Also, create does not require `email_verified`, which matches the issue but means unverified users can have a profile. | `firestore.rules.test.js` "owner cannot create own doc with a mismatched uid field (ELE-75)", "... with no uid field (ELE-75)", "... with a matching uid field (ELE-75)" | Backend |
 
 ## ELE-47: facility parsing edge cases
 
