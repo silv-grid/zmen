@@ -82,14 +82,37 @@ void main() {
             size,
             scale,
           );
-          final today = tester.renderObject<RenderParagraph>(
-            find.text('TODAY'),
-          );
-          expect(today.size.height, lessThan(24));
+          final today = find.text('TODAY');
+          final rect = tester.getRect(today);
+          expect(rect.height, lessThan(24));
+          // What is on screen, after any FittedBox transform: the label must
+          // stay inside its day column. Columns are evenly spaced, so the
+          // distance between two neighbouring day numbers is the column width.
+          final previous = tester.getCenter(find.text('30')).dx;
+          final current = tester.getCenter(find.text('1')).dx;
+          final column = current - previous;
+          expect(column, greaterThan(20));
           expect(
-            today.getMaxIntrinsicWidth(double.infinity),
-            lessThanOrEqualTo(today.size.width + 0.5),
-            reason: 'TODAY is wider than the space its cell gives it',
+            rect.left,
+            greaterThanOrEqualTo(current - column / 2 - 0.5),
+            reason: 'TODAY spills over the previous day',
+          );
+          expect(
+            rect.right,
+            lessThanOrEqualTo(current + column / 2 + 0.5),
+            reason: 'TODAY spills over the next day',
+          );
+          // The paragraph box is clamped to its cell when nothing scales it, so
+          // its rect hides the spill. Paint extent = the text's own width, at
+          // the on-screen scale.
+          final paragraph = tester.renderObject<RenderParagraph>(today);
+          final onScreenScale = rect.width / paragraph.size.width;
+          final painted =
+              paragraph.getMaxIntrinsicWidth(double.infinity) * onScreenScale;
+          expect(
+            rect.left + painted,
+            lessThanOrEqualTo(current + column / 2 + 0.5),
+            reason: 'TODAY is painted wider than its cell',
           );
         },
       );
