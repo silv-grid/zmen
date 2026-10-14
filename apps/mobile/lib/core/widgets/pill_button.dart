@@ -67,7 +67,9 @@ class PillButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  maxLines: 1,
+                  // Two lines, not an ellipsis: a larger text size must not hide
+                  // the action's name.
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: AppTypography.button.copyWith(color: foreground),
@@ -80,16 +82,26 @@ class PillButton extends StatelessWidget {
             ],
           );
 
-    final button = SizedBox(
-      width: expand ? double.infinity : null,
-      height: height,
+    // A minimum, not a fixed height, so a two-line label can grow the pill.
+    final button = ConstrainedBox(
+      constraints: BoxConstraints(
+        minWidth: expand ? double.infinity : 0,
+        minHeight: height,
+      ),
       child: FilledButton(
         onPressed: _inert ? null : onPressed,
         style:
             FilledButton.styleFrom(
               foregroundColor: foreground,
               disabledForegroundColor: foreground,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              // 20 px at the default text size. Large text gets less so a
+              // label has room to wrap instead of being cut.
+              padding: EdgeInsets.symmetric(
+                horizontal: MediaQuery.textScalerOf(context).scale(14) > 16
+                    ? AppSpacing.sm
+                    : AppSpacing.lg,
+                vertical: AppSpacing.xs,
+              ),
               minimumSize: const Size(0, height),
               shape: StadiumBorder(
                 side: outline == null

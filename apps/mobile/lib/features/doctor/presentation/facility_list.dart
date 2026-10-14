@@ -80,52 +80,66 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // The PNG says "Verified Centers"; nothing is verified (D4).
+    final title = Flexible(
+      child: Text(
+        'Nearby Centers',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.headingMedium.copyWith(fontSize: 20),
+      ),
+    );
+    final chip = DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xs,
+          vertical: 2,
+        ),
+        child: Text(
+          '$count found',
+          style: AppTypography.caption.copyWith(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: scheme.primary,
+          ),
+        ),
+      ),
+    );
+    // Static: the list is always sorted by distance (contract §3).
+    final sorted = Text(
+      'Sorted by distance',
+      style: AppTypography.caption.copyWith(
+        color: scheme.primary,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+    final titleRow = Row(
+      children: [
+        title,
+        const SizedBox(width: AppSpacing.sm),
+        chip,
+      ],
+    );
+    // At the default text size all three share one row. A larger size would
+    // squeeze the title into a few characters, so the caption drops below it.
+    if (MediaQuery.textScalerOf(context).scale(20) > 23) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          titleRow,
+          const SizedBox(height: AppSpacing.xxs),
+          sorted,
+        ],
+      );
+    }
     return Row(
       children: [
-        Expanded(
-          child: Row(
-            children: [
-              // The PNG says "Verified Centers"; nothing is verified (D4).
-              Flexible(
-                child: Text(
-                  'Nearby Centers',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.headingMedium.copyWith(fontSize: 20),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: 2,
-                  ),
-                  child: Text(
-                    '$count found',
-                    style: AppTypography.caption.copyWith(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.primary,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        // Static: the list is always sorted by distance (contract §3).
-        Text(
-          'Sorted by distance',
-          style: AppTypography.caption.copyWith(
-            color: scheme.primary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        Expanded(child: titleRow),
+        sorted,
       ],
     );
   }

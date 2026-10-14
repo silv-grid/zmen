@@ -81,71 +81,85 @@ class CallDoctorPage extends StatelessWidget {
       icon: Icons.phone_outlined,
       onPressed: onOpenDialer ?? () => openDialer(context),
     );
+    // In the permission panel the grant button is the primary action, so the
+    // dialer there is the outlined secondary one.
+    final panelDialer = PrimaryButton.outlined(
+      key: const Key('dialer-button'),
+      label: 'Open phone dialer',
+      icon: Icons.phone_outlined,
+      onPressed: onOpenDialer ?? () => openDialer(context),
+    );
 
     return Scaffold(
       appBar: const AppTopBar(title: 'Call A Doctor'),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.pageGutter,
-          AppSpacing.lg,
-          AppSpacing.pageGutter,
-          AppSpacing.xl,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Direct Clinical Consultation', style: AppTypography.heading),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              // The PNG promises telehealth with board-certified urologists;
-              // there is no such service (D4).
-              'Find doctors near you and call them directly. '
-              'Screening support only, not a diagnosis.',
-              style: AppTypography.body.copyWith(
-                fontSize: 16,
-                color: scheme.onSurfaceVariant,
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.pageGutter,
+            AppSpacing.lg,
+            AppSpacing.pageGutter,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Direct Clinical Consultation',
+                style: AppTypography.heading,
               ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            LocationGate(
-              service: location,
-              panelFooter: dialer,
-              grantedBuilder: (context, position) => _NearbyDoctors(
-                key: ValueKey(position),
-                position: position,
-                repository: repository,
-                screeningContext: screeningContext,
-                onCall: (f) => _call(context, f),
-                dialer: dialer,
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                // The PNG promises telehealth with board-certified urologists;
+                // there is no such service (D4).
+                'Find doctors near you and call them directly. '
+                'Screening support only, not a diagnosis.',
+                style: AppTypography.body.copyWith(
+                  fontSize: 16,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.cardGap),
-            _NavRow(
-              key: const Key('hospital-row'),
-              icon: Icons.add_box_outlined,
-              tone: IconCircleTone.tertiarySoft,
-              title: 'Find Nearby Clinics & Hospitals',
-              subtitle: 'Locate clinics and hospitals near you.',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => FindHospitalPage(
-                    facilityRepository: repository,
-                    locationService: location,
-                    tileProvider: tileProvider,
-                    screeningContext: screeningContext,
-                    onCall: onCall,
+              const SizedBox(height: AppSpacing.lg),
+              LocationGate(
+                service: location,
+                panelFooter: panelDialer,
+                grantedBuilder: (context, position) => _NearbyDoctors(
+                  key: ValueKey(position),
+                  position: position,
+                  repository: repository,
+                  screeningContext: screeningContext,
+                  onCall: (f) => _call(context, f),
+                  dialer: dialer,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.cardGap),
+              _NavRow(
+                key: const Key('hospital-row'),
+                icon: Icons.add_box_outlined,
+                tone: IconCircleTone.tertiarySoft,
+                title: 'Find Nearby Clinics & Hospitals',
+                subtitle: 'Locate clinics and hospitals near you.',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => FindHospitalPage(
+                      facilityRepository: repository,
+                      locationService: location,
+                      tileProvider: tileProvider,
+                      screeningContext: screeningContext,
+                      onCall: onCall,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            const InfoNote(
-              text:
-                  'Listings come from OpenStreetMap and may be incomplete. '
-                  'Always confirm details with the doctor or facility. '
-                  'Screening support only, not a diagnosis.',
-            ),
-          ],
+              const SizedBox(height: AppSpacing.lg),
+              const InfoNote(
+                text:
+                    'Listings come from OpenStreetMap and may be incomplete. '
+                    'Always confirm details with the doctor or facility. '
+                    'Screening support only, not a diagnosis.',
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -371,16 +385,9 @@ class _DoctorRow extends StatelessWidget {
                 children: [
                   Text(
                     doctor.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.titleSmall.copyWith(fontSize: 14),
                   ),
-                  Text(
-                    _specialtyLabel(doctor),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.caption,
-                  ),
+                  Text(_specialtyLabel(doctor), style: AppTypography.caption),
                   const SizedBox(height: AppSpacing.xxs),
                   Row(
                     children: [
@@ -442,7 +449,11 @@ class _NavRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  maxLines: 1,
+                  // One line at the default text size (the PNG); a larger
+                  // size wraps instead of hiding the end of the title.
+                  maxLines: MediaQuery.textScalerOf(context).scale(14) > 16
+                      ? 2
+                      : 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.titleSmall.copyWith(fontSize: 14),
                 ),
@@ -484,21 +495,40 @@ class _CompactCallButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: height,
-      child: FilledButton.icon(
-        onPressed: onPressed,
-        icon: const Icon(Icons.call_outlined, size: 16),
-        label: const Text('Call'),
-        style: FilledButton.styleFrom(
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
-          minimumSize: const Size(0, height),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          textStyle: AppTypography.button.copyWith(fontSize: 13),
-          shape: const StadiumBorder(),
-          visualDensity: VisualDensity.compact,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    // The pill stays 36 dp; the 48 dp box around it is the tap target and
+    // announces as one button.
+    return Semantics(
+      button: true,
+      label: 'Call',
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: SizedBox(
+          height: 48,
+          child: Center(
+            child: SizedBox(
+              height: height,
+              child: FilledButton.icon(
+                onPressed: onPressed,
+                icon: const Icon(Icons.call_outlined, size: 16),
+                label: const Text('Call'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: scheme.primary,
+                  foregroundColor: scheme.onPrimary,
+                  minimumSize: const Size(0, height),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                  ),
+                  textStyle: AppTypography.button.copyWith(fontSize: 13),
+                  shape: const StadiumBorder(),
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

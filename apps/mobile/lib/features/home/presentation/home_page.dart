@@ -208,9 +208,11 @@ class _HomePageState extends State<HomePage> {
                 const _Skeleton(height: 230),
               ],
               if (hasHistory) ...[
-                const SizedBox(height: AppSpacing.xxl),
+                // The header is 12 px taller than its text (a 48 px tap target),
+                // so each side gives 6 px back to keep the page where it was.
+                const SizedBox(height: AppSpacing.xxl - 6),
                 _HistoryHeader(onViewAll: _openHistory),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: AppSpacing.sm - 6),
                 if (phEntries.isNotEmpty) TrendCard.ph(context, phEntries),
                 if (phEntries.isNotEmpty && concEntries.isNotEmpty)
                   const SizedBox(height: AppSpacing.md),
@@ -495,7 +497,7 @@ class _ActionTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        maxLines: 1,
+                        maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.button.copyWith(
                           fontSize: 15,
@@ -505,7 +507,7 @@ class _ActionTile extends StatelessWidget {
                       ),
                       Text(
                         subtitle,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.caption.copyWith(
                           fontSize: 11,
@@ -544,19 +546,23 @@ class _HistoryHeader extends StatelessWidget {
           ),
           InkWell(
             onTap: onViewAll,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Row(
-                children: [
-                  Text(
-                    'View all',
-                    style: AppTypography.button.copyWith(
-                      fontSize: 13,
-                      color: primary,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Center(
+                widthFactor: 1,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'View all',
+                      style: AppTypography.button.copyWith(
+                        fontSize: 13,
+                        color: primary,
+                      ),
                     ),
-                  ),
-                  Icon(Icons.chevron_right, size: 16, color: primary),
-                ],
+                    Icon(Icons.chevron_right, size: 16, color: primary),
+                  ],
+                ),
               ),
             ),
           ),

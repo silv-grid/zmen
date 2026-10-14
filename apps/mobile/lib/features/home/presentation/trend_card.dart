@@ -131,6 +131,7 @@ class TrendCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final stackPill = MediaQuery.textScalerOf(context).scale(15) > 17;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -156,7 +157,7 @@ class TrendCard extends StatelessWidget {
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
-                  maxLines: 1,
+                  maxLines: stackPill ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -167,10 +168,16 @@ class TrendCard extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              pill,
+              // At the default text size the pill shares the title's row. A
+              // larger size would squeeze the title into a few characters, so
+              // the pill drops to its own line instead.
+              if (!stackPill) ...[const SizedBox(width: AppSpacing.xs), pill],
             ],
           ),
+          if (stackPill) ...[
+            const SizedBox(height: AppSpacing.xxs),
+            Align(alignment: Alignment.centerRight, child: pill),
+          ],
           const SizedBox(height: AppSpacing.xs),
           Row(
             children: [

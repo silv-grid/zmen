@@ -103,15 +103,26 @@ class FacilityMapCard extends StatelessWidget {
                     for (final f in facilities)
                       Marker(
                         point: LatLng(f.lat, f.lon),
-                        width: 36,
-                        height: 36,
-                        child: GestureDetector(
-                          key: Key('facility-marker-${f.id}'),
-                          behavior: HitTestBehavior.opaque,
+                        // The pin stays 36 dp, centred on the coordinate; the
+                        // 48 dp box around it is its tap target.
+                        width: 48,
+                        height: 48,
+                        child: Semantics(
+                          button: true,
+                          selected: f.id == selectedId,
+                          label: f.name,
+                          excludeSemantics: true,
                           onTap: () => onSelect(f),
-                          child: MapMarker.facility(
-                            icon: facilityTypeIcon(f.type),
-                            selected: f.id == selectedId,
+                          child: GestureDetector(
+                            key: Key('facility-marker-${f.id}'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => onSelect(f),
+                            child: Center(
+                              child: MapMarker.facility(
+                                icon: facilityTypeIcon(f.type),
+                                selected: f.id == selectedId,
+                              ),
+                            ),
                           ),
                         ),
                       ),
