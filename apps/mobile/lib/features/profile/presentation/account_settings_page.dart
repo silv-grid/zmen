@@ -12,7 +12,8 @@ import '../../legal/presentation/privacy_terms_page.dart';
 import 'edit_profile_page.dart';
 
 /// Matches `ui/main/Account Settings.png`: profile card, three grouped
-/// sections, then Log Out. Photo, Patient ID, Verified Patient and the App
+/// sections, then Log Out. Photo (initials placeholder instead), Patient ID,
+/// Verified Patient and the App
 /// Settings section are left out because nothing backs them (DESIGN.md D5,
 /// D6).
 ///
@@ -163,6 +164,26 @@ class _SettingsGroup extends StatelessWidget {
   }
 }
 
+/// Up to two upper-case letters from the username, else the email's first
+/// letter, else null (the avatar then shows a person icon).
+@visibleForTesting
+String? profileInitials(String? name, String? email) {
+  final words = (name ?? '')
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty);
+  if (words.isNotEmpty) {
+    return words.take(2).map(_firstChar).join().toUpperCase();
+  }
+  final mail = (email ?? '').trim();
+  return mail.isEmpty ? null : _firstChar(mail).toUpperCase();
+}
+
+/// The first code point, so an emoji's surrogate pair is never split.
+String _firstChar(String s) => String.fromCharCode(s.runes.first);
+
+String? _blankToNull(String? s) => (s == null || s.trim().isEmpty) ? null : s;
+
 class _ProfileCard extends StatelessWidget {
   const _ProfileCard({
     required this.uid,
@@ -179,31 +200,90 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final id = uid;
+    if (id == null || !FirebaseStatus.isReady) {
+      return ProfileCardContent(
+        name: _blankToNull(fallbackName),
+        email: email,
+        onEdit: onEdit,
+      );
+    }
+    // While the profile loads, or if it fails, the signed-in account's own
+    // name and email are shown, so the card never flashes a placeholder.
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(id)
+          .snapshots(),
+      builder: (context, snapshot) => ProfileCardContent(
+        name:
+            _blankToNull(snapshot.data?.data()?['displayName'] as String?) ??
+            _blankToNull(fallbackName),
+        email: email,
+        onEdit: onEdit,
+      ),
+    );
+  }
+}
 
-    // Name and email on top, Edit Profile on its own bottom row, right
-    // aligned. The PNG's Patient ID on the left of that row is out of scope.
-    final details = (id == null || !FirebaseStatus.isReady)
-        ? _ProfileDetails(name: fallbackName ?? 'Username', email: email)
-        : StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-            stream: FirebaseFirestore.instance
-                .collection('users')
-                .doc(id)
-                .snapshots(),
-            builder: (context, snapshot) => _ProfileDetails(
-              name:
-                  snapshot.data?.data()?['displayName'] as String? ??
-                  fallbackName ??
-                  'Username',
-              email: email,
-            ),
-          );
+/// The profile card body: avatar placeholder, name and email, then Edit
+/// Profile on the bottom row. Patient ID and Verified Patient are out of
+/// scope (DESIGN.md D5), and there is no presence dot because the app has no
+/// online status.
+@visibleForTesting
+class ProfileCardContent extends StatelessWidget {
+  const ProfileCardContent({
+    super.key,
+    required this.name,
+    required this.email,
+    required this.onEdit,
+  });
+
+  final String? name;
+  final String? email;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final mail = _blankToNull(email);
+    final main = _blankToNull(name) ?? mail;
+    // With no username the email is already the main line.
+    final sub = _blankToNull(name) == null ? null : mail;
 
     return AppCard(
       shadows: _softShadow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          details,
+          Row(
+            children: [
+              _AvatarPlaceholder(initials: profileInitials(name, email)),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (main != null)
+                      Text(
+                        main,
+                        style: AppTypography.titleSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    if (sub != null) ...[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        sub,
+                        style: AppTypography.caption,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: AppSpacing.xs),
           Align(
             alignment: Alignment.centerRight,
@@ -224,23 +304,34 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
-class _ProfileDetails extends StatelessWidget {
-  const _ProfileDetails({required this.name, required this.email});
+class _AvatarPlaceholder extends StatelessWidget {
+  const _AvatarPlaceholder({required this.initials});
 
-  final String name;
-  final String? email;
+  final String? initials;
+
+  static const double size = 60;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(name, style: AppTypography.titleSmall),
-        if (email != null) ...[
-          const SizedBox(height: AppSpacing.xxs),
-          Text(email!, style: AppTypography.caption),
-        ],
-      ],
+    const color = AppColors.onSurface;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: context.zmen.primarySoft,
+        shape: BoxShape.circle,
+      ),
+      child: initials == null
+          ? const Icon(Icons.person_outline, size: 28, color: color)
+          : Text(
+              initials!,
+              style: AppTypography.titleSmall.copyWith(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
     );
   }
 }
