@@ -166,6 +166,7 @@ Settings → "Find a Hospital & Clinics" and Reports → "Find Nearby Urologists
 | Find a Hospital | Location services off | Same panel, button opens location settings |
 | Find a Hospital | No results | "No matching facilities within 15 km" + "Show all facility types" / "Expand to 30 km" |
 | Find a Hospital | Network / Overpass error | Inline error card with Retry; previous results stay visible if present |
+| Any screen | Request error (sign-in, save, test upload, dialer) | A compact floating notice (`showAppNotice`, `lib/core/widgets/app_notice.dart`, ELE-107): `errorContainer` fill, error icon, 14 sp text, swipe or close icon to dismiss, auto-hides after 5 s (8 s with an action such as Retry), announced as a live region. The same message is not shown twice and a new one replaces the old. Entered fields and earlier data stay. **Supersedes the inline red text / error note under a button.** Field validation stays under its field, and full-page empty and permission states stay in the page |
 | Reports | Unknown verdict | `StatusPill` Unknown, copy "Result could not be classified" |
 | Test phases | Camera denied | Viewport shows explanation + "Choose from gallery" |
 | Buttons | Disabled / loading | §3 PrimaryButton |

@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+
+import '../theme/theme.dart';
+
+enum AppNoticeKind { error, info }
+
+/// The message each messenger is showing right now, so a repeat of it is
+/// ignored. Cleared when the notice closes.
+final _showing = Expando<String>('app-notice');
+
+/// A compact floating notice for a request failure or a short status
+/// (`docs/DESIGN.md` §5, ELE-107). Field validation stays under its field, and
+/// full-page empty or permission states stay in the page.
+///
+/// Call it from a state change (a catch block, a listener), never from
+/// `build`. The same message while it is on screen is ignored, so a rebuild
+/// cannot stack copies; a different message replaces the current one.
+/// [actionLabel] and [onAction] add an action such as Retry. The notice is a
+/// live region, so a screen reader announces it, and it can be swiped away or
+/// closed with its icon.
+void showAppNotice(
+  BuildContext context,
+  String message, {
+  AppNoticeKind kind = AppNoticeKind.error,
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
+  final messenger = ScaffoldMessenger.of(context);
+  if (_showing[messenger] == message) return;
+
+  final scheme = Theme.of(context).colorScheme;
+  final isError = kind == AppNoticeKind.error;
+  final foreground = isError
+      ? scheme.onErrorContainer
+      : scheme.onInverseSurface;
+
+  messenger.hideCurrentSnackBar();
+  _showing[messenger] = message;
+  final controller = messenger.showSnackBar(
+    SnackBar(
+      key: Key(isError ? 'app-notice-error' : 'app-notice-info'),
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: isError ? scheme.errorContainer : scheme.onSurface,
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.pageGutter,
+        0,
+        AppSpacing.pageGutter,
+        AppSpacing.sm,
+      ),
+      duration: Duration(seconds: actionLabel == null ? 5 : 8),
+      dismissDirection: DismissDirection.horizontal,
+      showCloseIcon: true,
+      persist: false,
+      closeIconColor: foreground,
+      content: Row(
+        children: [
+          if (isError) ...[
+            ExcludeSemantics(
+              child: Icon(Icons.error_outline, size: 20, color: scheme.error),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+          ],
+          Expanded(
+            child: Text(
+              message,
+              style: AppTypography.body.copyWith(
+                fontSize: 14,
+                color: foreground,
+              ),
+            ),
+          ),
+        ],
+      ),
+      action: actionLabel == null
+          ? null
+          : SnackBarAction(
+              label: actionLabel,
+              textColor: isError ? scheme.onErrorContainer : null,
+              onPressed: onAction ?? () {},
+            ),
+    ),
+  );
+  controller.closed.then((_) {
+    if (_showing[messenger] == message) _showing[messenger] = null;
+  });
+}

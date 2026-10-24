@@ -1,6 +1,7 @@
 export 'app_card.dart';
 export 'app_chip.dart';
 export 'app_input_field.dart';
+export 'app_notice.dart';
 export 'app_top_bar.dart';
 export 'bottom_nav.dart';
 export 'camera_viewport.dart';
