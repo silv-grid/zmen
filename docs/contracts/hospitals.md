@@ -109,6 +109,27 @@ abstract interface class LocationService {
 
 Fallback when location is unavailable (decided 2026-10-10, ELE-7): **pan-and-search.** The map opens centered on Metro Manila; the user drags it and taps "Search this area", which runs `findNearby` at the map center. No geocoding service is added. The search field filters the loaded facilities by name on the client.
 
+### Address lookup (ELE-103)
+
+Decided 2026-10-25. Fills an empty profile address from the device location. It is separate from the facility search and from `LocationService`.
+
+```dart
+enum AddressFailure { noResult, offline, timeout, serviceError }
+sealed class AddressLookupResult {}
+final class AddressFound extends AddressLookupResult { final String address; }
+final class AddressUnavailable extends AddressLookupResult { final AddressFailure reason; }
+
+abstract interface class AddressLookup {
+  /// Never throws for an expected failure.
+  Future<AddressLookupResult> addressFor(({double lat, double lon}) position);
+}
+```
+
+- `NominatimAddressLookup`: `GET https://nominatim.openstreetmap.org/reverse` (`jsonv2`, `zoom=18`, `addressdetails=1`, English), User-Agent `health.zmen.zmen_mobile`, 8 s timeout, no retries. The address is built from parts (house number and road, suburb, city or town, state); `display_name` is not used.
+- Failures: 200 with an `error` field or no usable parts is `noResult`; transport errors are `offline`; no answer in 8 s is `timeout`; 429, any other non-200 status, or an unparseable body is `serviceError`.
+- Call-site rules (these keep us inside the OSM usage policy, so there is no throttle in the lookup): at most one call per Edit Profile open, only when location is `granted` and the address field is empty. Discard the result if the field was edited or filled meanwhile. Never overwrite a saved or user-edited address. The result only pre-fills the field; saving stays an explicit action, and denied, `deniedForever`, services off, any `AddressUnavailable` or a failing `current()` leave manual editing and saving untouched.
+- Privacy: the coordinates leave the phone only in this request, rounded to 4 decimals (about 11 m). They are never logged, stored, put in exception messages or analytics. Only the resulting address text is saved, and only on Save. The privacy page must say that location may be sent to OpenStreetMap's Nominatim service to fill the address.
+
 ## 5. Relevance (P1-3)
 
 Relevance picks the **default filter chip** and never hides facilities: the user can always switch to All Nearby.
