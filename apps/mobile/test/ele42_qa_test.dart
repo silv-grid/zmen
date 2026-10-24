@@ -45,49 +45,43 @@ bool _isLive(WidgetTester tester, Finder note, String text) => tester
 void main() {
   final scheme = AppTheme.light.colorScheme;
 
-  testWidgets('Resend email shows the neutral note, not the error note', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    await _pump(tester, const VerifyEmailScreen());
-
-    await tester.tap(find.text('Resend email'));
-    await tester.pumpAndSettle();
-
-    final note = find.widgetWithText(InfoNote, 'Verification email sent.');
-    expect(note, findsOneWidget);
-    expect(_fill(tester, note), scheme.surfaceContainerLow);
-    expect(
-      tester
-          .widget<Icon>(find.descendant(of: note, matching: find.byType(Icon)))
-          .icon,
-      Icons.info_outline,
-    );
-    expect(_isLive(tester, note, 'Verification email sent.'), isTrue);
-    expect(find.textContaining('Not verified yet'), findsNothing);
-    handle.dispose();
-  });
-
-  testWidgets('Resend after "Not verified yet" swaps the error for the note', (
+  testWidgets('Resend email shows the neutral notice, not the error one', (
     tester,
   ) async {
     await _pump(tester, const VerifyEmailScreen());
 
-    await tester.tap(find.text("I've verified"));
-    await tester.pumpAndSettle();
-    final error = find.widgetWithText(
-      InfoNote,
-      'Not verified yet — check your inbox.',
-    );
-    expect(_fill(tester, error), scheme.errorContainer);
-
     await tester.tap(find.text('Resend email'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
 
+    expect(find.byKey(const Key('app-notice-info')), findsOneWidget);
+    expect(find.byKey(const Key('app-notice-error')), findsNothing);
+    expect(find.text('Verification email sent.'), findsOneWidget);
+    expect(find.byType(InfoNote), findsNothing);
     expect(find.textContaining('Not verified yet'), findsNothing);
-    final note = find.widgetWithText(InfoNote, 'Verification email sent.');
-    expect(_fill(tester, note), scheme.surfaceContainerLow);
   });
+
+  testWidgets(
+    'Resend after "Not verified yet" swaps the error for the notice',
+    (tester) async {
+      await _pump(tester, const VerifyEmailScreen());
+
+      await tester.tap(find.text("I've verified"));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(find.byKey(const Key('app-notice-error')), findsOneWidget);
+      expect(find.textContaining('Not verified yet'), findsOneWidget);
+
+      await tester.tap(find.text('Resend email'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 800));
+
+      expect(find.textContaining('Not verified yet'), findsNothing);
+      expect(find.byKey(const Key('app-notice-info')), findsOneWidget);
+      expect(find.text('Verification email sent.'), findsOneWidget);
+    },
+  );
 
   testWidgets('a failed save on FinishedTest shows an error note', (
     tester,

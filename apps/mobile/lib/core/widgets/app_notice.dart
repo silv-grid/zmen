@@ -6,7 +6,22 @@ enum AppNoticeKind { error, info }
 
 /// The message each messenger is showing right now, so a repeat of it is
 /// ignored. Cleared when the notice closes.
-final _showing = Expando<String>('app-notice');
+final _showing = Expando<_Shown>('app-notice');
+
+class _Shown {
+  const _Shown(this.message);
+
+  final String message;
+}
+
+/// Hides the notice now and forgets it, so the same message can be shown again
+/// right away. Call it when a new attempt starts, so a stale error does not
+/// outlive the action it belonged to.
+void hideAppNotice(BuildContext context) {
+  final messenger = ScaffoldMessenger.of(context);
+  _showing[messenger] = null;
+  messenger.hideCurrentSnackBar();
+}
 
 /// A compact floating notice for a request failure or a short status
 /// (`docs/DESIGN.md` §5, ELE-107). Field validation stays under its field, and
@@ -26,7 +41,7 @@ void showAppNotice(
   VoidCallback? onAction,
 }) {
   final messenger = ScaffoldMessenger.of(context);
-  if (_showing[messenger] == message) return;
+  if (_showing[messenger]?.message == message) return;
 
   final scheme = Theme.of(context).colorScheme;
   final isError = kind == AppNoticeKind.error;
@@ -35,7 +50,8 @@ void showAppNotice(
       : scheme.onInverseSurface;
 
   messenger.hideCurrentSnackBar();
-  _showing[messenger] = message;
+  final shown = _Shown(message);
+  _showing[messenger] = shown;
   final controller = messenger.showSnackBar(
     SnackBar(
       key: Key(isError ? 'app-notice-error' : 'app-notice-info'),
@@ -81,6 +97,6 @@ void showAppNotice(
     ),
   );
   controller.closed.then((_) {
-    if (_showing[messenger] == message) _showing[messenger] = null;
+    if (identical(_showing[messenger], shown)) _showing[messenger] = null;
   });
 }

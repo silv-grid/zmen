@@ -21,7 +21,6 @@ class _LoginPageState extends State<LoginPage> {
   final _password = TextEditingController();
 
   bool _loading = false;
-  String? _error;
 
   @override
   void dispose() {
@@ -31,14 +30,12 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _submit() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    hideAppNotice(context);
+    setState(() => _loading = true);
     try {
       await _repo.signIn(email: _email.text.trim(), password: _password.text);
     } on FirebaseAuthException catch (e) {
-      setState(() => _error = e.message ?? 'Sign in failed.');
+      if (mounted) showAppNotice(context, e.message ?? 'Sign in failed.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -73,10 +70,6 @@ class _LoginPageState extends State<LoginPage> {
                   enabled: !_loading,
                   onSubmitted: (_) => _submit(),
                 ),
-                if (_error != null) ...[
-                  InfoNote.error(text: _error!),
-                  const SizedBox(height: AppSpacing.sm),
-                ],
                 const SizedBox(height: AppSpacing.md),
                 PrimaryButton(
                   label: 'Log In',

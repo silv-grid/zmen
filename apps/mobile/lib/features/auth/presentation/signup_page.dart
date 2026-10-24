@@ -22,7 +22,28 @@ class _SignUpPageState extends State<SignUpPage> {
   final _confirm = TextEditingController();
 
   bool _loading = false;
-  String? _error;
+
+  /// Password checks are field validation: they show under their field once a
+  /// sign-up has been attempted, and clear as the user fixes them.
+  bool _attempted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_password, _confirm]) {
+      c.addListener(() {
+        if (_attempted && mounted) setState(() {});
+      });
+    }
+  }
+
+  String? get _passwordError => _attempted && _password.text.length < 6
+      ? 'Password must be at least 6 characters.'
+      : null;
+
+  String? get _confirmError => _attempted && _password.text != _confirm.text
+      ? 'Passwords do not match.'
+      : null;
 
   @override
   void dispose() {
@@ -34,19 +55,11 @@ class _SignUpPageState extends State<SignUpPage> {
   }
 
   Future<void> _submit() async {
-    if (_password.text != _confirm.text) {
-      setState(() => _error = 'Passwords do not match.');
-      return;
-    }
-    if (_password.text.length < 6) {
-      setState(() => _error = 'Password must be at least 6 characters.');
-      return;
-    }
+    hideAppNotice(context);
+    setState(() => _attempted = true);
+    if (_passwordError != null || _confirmError != null) return;
 
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() => _loading = true);
     try {
       await _repo.signUp(
         email: _email.text.trim(),
@@ -54,7 +67,7 @@ class _SignUpPageState extends State<SignUpPage> {
         displayName: _username.text.trim(),
       );
     } on FirebaseAuthException catch (e) {
-      setState(() => _error = e.message ?? 'Sign up failed.');
+      if (mounted) showAppNotice(context, e.message ?? 'Sign up failed.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -92,6 +105,7 @@ class _SignUpPageState extends State<SignUpPage> {
                 AppInputField(
                   controller: _password,
                   placeholder: 'Password',
+                  errorText: _passwordError,
                   obscureText: true,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.newPassword],
@@ -100,15 +114,12 @@ class _SignUpPageState extends State<SignUpPage> {
                 AppInputField(
                   controller: _confirm,
                   placeholder: 'Confirm Password',
+                  errorText: _confirmError,
                   obscureText: true,
                   textInputAction: TextInputAction.done,
                   enabled: !_loading,
                   onSubmitted: (_) => _submit(),
                 ),
-                if (_error != null) ...[
-                  InfoNote.error(text: _error!),
-                  const SizedBox(height: AppSpacing.sm),
-                ],
                 const SizedBox(height: AppSpacing.md),
                 PrimaryButton(
                   label: 'Sign Up',

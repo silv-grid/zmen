@@ -236,6 +236,28 @@ void main() {
     );
   });
 
+  testWidgets('hideAppNotice clears it so the same message can return', (
+    tester,
+  ) async {
+    var hide = false;
+    await tester.pumpWidget(
+      _app((c) {
+        if (hide) hideAppNotice(c);
+        showAppNotice(c, 'Same.');
+      }),
+    );
+    await tester.tap(find.text('show'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.text('Same.'), findsOneWidget);
+
+    hide = true;
+    await tester.tap(find.text('show'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.text('Same.'), findsOneWidget);
+  });
+
   testWidgets('info kind uses the neutral style, no error icon', (
     tester,
   ) async {
