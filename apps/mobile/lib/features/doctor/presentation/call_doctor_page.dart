@@ -235,9 +235,15 @@ class _NearbyDoctorsState extends State<_NearbyDoctors> {
   @override
   Widget build(BuildContext context) {
     if (_loading && _error == null) {
-      return DoctorsCardSkeleton(
-        key: const Key('facility-list-skeleton'),
-        footer: widget.dialer,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const FacilityLoadingHint(),
+          DoctorsCardSkeleton(
+            key: const Key('facility-list-skeleton'),
+            footer: widget.dialer,
+          ),
+        ],
       );
     }
     if (_error case final kind?) {
