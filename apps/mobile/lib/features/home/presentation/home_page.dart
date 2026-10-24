@@ -8,7 +8,6 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/history_entry.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
-import '../../history/presentation/history_page.dart';
 import '../../profile/presentation/account_settings_page.dart';
 import '../../test/presentation/start_test_page.dart';
 import 'home_data.dart';
@@ -33,6 +32,7 @@ class HomePage extends StatefulWidget {
     this.userName,
     this.clock,
     this.onOpenCare,
+    this.onOpenHistory,
   });
 
   final Stream<List<HistoryEntry>> Function()? historyStream;
@@ -43,6 +43,12 @@ class HomePage extends StatefulWidget {
   /// Switches the shell to the Care tab. Without it, Consult a Doctor does
   /// nothing visible, so the shell always provides it.
   final VoidCallback? onOpenCare;
+
+  /// Switches the shell to the History tab, exactly like tapping it in the
+  /// navigation bar. Pushing History inside the Home tab left Home showing
+  /// History after a tab switch (ELE-105), so without it View all does nothing
+  /// visible and the shell always provides it.
+  final VoidCallback? onOpenHistory;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -141,10 +147,6 @@ class _HomePageState extends State<HomePage> {
     context,
   ).push(MaterialPageRoute(builder: (_) => const AccountSettingsPage()));
 
-  void _openHistory() => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => const HistoryPage()));
-
   // rootNavigator: the flow must sit above the shell, not inside the Home tab.
   // Pushed into the tab it keeps the navigation bar visible, and tapping Home
   // mid-scan pops the whole test without the exit confirmation PhaseHeader
@@ -212,7 +214,7 @@ class _HomePageState extends State<HomePage> {
                 // The header is 12 px taller than its text (a 48 px tap target),
                 // so each side gives 6 px back to keep the page where it was.
                 const SizedBox(height: AppSpacing.xxl - 6),
-                _HistoryHeader(onViewAll: _openHistory),
+                _HistoryHeader(onViewAll: widget.onOpenHistory),
                 const SizedBox(height: AppSpacing.sm - 6),
                 if (phEntries.isNotEmpty) TrendCard.ph(context, phEntries),
                 if (phEntries.isNotEmpty && concEntries.isNotEmpty)
@@ -369,12 +371,13 @@ class _Actions extends StatelessWidget {
                 onTap: null,
                 icon: Icons.shopping_bag_outlined,
                 title: 'Buy Testing Kit',
-                subtitle: 'Reorder kit • Soon',
+                subtitle: 'Coming soon',
                 semanticsLabel: 'Buy Testing Kit, coming soon, disabled',
-                background: scheme.surfaceContainerLow,
-                foreground: scheme.onSurfaceVariant,
-                iconColor: scheme.outline,
-                outline: scheme.surfaceContainerHigh,
+                // Material disabled convention: neutral grey container and
+                // 38% content, so it reads as muted next to Test Now.
+                background: scheme.onSurface.withValues(alpha: 0.12),
+                foreground: scheme.onSurface.withValues(alpha: 0.38),
+                outline: null,
               ),
             ),
           ],
@@ -520,7 +523,10 @@ class _ActionTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.caption.copyWith(
                           fontSize: 11,
-                          color: foreground.withValues(alpha: 0.75),
+                          // Already muted when the tile is disabled.
+                          color: onTap == null
+                              ? foreground
+                              : foreground.withValues(alpha: 0.75),
                         ),
                       ),
                     ],
@@ -538,7 +544,7 @@ class _ActionTile extends StatelessWidget {
 class _HistoryHeader extends StatelessWidget {
   const _HistoryHeader({required this.onViewAll});
 
-  final VoidCallback onViewAll;
+  final VoidCallback? onViewAll;
 
   @override
   Widget build(BuildContext context) {

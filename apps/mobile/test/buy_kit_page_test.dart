@@ -43,7 +43,7 @@ void main() {
 
   testWidgets('tapping the subtitle does nothing either', (tester) async {
     await _pumpHome(tester);
-    await tester.tap(find.text('Reorder kit • Soon'), warnIfMissed: false);
+    await tester.tap(find.text('Coming soon'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.byType(BuyKitPage), findsNothing);
   });

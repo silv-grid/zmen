@@ -46,12 +46,12 @@ Future<void> _openKit(WidgetTester tester) async {
 
 void main() {
   group('ELE-94 Buy Testing Kit placeholder', () {
-    testWidgets('card still says "Reorder kit - Soon" and is not tappable', (
+    testWidgets('card says "Coming soon" and is not tappable', (
       tester,
     ) async {
       await _pumpHome(tester);
-      expect(find.text('Reorder kit • Soon'), findsOneWidget);
-      await tester.tap(find.text('Reorder kit • Soon'));
+      expect(find.text('Coming soon'), findsOneWidget);
+      await tester.tap(find.text('Coming soon'));
       await tester.pumpAndSettle();
       expect(find.byType(BuyKitPage), findsNothing);
     });
