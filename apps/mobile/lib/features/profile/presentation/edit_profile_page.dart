@@ -116,6 +116,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> _save() async {
+    // A second tap before the rebuild disables the button must not save twice.
+    if (_saving) return;
+    final route = ModalRoute.of(context);
     setState(() {
       _saving = true;
       _message = null;
@@ -129,12 +132,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     try {
       await (widget.saveProfile ?? _defaultSave)(data);
-      if (mounted) {
-        setState(() {
-          _message = 'Saved.';
-          _messageIsError = false;
-        });
+      if (!mounted) return;
+      // Back to the page that opened this one, which shows the saved values.
+      // _saving stays true so the button cannot save or pop again while the
+      // route animates out.
+      if (route != null && route.isCurrent) {
+        Navigator.of(context).pop();
+      } else if (route != null && route.isActive) {
+        Navigator.of(context).removeRoute(route);
       }
+      return;
     } on EditProfileException catch (e) {
       if (mounted) {
         setState(() {
@@ -149,9 +156,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
           _messageIsError = true;
         });
       }
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
+    if (mounted) setState(() => _saving = false);
   }
 
   /// Required, once trimmed.
