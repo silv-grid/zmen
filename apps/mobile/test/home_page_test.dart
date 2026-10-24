@@ -43,6 +43,7 @@ Future<void> _pump(
   Stream<List<HistoryEntry>> Function()? stream,
   Future<HistoryEntry> Function(HistoryEntry)? fill,
   VoidCallback? onOpenCare,
+  VoidCallback? onOpenHistory,
   String? userName = 'Username',
 }) async {
   tester.view.physicalSize = const Size(393, 1500);
@@ -58,6 +59,7 @@ Future<void> _pump(
         userName: userName,
         clock: _clock,
         onOpenCare: onOpenCare,
+        onOpenHistory: onOpenHistory,
       ),
     ),
   );
@@ -168,11 +170,16 @@ void main() {
       expect(find.byType(AccountSettingsPage), findsOneWidget);
     });
 
-    testWidgets('View all opens History', (tester) async {
-      await _pump(tester);
+    testWidgets('View all switches to History through onOpenHistory', (
+      tester,
+    ) async {
+      var opened = 0;
+      await _pump(tester, onOpenHistory: () => opened++);
       await tester.tap(find.text('View all'));
       await tester.pumpAndSettle();
-      expect(find.byType(HistoryPage), findsOneWidget);
+      expect(opened, 1);
+      // A tab switch, never a route pushed inside the Home tab (ELE-105).
+      expect(find.byType(HistoryPage), findsNothing);
     });
   });
 
