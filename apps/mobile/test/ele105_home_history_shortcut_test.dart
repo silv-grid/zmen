@@ -7,6 +7,7 @@ import 'package:zmen_mobile/data/models/history_entry.dart';
 import 'package:zmen_mobile/features/history/presentation/history_detail_page.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
 import 'package:zmen_mobile/features/home/presentation/home_page.dart';
+import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
 
 import 'helpers/fake_app_services.dart';
 
@@ -117,6 +118,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(_selectedTab(tester), 0);
       expect(find.byType(HomePage), findsOneWidget);
+    });
+  });
+
+  group('ELE-105 Home avatar switches to the Settings tab', () {
+    testWidgets('the avatar selects Settings in the nav bar', (tester) async {
+      await _pumpShell(tester);
+      await tester.tap(find.byKey(const Key('home-avatar')));
+      await tester.pumpAndSettle();
+      expect(_selectedTab(tester), 3);
+      expect(find.byType(AccountSettingsPage), findsOneWidget);
+    });
+
+    testWidgets('leaving and returning to Home shows Home', (tester) async {
+      await _pumpShell(tester);
+      await tester.tap(find.byKey(const Key('home-avatar')));
+      await tester.pumpAndSettle();
+      await _tapTab(tester, 'History');
+      await _tapTab(tester, 'Home');
+      expect(_selectedTab(tester), 0);
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(AccountSettingsPage), findsNothing);
+    });
+
+    testWidgets('repeated use never stacks Account Settings routes', (
+      tester,
+    ) async {
+      await _pumpShell(tester);
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byKey(const Key('home-avatar')));
+        await tester.pumpAndSettle();
+        await _tapTab(tester, 'Home');
+      }
+      expect(
+        find.byType(AccountSettingsPage, skipOffstage: false),
+        findsOneWidget,
+      );
     });
   });
 }

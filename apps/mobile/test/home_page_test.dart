@@ -44,6 +44,7 @@ Future<void> _pump(
   Future<HistoryEntry> Function(HistoryEntry)? fill,
   VoidCallback? onOpenCare,
   VoidCallback? onOpenHistory,
+  VoidCallback? onOpenSettings,
   String? userName = 'Username',
 }) async {
   tester.view.physicalSize = const Size(393, 1500);
@@ -60,6 +61,7 @@ Future<void> _pump(
         clock: _clock,
         onOpenCare: onOpenCare,
         onOpenHistory: onOpenHistory,
+        onOpenSettings: onOpenSettings,
       ),
     ),
   );
@@ -163,11 +165,16 @@ void main() {
       expect(opened, 1);
     });
 
-    testWidgets('the avatar opens Account Settings', (tester) async {
-      await _pump(tester);
+    testWidgets('the avatar switches to Settings through onOpenSettings', (
+      tester,
+    ) async {
+      var opened = 0;
+      await _pump(tester, onOpenSettings: () => opened++);
       await tester.tap(find.byKey(const Key('home-avatar')));
       await tester.pumpAndSettle();
-      expect(find.byType(AccountSettingsPage), findsOneWidget);
+      expect(opened, 1);
+      // A tab switch, never a route pushed inside the Home tab (ELE-105).
+      expect(find.byType(AccountSettingsPage), findsNothing);
     });
 
     testWidgets('View all switches to History through onOpenHistory', (

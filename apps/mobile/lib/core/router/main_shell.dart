@@ -39,6 +39,7 @@ class _MainShellState extends State<MainShell> {
     0 => HomePage(
       onOpenCare: () => _selectTab(2),
       onOpenHistory: () => _selectTab(1),
+      onOpenSettings: () => _selectTab(3),
     ),
     1 => const HistoryPage(),
     2 => const CallDoctorPage(),

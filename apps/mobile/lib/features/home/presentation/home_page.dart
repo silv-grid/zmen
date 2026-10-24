@@ -8,7 +8,6 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/history_entry.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
-import '../../profile/presentation/account_settings_page.dart';
 import '../../test/presentation/start_test_page.dart';
 import 'home_data.dart';
 import 'trend_card.dart';
@@ -33,6 +32,7 @@ class HomePage extends StatefulWidget {
     this.clock,
     this.onOpenCare,
     this.onOpenHistory,
+    this.onOpenSettings,
   });
 
   final Stream<List<HistoryEntry>> Function()? historyStream;
@@ -49,6 +49,10 @@ class HomePage extends StatefulWidget {
   /// History after a tab switch (ELE-105), so without it View all does nothing
   /// visible and the shell always provides it.
   final VoidCallback? onOpenHistory;
+
+  /// Switches the shell to the Settings tab (the avatar), for the same reason
+  /// as [onOpenHistory].
+  final VoidCallback? onOpenSettings;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -143,10 +147,6 @@ class _HomePageState extends State<HomePage> {
     for (final e in _entries) _resolved[e.id] ?? e,
   ];
 
-  void _openAccount() => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => const AccountSettingsPage()));
-
   // rootNavigator: the flow must sit above the shell, not inside the Home tab.
   // Pushed into the tab it keeps the navigation bar visible, and tapping Home
   // mid-scan pops the whole test without the exit confirmation PhaseHeader
@@ -181,7 +181,7 @@ class _HomePageState extends State<HomePage> {
               _Header(
                 greeting: greetingFor(now),
                 name: name == null || name.isEmpty ? 'User' : name,
-                onAvatar: _openAccount,
+                onAvatar: widget.onOpenSettings,
               ),
               const SizedBox(height: AppSpacing.lg),
               WeekStrip(
@@ -248,7 +248,7 @@ class _Header extends StatelessWidget {
 
   final String greeting;
   final String name;
-  final VoidCallback onAvatar;
+  final VoidCallback? onAvatar;
 
   @override
   Widget build(BuildContext context) {
