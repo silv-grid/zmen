@@ -66,7 +66,6 @@ class CapturePhaseLayout extends StatelessWidget {
     this.viewport,
     this.actions,
     this.viewportContent,
-    this.error,
     this.guideTitle = 'Card Guide',
   });
 
@@ -82,7 +81,6 @@ class CapturePhaseLayout extends StatelessWidget {
 
   /// Shown inside the viewport: the photo, or the camera-denied panel.
   final Widget? viewportContent;
-  final String? error;
   final bool hasImage;
   final bool loading;
   final VoidCallback? onCapture;
@@ -167,13 +165,6 @@ class CapturePhaseLayout extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               viewport ??
                   CameraViewport(showGuide: false, child: viewportContent),
-              if (error != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  error!,
-                  style: AppTypography.caption.copyWith(color: AppColors.error),
-                ),
-              ],
               const SizedBox(height: AppSpacing.md),
               if (actions != null) ...[
                 ...actions!,

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/app_notice.dart';
 import '../../../data/services/ai_client.dart';
 import '../../../data/services/image_source_policy.dart';
 import '../domain/test_flow_state.dart';
@@ -30,7 +31,6 @@ class _PhTestPageState extends State<PhTestPage> {
   XFile? _image;
   Uint8List? _imageBytes;
   bool _loading = false;
-  String? _error;
   bool _cameraDenied = false;
   bool _picking = false;
 
@@ -42,8 +42,8 @@ class _PhTestPageState extends State<PhTestPage> {
   }
 
   Future<void> _capture({ImageSource? source}) async {
+    hideAppNotice(context);
     setState(() {
-      _error = null;
       _cameraDenied = false;
       _picking = true;
     });
@@ -63,19 +63,19 @@ class _PhTestPageState extends State<PhTestPage> {
       });
     } on PlatformException catch (e) {
       if (!mounted) return;
-      setState(() {
-        if (e.code == 'camera_access_denied') {
-          // Continue must never send a photo that is no longer shown.
+      if (e.code == 'camera_access_denied') {
+        // Continue must never send a photo that is no longer shown.
+        setState(() {
           _image = null;
           _imageBytes = null;
           _cameraDenied = true;
-        } else {
-          _error = 'Could not open the camera: $e';
-        }
-      });
+        });
+      } else {
+        showAppNotice(context, 'Could not open the camera: $e');
+      }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Could not open the camera: $e');
+      showAppNotice(context, 'Could not open the camera: $e');
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -85,22 +85,21 @@ class _PhTestPageState extends State<PhTestPage> {
     final image = _image;
     if (image == null) return;
 
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    hideAppNotice(context);
+    setState(() => _loading = true);
 
     try {
       final result = await _client.detectPh(image);
       final phLevel = double.tryParse(result['ph_level']?.toString() ?? '');
 
       if (phLevel == null) {
-        setState(() {
-          _error =
-              'Could not read a pH value from that image. Retake it with '
-              'even lighting and the full strip visible.';
-          _loading = false;
-        });
+        if (mounted) {
+          showAppNotice(
+            context,
+            'Could not read a pH value from that image. Retake it with '
+            'even lighting and the full strip visible.',
+          );
+        }
         return;
       }
 
@@ -113,7 +112,7 @@ class _PhTestPageState extends State<PhTestPage> {
         ),
       );
     } on AiClientException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) showAppNotice(context, e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -139,7 +138,6 @@ class _PhTestPageState extends State<PhTestPage> {
         ),
       ],
       viewportContent: _viewportContent(context),
-      error: _error,
       hasImage: _imageBytes != null,
       loading: _loading,
       onCapture: _capture,

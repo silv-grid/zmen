@@ -224,6 +224,8 @@ void main() {
     );
     expect(find.byType(ViscosityTestPage), findsNothing);
     expect(find.text('Continue'), findsOneWidget);
+    // ELE-107: shown as a floating notice, not red text under the viewport.
+    expect(find.byKey(const Key('app-notice-error')), findsOneWidget);
   });
 
   testWidgets('a server error is shown and Continue stays available', (

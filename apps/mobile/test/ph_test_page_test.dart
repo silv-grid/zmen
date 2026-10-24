@@ -257,6 +257,15 @@ void main() {
     await _tapAsync(tester, find.text('Capture'));
     await _tapAsync(tester, find.text('Continue'));
     expect(find.textContaining('Could not read a pH value'), findsOneWidget);
+    // ELE-107: a floating notice, and the photo and Continue stay.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('app-notice-error')),
+        matching: find.textContaining('Could not read a pH value'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Continue'), findsOneWidget);
   });
 
   testWidgets('camera denied shows the explanation and a gallery fallback', (

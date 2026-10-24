@@ -39,6 +39,10 @@ class _FinishedTestPageState extends State<FinishedTestPage> {
   }
 
   Future<void> _save() async {
+    // A retry starts clean: the old notice goes and the spinner returns.
+    hideAppNotice(context);
+    if (!_saving) setState(() => _saving = true);
+    _error = null;
     final state = widget.flowState;
     final phLevel = state.phLevel ?? 0;
     final concentration = state.spermConcentration ?? 0;
@@ -62,23 +66,31 @@ class _FinishedTestPageState extends State<FinishedTestPage> {
         abnormalParameters: abnormal,
       );
     } catch (e) {
-      // A save failure must not cost the user their result — show the report
-      // anyway and say the history write did not land.
-      if (mounted) setState(() => _error = 'Could not save to History: $e');
+      // A save failure must not cost the user their result: the report stays
+      // reachable, and the notice offers a retry of the history write.
+      if (mounted) {
+        _error = 'Could not save to History: $e';
+        showAppNotice(context, _error!, actionLabel: 'Retry', onAction: _save);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
-  void _openReport() => Navigator.of(context).pushReplacement(
-    MaterialPageRoute(
-      builder: (_) => TestResultPage(
-        flowState: widget.flowState,
-        classificationResult: widget.classificationResult,
-        saveError: _error,
+  void _openReport() {
+    // The retry belongs to this page, so it goes with it. The report repeats
+    // the failure (without a retry) if the save never landed.
+    hideAppNotice(context);
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => TestResultPage(
+          flowState: widget.flowState,
+          classificationResult: widget.classificationResult,
+          saveError: _error,
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -108,10 +120,6 @@ class _FinishedTestPageState extends State<FinishedTestPage> {
                 textAlign: TextAlign.center,
                 style: AppTypography.caption,
               ),
-              if (_error != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                InfoNote.error(text: _error!),
-              ],
               const SizedBox(height: AppSpacing.xl),
               if (_saving)
                 const CircularProgressIndicator()

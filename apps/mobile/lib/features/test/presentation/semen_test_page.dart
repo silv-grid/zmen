@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/app_notice.dart';
 import '../../../data/services/ai_client.dart';
 import '../../../data/services/image_source_policy.dart';
 import '../domain/test_flow_state.dart';
@@ -32,13 +33,12 @@ class _SemenTestPageState extends State<SemenTestPage> {
   XFile? _image;
   Uint8List? _imageBytes;
   bool _loading = false;
-  String? _error;
   bool _cameraDenied = false;
   bool _picking = false;
 
   Future<void> _capture({ImageSource? source}) async {
+    hideAppNotice(context);
     setState(() {
-      _error = null;
       _cameraDenied = false;
       _picking = true;
     });
@@ -58,19 +58,19 @@ class _SemenTestPageState extends State<SemenTestPage> {
       });
     } on PlatformException catch (e) {
       if (!mounted) return;
-      setState(() {
-        if (e.code == 'camera_access_denied') {
-          // Continue must never send a photo that is no longer shown.
+      if (e.code == 'camera_access_denied') {
+        // Continue must never send a photo that is no longer shown.
+        setState(() {
           _image = null;
           _imageBytes = null;
           _cameraDenied = true;
-        } else {
-          _error = 'Could not open the camera: $e';
-        }
-      });
+        });
+      } else {
+        showAppNotice(context, 'Could not open the camera: $e');
+      }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Could not open the camera: $e');
+      showAppNotice(context, 'Could not open the camera: $e');
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -80,20 +80,20 @@ class _SemenTestPageState extends State<SemenTestPage> {
     final image = _image;
     if (image == null) return;
 
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    hideAppNotice(context);
+    setState(() => _loading = true);
 
     try {
       final result = await _client.spermCount(image);
       final concentration = (result['concentration'] as num?)?.toDouble();
 
       if (concentration == null) {
-        setState(() {
-          _error = 'Could not estimate a concentration from that image.';
-          _loading = false;
-        });
+        if (mounted) {
+          showAppNotice(
+            context,
+            'Could not estimate a concentration from that image.',
+          );
+        }
         return;
       }
 
@@ -109,7 +109,7 @@ class _SemenTestPageState extends State<SemenTestPage> {
         ),
       );
     } on AiClientException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) showAppNotice(context, e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -138,7 +138,6 @@ class _SemenTestPageState extends State<SemenTestPage> {
         ),
       ],
       viewportContent: _viewportContent(),
-      error: _error,
       hasImage: _image != null,
       loading: _loading,
       onCapture: _capture,

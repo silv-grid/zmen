@@ -25,26 +25,7 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
   await tester.pump();
 }
 
-Color? _fill(WidgetTester tester, Finder note) =>
-    (tester
-                .widget<DecoratedBox>(
-                  find
-                      .descendant(of: note, matching: find.byType(DecoratedBox))
-                      .first,
-                )
-                .decoration
-            as BoxDecoration)
-        .color;
-
-bool _isLive(WidgetTester tester, Finder note, String text) => tester
-    .getSemantics(find.descendant(of: note, matching: find.text(text)))
-    .getSemanticsData()
-    .flagsCollection
-    .isLiveRegion;
-
 void main() {
-  final scheme = AppTheme.light.colorScheme;
-
   testWidgets('Resend email shows the neutral notice, not the error one', (
     tester,
   ) async {
@@ -83,37 +64,94 @@ void main() {
     },
   );
 
-  testWidgets('a failed save on FinishedTest shows an error note', (
-    tester,
+  Future<void> pumpFinished(
+    WidgetTester tester,
+    FakeProAssessmentRepository repo,
   ) async {
-    final handle = tester.ensureSemantics();
+    tester.view.physicalSize = const Size(393, 1500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: withFakeServices(
-          FinishedTestPage(
-            flowState: TestFlowState(
-              phLevel: 7.2,
-              spermConcentration: 61,
-              viscosity: 45,
-            ),
-            classificationResult: 'Normal',
+        builder: (context, child) =>
+            withFakeServices(child!, assessments: repo),
+        home: FinishedTestPage(
+          flowState: TestFlowState(
+            phLevel: 7.2,
+            spermConcentration: 61,
+            viscosity: 45,
           ),
-          assessments: FakeProAssessmentRepository(
-            saveError: StateError('offline'),
-          ),
+          classificationResult: 'Normal',
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+  }
 
-    final note = find.byType(InfoNote);
-    expect(note, findsOneWidget);
-    const text = 'Could not save to History: Bad state: offline';
-    expect(find.text(text), findsOneWidget);
-    expect(_fill(tester, note), scheme.errorContainer);
-    expect(_isLive(tester, note, text), isTrue);
-    handle.dispose();
+  const failure = 'Could not save to History: Bad state: offline';
+
+  testWidgets('a failed save on FinishedTest is a notice with Retry', (
+    tester,
+  ) async {
+    final repo = FakeProAssessmentRepository(saveError: StateError('offline'));
+    await pumpFinished(tester, repo);
+
+    expect(find.byKey(const Key('app-notice-error')), findsOneWidget);
+    expect(find.text(failure), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.byType(InfoNote), findsNothing);
+    // The result stays reachable.
+    expect(find.text('View Results'), findsOneWidget);
+  });
+
+  testWidgets('Retry saves again and clears the notice on success', (
+    tester,
+  ) async {
+    final repo = FakeProAssessmentRepository(saveError: StateError('offline'));
+    await pumpFinished(tester, repo);
+
+    repo.saveError = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+    expect(repo.saved, hasLength(1));
+    expect(find.text(failure), findsNothing);
+    expect(find.text('View Results'), findsOneWidget);
+  });
+
+  testWidgets('a second failed Retry shows the notice again', (tester) async {
+    final repo = FakeProAssessmentRepository(saveError: StateError('offline'));
+    await pumpFinished(tester, repo);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 800));
+
+    expect(repo.saved, isEmpty);
+    expect(find.text(failure), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
+  testWidgets('View Results after a failed save repeats it once, no Retry', (
+    tester,
+  ) async {
+    final repo = FakeProAssessmentRepository(saveError: StateError('offline'));
+    await pumpFinished(tester, repo);
+
+    await tester.tap(find.text('View Results'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 800));
+
+    expect(find.text('Reports'), findsOneWidget);
+    expect(find.text(failure), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
   });
 
   testWidgets('Login Sign Up and SignUp Log In stay navigation buttons', (

@@ -27,17 +27,14 @@ class _ViscosityTestPageState extends State<ViscosityTestPage> {
 
   double _viscosity = 45;
   bool _loading = false;
-  String? _error;
 
   Future<void> _submit({required bool skipped}) async {
     final phLevel = widget.flowState.phLevel;
     final concentration = widget.flowState.spermConcentration;
     if (phLevel == null || concentration == null) return;
 
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    hideAppNotice(context);
+    setState(() => _loading = true);
 
     try {
       // The classifier always needs three features. When the user skips this
@@ -53,10 +50,9 @@ class _ViscosityTestPageState extends State<ViscosityTestPage> {
       final classification = result['classification_result']?.toString();
 
       if (classification == null) {
-        setState(() {
-          _error = 'The classifier did not return a result.';
-          _loading = false;
-        });
+        if (mounted) {
+          showAppNotice(context, 'The classifier did not return a result.');
+        }
         return;
       }
 
@@ -72,7 +68,7 @@ class _ViscosityTestPageState extends State<ViscosityTestPage> {
         ),
       );
     } on AiClientException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) showAppNotice(context, e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -106,7 +102,6 @@ class _ViscosityTestPageState extends State<ViscosityTestPage> {
         enabled: !_loading,
         onChanged: (value) => setState(() => _viscosity = value),
       ),
-      error: _error,
       actions: [
         DecoratedBox(
           decoration: BoxDecoration(
