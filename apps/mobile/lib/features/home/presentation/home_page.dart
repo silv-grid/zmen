@@ -454,7 +454,6 @@ class _ActionTile extends StatelessWidget {
     required this.background,
     required this.foreground,
     required this.outline,
-    this.iconColor,
     this.shadow = false,
   });
 
@@ -466,7 +465,6 @@ class _ActionTile extends StatelessWidget {
   final String? semanticsLabel;
   final Color background;
   final Color foreground;
-  final Color? iconColor;
   final Color? outline;
   final bool shadow;
 
@@ -497,7 +495,7 @@ class _ActionTile extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 24, color: iconColor ?? foreground),
+                Icon(icon, size: 24, color: foreground),
                 const SizedBox(width: AppSpacing.xs),
                 Flexible(
                   child: Column(
