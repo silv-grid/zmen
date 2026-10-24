@@ -9,7 +9,6 @@ import '../../../data/models/history_entry.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
 import '../../history/presentation/history_page.dart';
-import '../../kit/presentation/buy_kit_page.dart';
 import '../../profile/presentation/account_settings_page.dart';
 import '../../test/presentation/start_test_page.dart';
 import 'home_data.dart';
@@ -155,10 +154,6 @@ class _HomePageState extends State<HomePage> {
     rootNavigator: true,
   ).push(MaterialPageRoute(builder: (_) => const StartTestPage()));
 
-  void _buyKit() => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => const BuyKitPage()));
-
   @override
   Widget build(BuildContext context) {
     final now = _now;
@@ -205,7 +200,6 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(height: AppSpacing.xl),
               _Actions(
                 onTest: _startTest,
-                onBuy: _buyKit,
                 onConsult: widget.onOpenCare,
               ),
               if (_load == _Load.loading) ...[
@@ -341,12 +335,10 @@ class _LastCheck extends StatelessWidget {
 class _Actions extends StatelessWidget {
   const _Actions({
     required this.onTest,
-    required this.onBuy,
     required this.onConsult,
   });
 
   final VoidCallback onTest;
-  final VoidCallback onBuy;
   final VoidCallback? onConsult;
 
   @override
@@ -372,14 +364,16 @@ class _Actions extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
+              // Not available yet (ELE-101): neutral and inert, no route.
               child: _ActionTile(
-                onTap: onBuy,
+                onTap: null,
                 icon: Icons.shopping_bag_outlined,
                 title: 'Buy Testing Kit',
                 subtitle: 'Reorder kit • Soon',
-                background: scheme.surfaceContainerLowest,
-                foreground: scheme.onSurface,
-                iconColor: scheme.primary,
+                semanticsLabel: 'Buy Testing Kit, coming soon, disabled',
+                background: scheme.surfaceContainerLow,
+                foreground: scheme.onSurfaceVariant,
+                iconColor: scheme.outline,
                 outline: scheme.surfaceContainerHigh,
               ),
             ),
@@ -453,6 +447,7 @@ class _ActionTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.semanticsLabel,
     required this.background,
     required this.foreground,
     required this.outline,
@@ -460,10 +455,12 @@ class _ActionTile extends StatelessWidget {
     this.shadow = false,
   });
 
-  final VoidCallback onTap;
+  /// Null disables the tile: no tap, focus or accessibility activation.
+  final VoidCallback? onTap;
   final IconData icon;
   final String title;
   final String subtitle;
+  final String? semanticsLabel;
   final Color background;
   final Color foreground;
   final Color? iconColor;
@@ -478,7 +475,8 @@ class _ActionTile extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: title,
+      enabled: onTap != null,
+      label: semanticsLabel ?? title,
       excludeSemantics: true,
       child: Material(
         color: background,
@@ -502,14 +500,18 @@ class _ActionTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.button.copyWith(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: foreground,
+                      // One line that shrinks to fit rather than wrapping.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          style: AppTypography.button.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: foreground,
+                          ),
                         ),
                       ),
                       Text(

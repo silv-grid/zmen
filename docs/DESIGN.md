@@ -90,7 +90,7 @@ Material Symbols, **outlined**, 20-24 px, tinted with the role colors above. The
 
 | PNG | Route / widget | Change |
 |---|---|---|
-| `ui/main/Home.png` | `HomePage` | **Changed**: greeting + avatar, week calendar strip, "Last Check N days ago", Test Now / Buy Testing Kit, Consult a Doctor card, pH and concentration trend charts |
+| `ui/main/Home.png` | `HomePage` | **Changed**: greeting + avatar, week calendar strip, "Last Check N days ago", Test Now / Buy Testing Kit (disabled, neutral, one-line title, "coming soon" semantics; ELE-101 supersedes the ELE-94 tap target), Consult a Doctor card, pH and concentration trend charts |
 | `ui/main/History.png` | `HistoryPage` | **Changed**: entries grouped by date, each card shows time, verdict pill, pH, sperm count, viscosity, View report |
 | `ui/main/Reports.png` | `TestResultPage` (also used by `HistoryDetailPage`) | **Changed**: verdict header, Biomarker Breakdown with range bars, Recommended Actions with nearest clinic |
 | `ui/main/Account Settings.png` | `AccountSettingsPage` | **Changed**: profile card, grouped settings sections, Log Out pill |
