@@ -59,17 +59,23 @@ const _titles = ['pH Level Trend', 'Sperm Concentration'];
 
 void main() {
   setUpAll(loadBundledFonts);
+  _layoutMatrix();
 
   for (final width in [320.0, 393.0]) {
     for (final scale in [1.0, 1.5]) {
-      testWidgets('$width x$scale: each title is one line', (tester) async {
+      // The Lead replaced "always one line" with "wraps between words, never
+      // inside a word, at most 2 lines". 393 x1.0 keeps the single line.
+      testWidgets('$width x$scale: titles break only between words', (
+        tester,
+      ) async {
         await _cards(tester, width, scale);
         for (final title in _titles) {
-          expect(
-            lineCount(tester.renderObject<RenderParagraph>(find.text(title))),
-            1,
-            reason: title,
-          );
+          final p = tester.renderObject<RenderParagraph>(find.text(title));
+          expect(wordsAreWhole(p), isTrue, reason: title);
+          expect(lineCount(p), lessThanOrEqualTo(2), reason: title);
+          if (width == 393 && scale == 1.0) {
+            expect(lineCount(p), 1, reason: title);
+          }
         }
       });
 
@@ -135,4 +141,58 @@ void main() {
     final value = tester.getRect(find.text('34 M/mL'));
     expect(title.right, lessThanOrEqualTo(value.left));
   });
+}
+
+/// ELE-120 (QA, re-verification): every layout the card can pick keeps whole
+/// words, no overlap, nothing outside the card, and never paints value, pill
+/// or title smaller than the 393 x1.0 size.
+void _layoutMatrix() {
+  for (final cfg in [(320.0, 1.0), (320.0, 1.5), (320.0, 2.0), (393.0, 1.5)]) {
+    final (width, scale) = cfg;
+    testWidgets('$width x$scale: no overlap, nothing outside the card, '
+        'no shrunk text', (tester) async {
+      await _cards(tester, width, scale);
+      expect(tester.takeException(), isNull);
+      final cards = find.byType(TrendCard);
+      for (var i = 0; i < 2; i++) {
+        final card = tester.getRect(cards.at(i));
+        final title = find.text(_titles[i]);
+        final parts = <String, Finder>{
+          'title': title,
+          // The pH chart repeats "7.4" as a small axis label; the header
+          // value is the bold 15 px one.
+          'value': find.byWidgetPredicate(
+            (w) =>
+                w is Text &&
+                w.data == (i == 0 ? '7.4' : '34 M/mL') &&
+                w.style?.fontSize == 15,
+          ),
+          'pill': find.text(i == 0 ? 'Normal' : 'Optimal'),
+        };
+        final rects = <String, Rect>{};
+        parts.forEach((name, f) {
+          expect(f, findsOneWidget, reason: '$i $name');
+          final r = tester.getRect(f);
+          rects[name] = r;
+          expect(r.left, greaterThanOrEqualTo(card.left), reason: name);
+          expect(r.right, lessThanOrEqualTo(card.right), reason: name);
+          expect(fitRatio(tester, f), closeTo(1, 0.001), reason: name);
+        });
+        final names = rects.keys.toList();
+        for (var a = 0; a < names.length; a++) {
+          for (var b = a + 1; b < names.length; b++) {
+            expect(
+              rects[names[a]]!.overlaps(rects[names[b]]!),
+              isFalse,
+              reason: '${names[a]} overlaps ${names[b]}',
+            );
+          }
+        }
+        expect(
+          wordsAreWhole(tester.renderObject<RenderParagraph>(title)),
+          isTrue,
+        );
+      }
+    });
+  }
 }
