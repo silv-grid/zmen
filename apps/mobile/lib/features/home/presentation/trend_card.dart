@@ -97,6 +97,10 @@ class TrendCard extends StatelessWidget {
     fontWeight: FontWeight.w700,
   );
 
+  /// Home.png leaves about 54 px here. The 15 px title cannot reach that
+  /// beside the value and the pill at 393, so the floor is 30.
+  static const _minTitleGap = 30.0;
+
   static double _textWidth(BuildContext context, String text, TextStyle style) {
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
@@ -149,7 +153,8 @@ class TrendCard extends StatelessWidget {
   /// between words at its natural size and never breaks inside a word. If its
   /// longest word does not fit beside the value and pill, the pill drops
   /// below; if it still does not fit beside the value, the value and pill
-  /// both drop below the title.
+  /// both drop below the title. A title that fits on one line keeps at least
+  /// [_minTitleGap] from the value, moving the pill below to get it.
   Widget _header(BuildContext context) {
     final dot = Container(
       width: 12,
@@ -172,8 +177,13 @@ class TrendCard extends StatelessWidget {
             _textWidth(context, latest, _valueStyle) -
             gap;
         final pillWidth = pill.compactWidth(context);
+        final oneLine = _textWidth(context, title, _titleStyle);
+        final besidePill = beside - pillWidth - gap;
+        final fitsOneLineTight =
+            besidePill >= oneLine && besidePill - oneLine < _minTitleGap;
 
-        if (beside - pillWidth - gap >= longestWord) {
+        if (!(fitsOneLineTight && beside - oneLine >= _minTitleGap) &&
+            besidePill >= longestWord) {
           return Row(
             children: [
               dot,
@@ -185,7 +195,7 @@ class TrendCard extends StatelessWidget {
             ],
           );
         }
-        if (beside >= longestWord) {
+        if (fitsOneLineTight || beside >= longestWord) {
           return Column(
             children: [
               Row(
