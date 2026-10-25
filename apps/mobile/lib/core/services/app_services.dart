@@ -4,8 +4,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../data/repositories/overpass_facility_repository.dart';
 import '../../data/repositories/pro_assessment_repository.dart';
 import '../../data/services/geolocator_location_service.dart';
+import '../../data/services/nominatim_address_lookup.dart';
 import '../../features/doctor/domain/facility_repository.dart';
 import '../../features/doctor/domain/location_service.dart';
+import '../../features/profile/domain/address_lookup.dart';
 import 'facility_actions.dart';
 
 /// The app's shared services, provided once above the navigator by `ZmenApp`.
@@ -20,6 +22,7 @@ class AppServices extends InheritedWidget {
     required this.locationService,
     required this.uriLauncher,
     required this.assessmentRepository,
+    required this.addressLookup,
     required super.child,
   });
 
@@ -32,6 +35,7 @@ class AppServices extends InheritedWidget {
   static UriLauncher createRealUriLauncher() => launchUrl;
   static ProAssessmentRepository createRealAssessmentRepository() =>
       ProAssessmentRepository();
+  static AddressLookup createRealAddressLookup() => NominatimAddressLookup();
 
   final FacilityRepository facilityRepository;
   final LocationService locationService;
@@ -41,6 +45,9 @@ class AppServices extends InheritedWidget {
 
   /// Saves and reads the user's assessments and history timeline.
   final ProAssessmentRepository assessmentRepository;
+
+  /// Reverse geocoding, to pre-fill an empty profile address (ELE-103).
+  final AddressLookup addressLookup;
 
   static AppServices of(BuildContext context) {
     final services = context.dependOnInheritedWidgetOfExactType<AppServices>();
@@ -57,5 +64,6 @@ class AppServices extends InheritedWidget {
       facilityRepository != old.facilityRepository ||
       locationService != old.locationService ||
       uriLauncher != old.uriLauncher ||
-      assessmentRepository != old.assessmentRepository;
+      assessmentRepository != old.assessmentRepository ||
+      addressLookup != old.addressLookup;
 }

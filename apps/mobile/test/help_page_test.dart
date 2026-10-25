@@ -31,13 +31,30 @@ void main() {
     expect(find.byType(HelpPage), findsNothing);
   });
 
-  testWidgets('a tutorial row shows the not-bundled snackbar', (tester) async {
+  testWidgets('a tutorial row shows the not-bundled notice', (tester) async {
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.light, home: const HelpPage()),
     );
     await tester.tap(find.text('ZMEN pH Testing'));
     await tester.pump();
 
+    expect(
+      find.text('Tutorial videos are not bundled with this build yet.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('app-notice-info')), findsOneWidget);
+  });
+
+  testWidgets('tapping tutorials again shows one notice, not a stack', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const HelpPage()),
+    );
+    await tester.tap(find.text('ZMEN pH Testing'));
+    await tester.pump();
+    await tester.tap(find.text('Watch Now'));
+    await tester.pump();
     expect(
       find.text('Tutorial videos are not bundled with this build yet.'),
       findsOneWidget,

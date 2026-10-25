@@ -19,38 +19,32 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   final _repo = AuthRepository();
   bool _sending = false;
   bool _checking = false;
-  String? _message;
-  bool _messageIsError = false;
 
   Future<void> _resend() async {
-    setState(() {
-      _sending = true;
-      _message = null;
-      _messageIsError = false;
-    });
+    hideAppNotice(context);
+    setState(() => _sending = true);
     await _repo.resendVerificationEmail();
     if (mounted) {
-      setState(() {
-        _sending = false;
-        _message = 'Verification email sent.';
-        _messageIsError = false;
-      });
+      setState(() => _sending = false);
+      showAppNotice(
+        context,
+        'Verification email sent.',
+        kind: AppNoticeKind.info,
+      );
     }
   }
 
   Future<void> _iveVerified() async {
+    hideAppNotice(context);
     setState(() => _checking = true);
     await _repo.currentUser?.reload();
     // AuthGate re-checks emailVerified on its own stream; nothing else to do
     // here besides give the user a moment of feedback if it hasn't landed yet.
     if (mounted) {
-      setState(() {
-        _checking = false;
-        _message = _repo.currentUser?.emailVerified == true
-            ? null
-            : "Not verified yet — check your inbox.";
-        _messageIsError = _message != null;
-      });
+      setState(() => _checking = false);
+      if (_repo.currentUser?.emailVerified != true) {
+        showAppNotice(context, 'Not verified yet — check your inbox.');
+      }
     }
   }
 
@@ -78,13 +72,6 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 'Open it, then come back here.',
                 style: AppTypography.body,
               ),
-              if (_message != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                if (_messageIsError)
-                  InfoNote.error(text: _message!)
-                else
-                  Semantics(liveRegion: true, child: InfoNote(text: _message!)),
-              ],
               const SizedBox(height: AppSpacing.lg),
               PrimaryButton(
                 label: "I've verified",

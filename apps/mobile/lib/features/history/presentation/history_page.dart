@@ -56,9 +56,22 @@ class _HistoryPageState extends State<HistoryPage> {
 
   bool _subscribed = false;
 
+  ScaffoldMessengerState? _messenger;
+
+  /// The refresh-failed notice is up, so the next snapshot should clear it.
+  bool _noticeShown = false;
+
+  /// An error stands over the entries on screen: the stale-data line offers
+  /// Retry until the next good snapshot, whatever happens to the notice.
+  bool _stale = false;
+
+  /// A retry started from the stale-data line has not answered yet.
+  bool _retrying = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
     // Not initState: AppServices is an inherited widget. Subscribed once.
     if (_subscribed) return;
     _subscribed = true;
@@ -67,6 +80,7 @@ class _HistoryPageState extends State<HistoryPage> {
 
   @override
   void dispose() {
+    if (_noticeShown) hideAppNoticeAfterDispose(_messenger);
     _subscription?.cancel();
     super.dispose();
   }
@@ -76,22 +90,57 @@ class _HistoryPageState extends State<HistoryPage> {
     final stream = (widget.historyStream ?? _repository.watchHistory)();
     _subscription = stream.listen(
       _onEntries,
-      onError: (Object _) {
-        if (mounted) setState(() => _load = _Load.error);
-      },
+      onError: _onError,
+    );
+  }
+
+  /// With earlier data on screen the data stays and a notice offers Retry
+  /// (ELE-107); with none, the error card takes the page.
+  void _onError(Object _) {
+    if (!mounted) return;
+    if (_entries.isEmpty) {
+      setState(() => _load = _Load.error);
+      return;
+    }
+    setState(() {
+      _stale = true;
+      _retrying = false;
+    });
+    _noticeShown = true;
+    showAppNotice(
+      context,
+      'Could not refresh your history.',
+      actionLabel: 'Retry',
+      onAction: _retry,
     );
   }
 
   void _retry() {
-    setState(() => _load = _Load.loading);
+    if (_retrying) return;
+    _clearNotice();
+    // Earlier data stays visible while the new subscription connects.
+    if (_entries.isEmpty) {
+      setState(() => _load = _Load.loading);
+    } else if (_stale) {
+      setState(() => _retrying = true);
+    }
     _subscribe();
+  }
+
+  void _clearNotice() {
+    if (!_noticeShown) return;
+    _noticeShown = false;
+    hideAppNotice(context);
   }
 
   void _onEntries(List<HistoryEntry> entries) {
     if (!mounted) return;
+    _clearNotice();
     setState(() {
       _entries = entries;
       _load = _Load.data;
+      _stale = false;
+      _retrying = false;
     });
     for (final e in entries) {
       if (e.hasMetrics || _resolved.containsKey(e.id)) continue;
@@ -151,6 +200,10 @@ class _HistoryPageState extends State<HistoryPage> {
             AppSpacing.xxl,
           ),
           children: [
+            if (_stale && _load == _Load.data) ...[
+              StaleDataLine(onRetry: _retry, busy: _retrying),
+              const SizedBox(height: AppSpacing.sm),
+            ],
             switch (_load) {
               _Load.loading => const _Skeletons(),
               _Load.error => _ErrorCard(onRetry: _retry),

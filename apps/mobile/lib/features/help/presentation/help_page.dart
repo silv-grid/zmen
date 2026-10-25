@@ -108,10 +108,9 @@ class HelpPage extends StatelessWidget {
     );
   }
 
-  void _notAvailable(BuildContext context) =>
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tutorial videos are not bundled with this build yet.'),
-        ),
-      );
+  void _notAvailable(BuildContext context) => showAppNotice(
+    context,
+    'Tutorial videos are not bundled with this build yet.',
+    kind: AppNoticeKind.info,
+  );
 }

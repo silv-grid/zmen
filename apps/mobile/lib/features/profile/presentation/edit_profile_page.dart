@@ -1,10 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/services/app_services.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/services/firebase_status.dart';
+import '../../doctor/domain/location_service.dart';
+import '../domain/address_lookup.dart';
 
 /// What the page shows and writes. [email] is display-only.
 class EditProfileData {
@@ -57,22 +60,51 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final _email = TextEditingController();
 
   bool _loading = true;
-  bool _loadFailed = false;
   bool _saving = false;
-  String? _message;
-  bool _messageIsError = false;
+
+  /// The address lookup runs at most once per open (contract, ELE-103).
+  bool _lookupStarted = false;
+
+  /// The user changed the address text, so a lookup result must not replace it.
+  /// Set for any change, even one that leaves the field empty again.
+  bool _addressTouched = false;
+
+  /// The address text the page itself last put in the field.
+  String _addressSeen = '';
 
   @override
   void initState() {
     super.initState();
+    // Field validation follows the text as it is typed.
     for (final c in [_name, _age, _address]) {
       c.addListener(_onEdited);
     }
+    _address.addListener(_onAddressChanged);
     _load();
+  }
+
+  void _onEdited() {
+    if (mounted) setState(() {});
+  }
+
+  void _onAddressChanged() {
+    if (_address.text == _addressSeen) return;
+    _addressSeen = _address.text;
+    _addressTouched = true;
+  }
+
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
   }
 
   @override
   void dispose() {
+    // This page's notice should not linger over the page it returns to.
+    hideAppNoticeAfterDispose(_messenger);
     _name.dispose();
     _age.dispose();
     _address.dispose();
@@ -80,16 +112,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
     super.dispose();
   }
 
-  void _onEdited() {
-    if (!mounted) return;
-    setState(() => _message = null);
-  }
-
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _loadFailed = false;
-    });
+    // Not on the first load: a context lookup is not allowed in initState.
+    if (!_loading) hideAppNotice(context);
+    setState(() => _loading = true);
 
     EditProfileData data;
     try {
@@ -106,23 +132,66 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     fill(_name, data.name);
     fill(_age, data.age);
+    if (_address.text.isEmpty && data.address.isNotEmpty) {
+      // Not the user's edit: it must not count as touching the field.
+      _addressSeen = data.address;
+    }
     fill(_address, data.address);
     _email.text = data.email ?? '';
 
-    setState(() {
-      _loading = false;
-      _loadFailed = data.loadFailed;
-    });
+    setState(() => _loading = false);
+    // Non-blocking: the fields stay editable under the notice.
+    if (data.loadFailed) {
+      showAppNotice(
+        context,
+        'Could not load your saved details.',
+        actionLabel: 'Retry',
+        onAction: _load,
+      );
+      return;
+    }
+    // A failed load leaves the saved address unknown, and filling over it on
+    // the next Save would lose it.
+    _prefillAddress();
+  }
+
+  bool get _canPrefill =>
+      mounted && !_saving && !_addressTouched && _address.text.isEmpty;
+
+  /// Pre-fills an empty address from the device location (ELE-103): only when
+  /// permission is already granted (never asked for here), once per open, and
+  /// only into a field the user has not touched. Every failure is silent:
+  /// the field stays editable and Save works as before.
+  Future<void> _prefillAddress() async {
+    if (_lookupStarted || !_canPrefill) return;
+    _lookupStarted = true;
+    final services = AppServices.of(context);
+    try {
+      final location = services.locationService;
+      if (await location.status() != LocationStatus.granted) return;
+      if (!_canPrefill) return;
+      final position = await location.current();
+      if (!_canPrefill) return;
+      final result = await services.addressLookup.addressFor(position);
+      if (!_canPrefill) return;
+      if (result case AddressFound(:final address)) {
+        _addressSeen = address;
+        _address.value = TextEditingValue(
+          text: address,
+          selection: TextSelection.collapsed(offset: address.length),
+        );
+      }
+    } catch (_) {
+      // No fix, no permission change, no answer: manual entry still works.
+    }
   }
 
   Future<void> _save() async {
     // A second tap before the rebuild disables the button must not save twice.
     if (_saving) return;
     final route = ModalRoute.of(context);
-    setState(() {
-      _saving = true;
-      _message = null;
-    });
+    hideAppNotice(context);
+    setState(() => _saving = true);
 
     final data = EditProfileData(
       name: _name.text.trim(),
@@ -143,18 +212,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
       }
       return;
     } on EditProfileException catch (e) {
-      if (mounted) {
-        setState(() {
-          _message = e.message;
-          _messageIsError = true;
-        });
-      }
+      if (mounted) showAppNotice(context, e.message);
     } catch (_) {
       if (mounted) {
-        setState(() {
-          _message = 'Could not save your changes. Please try again.';
-          _messageIsError = true;
-        });
+        showAppNotice(
+          context,
+          'Could not save your changes. Please try again.',
+        );
       }
     }
     if (mounted) setState(() => _saving = false);
@@ -199,14 +263,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Widget _form(bool canSave) {
-    final messageColor = _messageIsError
-        ? AppColors.error
-        : AppColors.onPrimaryContainer;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_loadFailed) _LoadErrorRow(onRetry: _load),
         AppInputField(
           label: 'Username',
           controller: _name,
@@ -242,16 +301,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
           keyboardType: TextInputType.streetAddress,
           enabled: !_saving,
         ),
-        if (_message != null) ...[
-          Text(
-            _message!,
-            style: AppTypography.caption.copyWith(
-              color: messageColor,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
         const SizedBox(height: AppSpacing.md),
         PrimaryButton(
           label: 'Save Changes',
@@ -274,40 +323,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Non-blocking: the fields below stay editable.
-class _LoadErrorRow extends StatelessWidget {
-  const _LoadErrorRow({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Row(
-        children: [
-          const Icon(Icons.error_outline, size: 18, color: AppColors.error),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: Text(
-              'Could not load your saved details.',
-              style: AppTypography.caption.copyWith(color: AppColors.error),
-            ),
-          ),
-          TextButton(
-            onPressed: onRetry,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              textStyle: AppTypography.button,
-            ),
-            child: const Text('Retry'),
-          ),
-        ],
-      ),
     );
   }
 }

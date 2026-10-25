@@ -24,8 +24,18 @@ import '../domain/facility_repository.dart';
   ),
 };
 
-/// Inline error card with Retry. The page keeps any earlier results visible
-/// under it.
+/// One-line text for the notice shown when a search fails while earlier
+/// results stay on screen.
+String facilityErrorNotice(FacilityErrorKind kind) => switch (kind) {
+  FacilityErrorKind.network => "You're offline. Check your connection.",
+  FacilityErrorKind.timeout => 'The facility search timed out.',
+  FacilityErrorKind.rateLimited =>
+    'The facility service is busy. Try again in a minute.',
+  FacilityErrorKind.serverError ||
+  FacilityErrorKind.badResponse => "Couldn't load facilities.",
+};
+
+/// Inline error card with Retry, for a search that has no results to keep.
 class FacilityErrorCard extends StatelessWidget {
   const FacilityErrorCard({
     super.key,

@@ -149,6 +149,12 @@ class PrivacyTermsPage extends StatelessWidget {
                             'servers. Like any website, those servers '
                             'receive your IP address and the map area you '
                             'view.',
+                        'If your address is empty when you edit your '
+                            'profile and location is already allowed, the '
+                            'app may send your location, rounded to about '
+                            '10 m, to OpenStreetMap\'s Nominatim service to '
+                            'fill in your address. The address is only saved '
+                            'if you tap Save.',
                         'ZMEN does not store your location or the facility '
                             'results.',
                       ],

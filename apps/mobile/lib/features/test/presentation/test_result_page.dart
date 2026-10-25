@@ -112,13 +112,7 @@ class TestResultPage extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.cardGap),
               _ViscosityCard(value: viscosity),
-              if (saveError != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  saveError!,
-                  style: AppTypography.caption.copyWith(color: AppColors.error),
-                ),
-              ],
+              if (saveError != null) _SaveErrorNotice(message: saveError!),
               const SizedBox(height: AppSpacing.cardGap),
               const InfoNote(
                 icon: Icons.shield_outlined,
@@ -639,6 +633,30 @@ class _NearestClinicState extends State<_NearestClinic> {
       ),
     );
   }
+}
+
+/// Tells the user the history write failed, once, as a notice. Draws nothing.
+class _SaveErrorNotice extends StatefulWidget {
+  const _SaveErrorNotice({required this.message});
+
+  final String message;
+
+  @override
+  State<_SaveErrorNotice> createState() => _SaveErrorNoticeState();
+}
+
+class _SaveErrorNoticeState extends State<_SaveErrorNotice> {
+  @override
+  void initState() {
+    super.initState();
+    // After the first frame: a notice needs the page's messenger in place.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showAppNotice(context, widget.message);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 /// The report's one authored moment.

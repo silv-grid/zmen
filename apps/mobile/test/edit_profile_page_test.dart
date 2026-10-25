@@ -226,7 +226,28 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('boom'), findsNothing);
+    // ELE-107: a floating notice, not red text under the button.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('app-notice-error')),
+        matching: find.text('Could not save your changes. Please try again.'),
+      ),
+      findsOneWidget,
+    );
     expect(_saveEnabled(tester), isTrue);
+  });
+
+  testWidgets('a failed-save notice does not outlive the page', (tester) async {
+    await _pump(tester, save: (_) async => throw StateError('boom'));
+
+    await _tapSave(tester);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-notice-error')), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditProfilePage), findsNothing);
+    expect(find.byKey(const Key('app-notice-error')), findsNothing);
   });
 
   testWidgets('a not-signed-in save shows its own message', (tester) async {
@@ -278,7 +299,13 @@ void main() {
       },
     );
 
-    expect(find.text('Could not load your saved details.'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('app-notice-error')),
+        matching: find.text('Could not load your saved details.'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('From auth'), findsOneWidget);
 
     await tester.enterText(_field('Age'), '40');

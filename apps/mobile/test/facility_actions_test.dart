@@ -175,11 +175,22 @@ void main() {
       expect(launcher.launched.single.scheme, 'geo');
     });
 
-    testWidgets('Directions shows a SnackBar when nothing opens it', (
+    testWidgets('Directions shows a notice when nothing opens it', (
       tester,
     ) async {
       final launcher = RecordingUriLauncher(result: false);
       await _pumpApp(tester, _findHospital([_alpha]), launcher);
+      await tester.tap(_in('facility-card-node/1', 'Directions'));
+      await tester.pump();
+      expect(find.text("Couldn't open maps."), findsOneWidget);
+      expect(find.byKey(const Key('app-notice-error')), findsOneWidget);
+    });
+
+    testWidgets('tapping Directions twice shows one notice', (tester) async {
+      final launcher = RecordingUriLauncher(result: false);
+      await _pumpApp(tester, _findHospital([_alpha]), launcher);
+      await tester.tap(_in('facility-card-node/1', 'Directions'));
+      await tester.pump();
       await tester.tap(_in('facility-card-node/1', 'Directions'));
       await tester.pump();
       expect(find.text("Couldn't open maps."), findsOneWidget);

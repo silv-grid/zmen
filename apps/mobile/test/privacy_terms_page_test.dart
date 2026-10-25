@@ -59,6 +59,17 @@ void main() {
       expect(text, contains('no option to delete'));
     });
 
+    testWidgets('says location may go to Nominatim to fill the address', (
+      tester,
+    ) async {
+      await _pumpPage(tester);
+      final text = _allText(tester);
+
+      expect(text, contains('Nominatim'));
+      expect(text, contains('fill in your address'));
+      expect(text, contains('only saved if you tap Save'));
+    });
+
     testWidgets('makes none of the claims the app does not fulfil', (
       tester,
     ) async {
