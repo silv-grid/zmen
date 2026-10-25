@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/router/main_shell.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
+import 'package:zmen_mobile/features/help/presentation/help_page.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
 import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
@@ -85,14 +86,14 @@ void main() {
       await _pumpShell(tester);
 
       await _tapTab(tester, 'Settings');
-      await tester.tap(find.text('Find a Hospital & Clinics'));
+      await tester.tap(find.text('Help & Guides'));
       await tester.pump();
       await tester.pump();
-      expect(find.byType(FindHospitalPage), findsOneWidget);
+      expect(find.byType(HelpPage), findsOneWidget);
 
       await _tapTab(tester, 'Settings');
       await tester.pump(const Duration(seconds: 1));
-      expect(find.byType(FindHospitalPage), findsNothing);
+      expect(find.byType(HelpPage), findsNothing);
       expect(find.byType(AccountSettingsPage), findsOneWidget);
     });
 
@@ -102,20 +103,17 @@ void main() {
       await _pumpShell(tester);
 
       await _tapTab(tester, 'Settings');
-      await tester.tap(find.text('Find a Hospital & Clinics'));
+      await tester.tap(find.text('Help & Guides'));
       await tester.pump();
       await tester.pump();
 
-      // Care is Find a Hospital itself now, so one page is visible in each
-      // tab; the other tab's copy is offstage.
+      // Care is Find a Hospital itself, so the pushed page is offstage there.
       await _tapTab(tester, 'Care');
       expect(find.byType(FindHospitalPage), findsOneWidget);
-      expect(
-        find.byType(FindHospitalPage, skipOffstage: false),
-        findsNWidgets(2),
-      );
+      expect(find.byType(HelpPage), findsNothing);
+      expect(find.byType(HelpPage, skipOffstage: false), findsOneWidget);
       await _tapTab(tester, 'Settings');
-      expect(find.byType(FindHospitalPage), findsOneWidget);
+      expect(find.byType(HelpPage), findsOneWidget);
     });
 
     testWidgets('system back pops the pushed page in the active tab only', (
@@ -124,16 +122,16 @@ void main() {
       await _pumpShell(tester);
 
       await _tapTab(tester, 'Settings');
-      await tester.tap(find.text('Find a Hospital & Clinics'));
+      await tester.tap(find.text('Help & Guides'));
       await tester.pump();
       await tester.pump();
-      expect(find.byType(FindHospitalPage), findsOneWidget);
+      expect(find.byType(HelpPage), findsOneWidget);
 
       await tester.binding.handlePopRoute();
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.byType(FindHospitalPage), findsNothing);
+      expect(find.byType(HelpPage), findsNothing);
       expect(find.byType(AccountSettingsPage), findsOneWidget);
     });
 

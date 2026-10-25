@@ -5,7 +5,7 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/services/firebase_status.dart';
-import '../../doctor/presentation/find_hospital_page.dart';
+import '../../../core/router/main_shell.dart';
 import '../../help/presentation/help_page.dart';
 import '../../legal/presentation/privacy_terms_page.dart';
 import 'edit_profile_page.dart';
@@ -76,7 +76,7 @@ class AccountSettingsPage extends StatelessWidget {
                     icon: Icons.location_on_outlined,
                     title: 'Find a Hospital & Clinics',
                     subtitle: 'Search clinics and hospitals nearby',
-                    onTap: () => _open(context, const FindHospitalPage()),
+                    onTap: () => MainShell.openCare(),
                   ),
                 ],
               ),

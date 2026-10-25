@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/router/main_shell.dart';
 import '../../../core/services/app_services.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
@@ -9,9 +10,15 @@ import '../../doctor/domain/facility_repository.dart';
 import '../../doctor/domain/location_service.dart';
 import '../../doctor/domain/facility.dart';
 import '../../doctor/presentation/facility_map_card.dart';
-import '../../doctor/presentation/find_hospital_page.dart';
 import '../domain/test_flow_state.dart';
 import '../domain/who_reference.dart';
+
+/// Leaves the test flow for the shell's Care tab, on the chip this result
+/// points to (ELE-110).
+void _openCare(BuildContext context, ScreeningContext screening) {
+  Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+  MainShell.openCare(filter: defaultFilterFor(screening));
+}
 
 /// Reports (`ui/main/Reports.png`): date, verdict card, the biomarker
 /// breakdown against WHO 2021, the not-a-diagnosis note and Recommended
@@ -38,7 +45,7 @@ class TestResultPage extends StatelessWidget {
 
   final String closeLabel;
 
-  /// Default to the fakes until ELE-54, like [FindHospitalPage].
+  /// Default to the fakes until ELE-54.
   final LocationService? locationService;
   final FacilityRepository? facilityRepository;
 
@@ -128,15 +135,7 @@ class TestResultPage extends StatelessWidget {
               PrimaryButton.plain(
                 label: 'Find Nearby Urologists & Clinics',
                 icon: Icons.navigation_outlined,
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => FindHospitalPage(
-                      screeningContext: screening,
-                      locationService: locationService,
-                      facilityRepository: facilityRepository,
-                    ),
-                  ),
-                ),
+                onPressed: () => _openCare(context, screening),
               ),
               _NearestClinic(
                 screening: screening,
@@ -544,15 +543,7 @@ class _NearestClinicState extends State<_NearestClinic> {
       padding: const EdgeInsets.only(top: AppSpacing.cardGap),
       child: AppCard(
         key: const Key('nearest-clinic-card'),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => FindHospitalPage(
-              screeningContext: widget.screening,
-              locationService: widget.location,
-              facilityRepository: widget.repository,
-            ),
-          ),
-        ),
+        onTap: () => _openCare(context, widget.screening),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

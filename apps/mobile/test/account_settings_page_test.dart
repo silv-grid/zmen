@@ -308,18 +308,14 @@ void main() {
         expect(find.text('Call a Doctor'), findsNothing);
       });
 
-      testWidgets('Find a Hospital & Clinics opens FindHospitalPage', (
+      testWidgets('Find a Hospital & Clinics pushes no page of its own', (
         tester,
       ) async {
+        // The shell owns the Care tab (ELE-110); the row selects it. See
+        // ele110_care_entry_test.dart for the tab switch.
         await _pump(tester);
-        await _tapRow(tester, 'Find a Hospital & Clinics', settle: false);
-        expect(find.byType(FindHospitalPage), findsOneWidget);
-        expect(
-          tester
-              .widget<FindHospitalPage>(find.byType(FindHospitalPage))
-              .screeningContext,
-          isNull,
-        );
+        await _tapRow(tester, 'Find a Hospital & Clinics');
+        expect(find.byType(FindHospitalPage), findsNothing);
       });
 
       testWidgets('Help & Guides opens HelpPage', (tester) async {

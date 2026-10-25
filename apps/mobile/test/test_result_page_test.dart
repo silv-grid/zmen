@@ -2,19 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zmen_mobile/core/router/main_shell.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/core/widgets/pill_button.dart';
 import 'package:zmen_mobile/core/widgets/widgets.dart';
-import 'package:zmen_mobile/data/models/risk_level.dart';
 import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_repository.dart';
-import 'package:zmen_mobile/features/doctor/domain/facility_relevance.dart';
 import 'package:zmen_mobile/features/doctor/domain/location_service.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/test/domain/test_flow_state.dart';
 import 'package:zmen_mobile/features/test/presentation/test_result_page.dart';
+
+import 'helpers/fake_app_services.dart';
 
 const _clinic = Facility(
   id: 'node/9',
@@ -105,6 +106,62 @@ Finder _pillIn(Finder card, String label) =>
 
 const _nearestKey = Key('nearest-clinic-card');
 const _disclaimer = 'Screening support only, not a diagnosis';
+
+/// The result page over the shell, as the test flow leaves it (ELE-110):
+/// Find Nearby pops it and selects the Care tab.
+Future<void> _openFindNearby(
+  WidgetTester tester, {
+  required double ph,
+  required double concentration,
+  required String result,
+  FacilityRepository? repo,
+  Finder? tap,
+}) async {
+  tester.view.physicalSize = const Size(393, 852);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  repo ??= FakeFacilityRepository(facilities: const [_clinic]);
+  final navigator = GlobalKey<NavigatorState>();
+  await tester.pumpWidget(
+    MaterialApp(
+      navigatorKey: navigator,
+      theme: AppTheme.light,
+      builder: (context, child) =>
+          withFakeServices(child ?? const SizedBox.shrink(), repository: repo),
+      home: const MainShell(),
+    ),
+  );
+  await tester.pump();
+  navigator.currentState!.push(
+    MaterialPageRoute<void>(
+      builder: (_) => TestResultPage(
+        flowState: TestFlowState(
+          phLevel: ph,
+          spermConcentration: concentration,
+          viscosity: 45,
+        ),
+        classificationResult: result,
+        date: DateTime(2024, 10, 1, 9, 14),
+        locationService: FakeLocationService(),
+        facilityRepository: repo,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  final target = tap ?? find.text('Find Nearby Urologists & Clinics');
+  await tester.scrollUntilVisible(
+    target,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+String _selectedChip(WidgetTester tester) => tester
+    .widgetList<AppChip>(find.byType(AppChip))
+    .singleWhere((c) => c.selected == true)
+    .label;
 
 void main() {
   group('verdict', () {
@@ -378,62 +435,24 @@ void main() {
       expect(pill.foreground, AppColors.primary);
     });
 
-    testWidgets('tapping the nearest card opens FindHospitalPage with this '
-        'result', (tester) async {
-      await _load(tester, _page(ph: 6.8, concentration: 12, result: 'BPH'));
-      await tester.scrollUntilVisible(
-        find.byKey(_nearestKey),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.byKey(_nearestKey));
-      await tester.pumpAndSettle();
-      final ctx = tester
-          .widget<FindHospitalPage>(find.byType(FindHospitalPage))
-          .screeningContext;
-      expect(ctx, isNotNull);
-      expect(ctx!.risk, RiskLevel.high);
-      expect(ctx.phAbnormal, isTrue);
-      expect(ctx.concentrationAbnormal, isTrue);
-      // A high-risk result starts on the Urology chip.
-      expect(defaultFilterFor(ctx), FacilityFilter.urology);
-    });
-
-    testWidgets('the button opens FindHospitalPage with this result', (
+    testWidgets('the button leaves the flow for the Care tab on Urology', (
       tester,
     ) async {
-      await _load(tester, _page(ph: 6.8, concentration: 12, result: 'BPH'));
-      await tester.scrollUntilVisible(
-        find.text('Find Nearby Urologists & Clinics'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Find Nearby Urologists & Clinics'));
-      await tester.pumpAndSettle();
-      final find_ = tester.widget<FindHospitalPage>(
-        find.byType(FindHospitalPage),
-      );
-      final ctx = find_.screeningContext!;
-      expect(ctx.risk, RiskLevel.high);
-      expect(ctx.phAbnormal, isTrue);
-      expect(ctx.concentrationAbnormal, isTrue);
+      await _openFindNearby(tester, ph: 6.8, concentration: 12, result: 'BPH');
+      expect(find.byType(TestResultPage), findsNothing);
+      expect(_selectedChip(tester), 'Urology');
     });
 
-    testWidgets('a normal result passes normal flags', (tester) async {
-      await _load(tester, _page());
-      await tester.scrollUntilVisible(
-        find.text('Find Nearby Urologists & Clinics'),
-        200,
-        scrollable: find.byType(Scrollable).first,
+    testWidgets('a normal result leaves the Care tab on All Nearby', (
+      tester,
+    ) async {
+      await _openFindNearby(
+        tester,
+        ph: 7.4,
+        concentration: 42,
+        result: 'Normal',
       );
-      await tester.tap(find.text('Find Nearby Urologists & Clinics'));
-      await tester.pumpAndSettle();
-      final ctx = tester
-          .widget<FindHospitalPage>(find.byType(FindHospitalPage))
-          .screeningContext!;
-      expect(ctx.risk, RiskLevel.low);
-      expect(ctx.phAbnormal, isFalse);
-      expect(ctx.concentrationAbnormal, isFalse);
+      expect(_selectedChip(tester), 'All Nearby');
     });
 
     for (final status in [
@@ -541,63 +560,58 @@ void main() {
       ],
     );
 
-    Future<void> openFindNearby(WidgetTester tester, Widget page) async {
-      await _load(tester, page);
-      await tester.scrollUntilVisible(
-        find.text('Find Nearby Urologists & Clinics'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Find Nearby Urologists & Clinics'));
-      await tester.pumpAndSettle();
-    }
-
-    String selectedChip(WidgetTester tester) => tester
-        .widgetList<AppChip>(find.byType(AppChip))
-        .singleWhere((c) => c.selected == true)
-        .label;
-
-    testWidgets('a BPH result passes its context to the page', (tester) async {
-      await openFindNearby(
+    testWidgets('a BPH result opens the Care tab on Urology', (tester) async {
+      await _openFindNearby(
         tester,
-        _page(ph: 6.8, concentration: 12, result: 'BPH', repo: repo),
+        ph: 6.8,
+        concentration: 12,
+        result: 'BPH',
+        repo: repo,
       );
-      final ctx = tester
-          .widget<FindHospitalPage>(find.byType(FindHospitalPage))
-          .screeningContext;
-      expect(ctx, isNotNull);
-      expect(ctx!.risk, RiskLevel.high);
-      expect(ctx.phAbnormal, isTrue);
-      expect(ctx.concentrationAbnormal, isTrue);
-    });
-
-    testWidgets('a BPH result opens the hospital list on Urology', (
-      tester,
-    ) async {
-      await openFindNearby(
-        tester,
-        _page(ph: 6.8, concentration: 12, result: 'BPH', repo: repo),
-      );
+      expect(find.byType(TestResultPage), findsNothing);
       expect(find.byType(FindHospitalPage), findsOneWidget);
-      expect(selectedChip(tester), 'Urology');
+      expect(_selectedChip(tester), 'Urology');
       expect(find.byIcon(Icons.check), findsOneWidget);
     });
 
-    testWidgets('a low-risk result with low concentration opens the list on '
-        'Fertility', (tester) async {
-      await openFindNearby(
+    testWidgets('a normal result opens the Care tab on All Nearby', (
+      tester,
+    ) async {
+      await _openFindNearby(
         tester,
-        _page(ph: 7.4, concentration: 12, result: 'Normal', repo: repo),
+        ph: 7.4,
+        concentration: 42,
+        result: 'Normal',
       );
-      expect(selectedChip(tester), 'Fertility');
+      expect(_selectedChip(tester), 'All Nearby');
     });
 
-    testWidgets('the pushed page keeps its back arrow', (tester) async {
-      await openFindNearby(
+    testWidgets('a low-risk result with low concentration opens the Care tab '
+        'on Fertility', (tester) async {
+      await _openFindNearby(
         tester,
-        _page(ph: 6.8, concentration: 12, result: 'BPH', repo: repo),
+        ph: 7.4,
+        concentration: 12,
+        result: 'Normal',
       );
-      expect(find.byTooltip('Back'), findsOneWidget);
+      expect(_selectedChip(tester), 'Fertility');
+    });
+
+    testWidgets('the nearest card does the same as the button', (tester) async {
+      await _openFindNearby(
+        tester,
+        ph: 6.8,
+        concentration: 12,
+        result: 'BPH',
+        tap: find.byKey(_nearestKey),
+      );
+      expect(find.byType(TestResultPage), findsNothing);
+      expect(_selectedChip(tester), 'Urology');
+    });
+
+    testWidgets('the Care tab has no back arrow', (tester) async {
+      await _openFindNearby(tester, ph: 6.8, concentration: 12, result: 'BPH');
+      expect(find.byTooltip('Back'), findsNothing);
     });
   });
 
