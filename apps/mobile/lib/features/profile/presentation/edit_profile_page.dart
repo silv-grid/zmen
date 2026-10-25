@@ -10,6 +10,9 @@ import '../../../data/repositories/profile_repository.dart';
 import '../../../data/services/firebase_status.dart';
 import '../../doctor/domain/location_service.dart';
 import '../domain/address_lookup.dart';
+import 'avatar_picker.dart';
+import 'profile_avatar.dart';
+import 'profile_summary.dart';
 
 /// What the page shows and writes. [email] is display-only.
 class EditProfileData {
@@ -220,6 +223,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
   }
 
+  Future<void> _chooseAvatar() async {
+    final choice = await showAvatarPicker(context, selectedId: _avatarId);
+    if (choice == null || !mounted) return;
+    setState(() {
+      _avatarId = choice.id;
+      _avatarChosen = true;
+    });
+  }
+
   Future<void> _save() async {
     // A second tap before the rebuild disables the button must not save twice.
     if (_saving) return;
@@ -267,12 +279,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
     final uid = widget.uid ?? user?.uid;
     var age = '';
     var address = '';
+    var storedName = '';
     String? avatarId;
     var loadFailed = false;
 
     if (uid != null) {
       try {
         final profile = await _repository.load(uid);
+        storedName = profile?.displayName ?? '';
         age = profile?.age ?? '';
         address = profile?.address ?? '';
         avatarId = profile?.avatarId;
@@ -284,7 +298,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
 
     return EditProfileData(
-      name: user?.displayName ?? '',
+      name: blankToNull(user?.displayName) ?? storedName,
       age: age,
       address: address,
       email: user?.email,
@@ -356,6 +370,24 @@ class _EditProfilePageState extends State<EditProfilePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Center(
+          child: Column(
+            children: [
+              ProfileAvatar(
+                initials: profileInitials(_name.text, _email.text),
+                avatarId: _avatarId,
+                size: 72,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              TextButton.icon(
+                onPressed: _saving ? null : _chooseAvatar,
+                icon: const Icon(Icons.face_outlined, size: 18),
+                label: const Text('Choose avatar'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
         AppInputField(
           label: 'Username',
           controller: _name,
