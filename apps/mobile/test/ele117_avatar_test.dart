@@ -151,7 +151,7 @@ void main() {
       await tester.pumpWidget(
         _app(const ProfileAvatar(initials: 'MV', avatarId: 'char-01')),
       );
-      expect(find.bySemanticsLabel('Fox avatar'), findsOneWidget);
+      expect(find.bySemanticsLabel('Paw avatar'), findsOneWidget);
       expect(find.text('MV'), findsNothing);
     });
 
@@ -177,7 +177,7 @@ void main() {
       final repo = _seeded();
       await _pumpEdit(tester, repo);
 
-      await _choose(tester, 'Fox avatar');
+      await _choose(tester, 'Paw avatar');
       expect(repo.saves, isEmpty, reason: 'no autosave');
       await _save(tester);
 
@@ -191,7 +191,7 @@ void main() {
     testWidgets('Use initials clears the saved avatar', (tester) async {
       final repo = _seeded(avatarId: 'char-03');
       await _pumpEdit(tester, repo);
-      expect(find.bySemanticsLabel('Bee avatar'), findsOneWidget);
+      expect(find.bySemanticsLabel('Flower avatar'), findsOneWidget);
 
       await tester.tap(find.text('Choose avatar'));
       await tester.pumpAndSettle();
@@ -230,14 +230,14 @@ void main() {
       repo.inner.seed(_uid, const UserProfile(displayName: 'Marcus Vance'));
       await _pumpEdit(tester, repo);
 
-      await _choose(tester, 'Owl avatar');
+      await _choose(tester, 'Cloud avatar');
       await _save(tester);
 
       expect(
         find.text('Could not save your changes. Please try again.'),
         findsOneWidget,
       );
-      expect(find.bySemanticsLabel('Owl avatar'), findsOneWidget);
+      expect(find.bySemanticsLabel('Cloud avatar'), findsOneWidget);
       expect(repo.saves, ['char-04']);
     });
 
@@ -274,14 +274,14 @@ void main() {
   });
 
   group('Home and Settings show the character without a restart', () {
-    Future<void> saveFox(WidgetTester tester, _RecordingRepository repo) async {
+    Future<void> savePaw(WidgetTester tester, _RecordingRepository repo) async {
       Navigator.of(tester.element(find.byType(Scaffold).first)).push(
         MaterialPageRoute<void>(
           builder: (_) => EditProfilePage(profileRepository: repo, uid: _uid),
         ),
       );
       await tester.pumpAndSettle();
-      await _choose(tester, 'Fox avatar');
+      await _choose(tester, 'Paw avatar');
       await _save(tester);
     }
 
@@ -300,7 +300,7 @@ void main() {
       await tester.pump();
       expect(find.text('MV'), findsOneWidget);
 
-      await saveFox(tester, repo);
+      await savePaw(tester, repo);
 
       expect(
         tester.widget<ProfileAvatar>(find.byType(ProfileAvatar)).avatarId,
@@ -318,9 +318,9 @@ void main() {
       await tester.pump();
       expect(find.text('MV'), findsOneWidget);
 
-      await saveFox(tester, repo);
+      await savePaw(tester, repo);
 
-      expect(find.bySemanticsLabel('Fox avatar'), findsOneWidget);
+      expect(find.bySemanticsLabel('Paw avatar'), findsOneWidget);
       expect(find.text('MV'), findsNothing);
     });
   });
