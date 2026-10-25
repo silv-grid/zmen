@@ -88,18 +88,62 @@ void main() {
       expect(tester.getSize(find.byType(FilledButton).last).height, 52);
     });
 
-    testWidgets(
-      '320 x1.5: the two buttons stay on the same row, equal height',
-      (tester) async {
-        await _size(tester, 320, 700);
-        await tester.pumpWidget(_app(1.5, _card()));
-        final call = tester.getRect(find.byType(FilledButton).first);
-        final dirs = tester.getRect(find.byType(FilledButton).last);
-        expect(call.height, dirs.height);
-        expect(call.top, dirs.top);
-        expect(dirs.right, lessThanOrEqualTo(320));
-      },
-    );
+    // The Lead replaced "always the same row" with "same row only while both
+    // labels fit at natural size, otherwise Call stacks above Directions".
+    testWidgets('320 x1.5: buttons stack, Call above Directions, full width', (
+      tester,
+    ) async {
+      await _size(tester, 320, 700);
+      await tester.pumpWidget(_app(1.5, _card()));
+      final call = tester.getRect(find.byType(FilledButton).first);
+      final dirs = tester.getRect(find.byType(FilledButton).last);
+      final card = tester.getRect(find.byType(HospitalCard));
+      expect(call.bottom, lessThanOrEqualTo(dirs.top));
+      expect(call.width, dirs.width);
+      expect(call.left, dirs.left);
+      expect(call.left, greaterThanOrEqualTo(card.left));
+      expect(call.right, lessThanOrEqualTo(card.right));
+    });
+
+    testWidgets('393 x1.0: buttons share one row, equal size', (tester) async {
+      await _size(tester, 393, 852);
+      await tester.pumpWidget(_app(1.0, _card()));
+      final call = tester.getRect(find.byType(FilledButton).first);
+      final dirs = tester.getRect(find.byType(FilledButton).last);
+      expect(call.top, dirs.top);
+      expect(call.height, dirs.height);
+      expect(call.width, closeTo(dirs.width, 0.5));
+      expect(call.right, lessThan(dirs.left));
+    });
+
+    testWidgets('no phone: a single full-width Directions at 320 x1.5', (
+      tester,
+    ) async {
+      await _size(tester, 320, 700);
+      await tester.pumpWidget(
+        _app(
+          1.5,
+          Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: HospitalCard(
+                name: 'Hospital',
+                distanceLabel: '1.2 km',
+                categoryLabel: 'Hospital',
+                typeIcon: Icons.local_hospital_outlined,
+                onDirections: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Call'), findsNothing);
+      expect(find.byType(FilledButton), findsOneWidget);
+      final card = tester.getRect(find.byType(HospitalCard));
+      final btn = tester.getRect(find.byType(FilledButton));
+      expect(btn.right, lessThanOrEqualTo(card.right));
+      expect(_lines(tester, find.text('Directions')), 1);
+    });
   });
 
   group('Find a Hospital page facility card', () {
@@ -151,6 +195,35 @@ void main() {
           if (scale > 1) expect(size, greaterThanOrEqualTo(_buttonSize));
         },
       );
+    }
+  });
+
+  group('HospitalCard layout choice (re-verification)', () {
+    for (final (w, scale) in [(320.0, 1.0), (320.0, 1.5), (393.0, 1.5)]) {
+      testWidgets('$w x$scale: whole words, inside the card, no overlap', (
+        tester,
+      ) async {
+        await _size(tester, w, 700);
+        await tester.pumpWidget(_app(scale, _card()));
+        expect(tester.takeException(), isNull);
+        final card = tester.getRect(find.byType(HospitalCard));
+        final btns = [
+          for (final f in tester.widgetList(find.byType(FilledButton)))
+            tester.getRect(find.byWidget(f)),
+        ];
+        expect(btns, hasLength(2));
+        expect(btns[0].overlaps(btns[1]), isFalse);
+        for (final b in btns) {
+          expect(b.left, greaterThanOrEqualTo(card.left));
+          expect(b.right, lessThanOrEqualTo(card.right));
+          expect(b.height, greaterThanOrEqualTo(52));
+        }
+        for (final label in ['Call', 'Directions']) {
+          final p = tester.renderObject<RenderParagraph>(find.text(label));
+          expect(wordsAreWhole(p), isTrue, reason: label);
+          expect(fitRatio(tester, find.text(label)), closeTo(1, 0.001));
+        }
+      });
     }
   });
 
