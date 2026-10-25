@@ -45,3 +45,6 @@ apps/mobile/test/failures/
 
 # Personal Claude Code settings (shared settings.json stays tracked)
 .claude/settings.local.json
+
+# Persistent Firebase emulator data (npm run dev)
+firebase/emulator-data/

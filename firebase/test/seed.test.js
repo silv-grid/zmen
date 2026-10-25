@@ -9,10 +9,12 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, getDocs, collection, setLogLevel } = require('firebase/firestore');
+const { doc, getDoc, getDocs, setDoc, deleteDoc, collection, setLogLevel } = require('firebase/firestore');
 const { UID, ASSESSMENTS } = require('../seed/fixtures');
 
 setLogLevel('silent');
+
+const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
 
 const SCRIPT = path.join(__dirname, '..', 'seed', 'seed-test-user.js');
 
@@ -169,5 +171,44 @@ describe('seeded data', () => {
     await assertSucceeds(getDocs(collection(owner, `users/${UID}/history`)));
     const other = env.authenticatedContext('someone-else', { email_verified: true }).firestore();
     await assertFails(getDocs(collection(other, `users/${UID}/history`)));
+  });
+
+  // ELE-124: a restart with saved emulator data must not reset the profile.
+  it('never overwrites an existing test user or profile', async (t) => {
+    if (!up) return t.skip('emulator not reachable');
+    await env.clearFirestore();
+    const first = runSeed();
+    assert.strictEqual(first.status, 0, first.stderr);
+
+    const auth = `http://localhost:${AUTH_PORT}/identitytoolkit.googleapis.com/v1`;
+    const post = async (url, body) =>
+      (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify(body) })).json();
+    const lookup = async () => (await post(`${auth}/projects/demo-zmen/accounts:lookup`, { localId: [UID] })).users[0];
+
+    // The user edits the profile and deletes one history entry.
+    await post(`${auth}/accounts:update?key=fake-api-key`, { localId: UID, displayName: 'Changed Name' });
+    let removed;
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `users/${UID}`), { displayName: 'Changed Name', age: 41, address: 'Somewhere 1', avatar: 'a.png' }, { merge: true });
+      const h = await getDocs(collection(db, `users/${UID}/history`));
+      removed = h.docs[0].ref.path;
+      await deleteDoc(h.docs[0].ref);
+    });
+    const before = await count();
+
+    const second = runSeed();
+    assert.strictEqual(second.status, 0, second.stderr);
+    assert.match(second.stdout, /0 created/);
+    assert.strictEqual((await lookup()).displayName, 'Changed Name');
+    assert.deepStrictEqual(await count(), before);
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      assert.deepStrictEqual(
+        pick((await getDoc(doc(db, `users/${UID}`))).data(), ['displayName', 'age', 'address', 'avatar']),
+        { displayName: 'Changed Name', age: 41, address: 'Somewhere 1', avatar: 'a.png' },
+      );
+      assert.strictEqual((await getDoc(doc(db, removed))).exists(), false, 'deleted history entry was re-created');
+    });
   });
 });
