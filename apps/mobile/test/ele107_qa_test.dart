@@ -327,13 +327,6 @@ void main() {
       expect(_notice(), findsNothing);
     });
 
-    // FINDING (ELE-107): with data on screen, the refresh error has its Retry
-    // only inside the notice. After the notice is dismissed or auto-hides
-    // (8 s) there is no Retry or refresh anywhere on Home or History, so the
-    // user keeps stale data and cannot recover without leaving the page. The
-    // acceptance says recovery stays available after dismissal. Unskip when
-    // the page offers a recovery (for example a Retry text button or
-    // pull-to-refresh).
     for (final page in ['History', 'Home']) {
       testWidgets(
         '$page: Retry stays reachable after the refresh notice is dismissed',
@@ -361,7 +354,6 @@ void main() {
           expect(find.text('Could not load your history'), findsNothing);
           expect(find.text('Retry'), findsOneWidget);
         },
-        skip: true,
       );
     }
 
