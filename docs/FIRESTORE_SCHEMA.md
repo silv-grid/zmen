@@ -22,12 +22,22 @@ return another user's data, and `firebase/firestore.rules` enforces
   "uid": "abc123",
   "email": "user@example.com",
   "displayName": "Juan Dela Cruz",
+  "age": "34",
+  "address": "Quezon City",
+  "avatarId": "char-03",
   "createdAt": "<serverTimestamp>",
   "updatedAt": "<serverTimestamp>"
 }
 ```
 
 Created by `AuthRepository.signUp` at signup, edited from the Account screen.
+`age`, `address` and `avatarId` are optional and written by Edit Profile through `ProfileRepository.save`.
+
+`avatarId` (ELE-116) is an optional string from the fixed allow-list `char-01` to `char-12` (`kAvatarIds` in `lib/data/models/user_profile.dart`).
+The field being absent means the initials avatar.
+Clearing the avatar deletes the field; writing `null` is denied by the rules.
+Readers map a missing, non-string or unknown id to null, so old clients and old data keep working.
+The avatar is saved in the same write as `displayName`, `age` and `address`.
 
 Rules (`firebase/firestore.rules`):
 
@@ -35,6 +45,7 @@ Rules (`firebase/firestore.rules`):
   A profile that names another user's UID, or has no `uid` field, is denied.
   Creating the profile does not require a verified email, because signup writes it before the verification step.
 - **Update:** the owner only, and `uid` cannot change.
+- **Create and update:** if `avatarId` is present it must be a string in the allow-list (ELE-116).
 - **Read:** the owner only.
 - **Delete:** denied for everyone, so the app has no account deletion.
 

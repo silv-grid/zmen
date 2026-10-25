@@ -10,7 +10,7 @@ const {
   assertSucceeds,
   assertFails,
 } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, deleteDoc, setLogLevel } = require('firebase/firestore');
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, setLogLevel } = require('firebase/firestore');
 
 // Expected PERMISSION_DENIED writes would otherwise flood the output.
 setLogLevel('silent');
@@ -260,4 +260,73 @@ describe('any other path is denied', () => {
       await assertFails(setDoc(doc(db, p), { v: 2 }));
     });
   }
+});
+
+describe('users avatarId (ELE-116)', () => {
+  const ref = (db) => doc(db, `users/${ALICE}`);
+  const ALL_IDS = Array.from({ length: 12 }, (_, i) => `char-${String(i + 1).padStart(2, '0')}`);
+
+  it('owner can set every allow-listed avatarId', async () => {
+    await seed(SEED);
+    for (const id of ALL_IDS) {
+      await assertSucceeds(updateDoc(ref(verified(ALICE)), { avatarId: id }));
+    }
+  });
+
+  it('owner can create own doc with a valid avatarId', async () => {
+    await assertSucceeds(setDoc(ref(unverified(ALICE)), { ...userDoc(ALICE), avatarId: 'char-05' }));
+  });
+
+  it('owner cannot create own doc with an invalid avatarId', async () => {
+    await assertFails(setDoc(ref(unverified(ALICE)), { ...userDoc(ALICE), avatarId: 'nope' }));
+  });
+
+  for (const [label, value] of [
+    ['an unknown id', 'char-13'],
+    ['char-00', 'char-00'],
+    ['an empty string', ''],
+    ['a number', 1],
+    ['null', null],
+    ['a list', ['char-01']],
+  ]) {
+    it(`owner cannot set avatarId to ${label}`, async () => {
+      await seed(SEED);
+      await assertFails(updateDoc(ref(verified(ALICE)), { avatarId: value }));
+    });
+  }
+
+  it('owner can clear avatarId by deleting the field', async () => {
+    await seed({ ...SEED, [`users/${ALICE}`]: { ...userDoc(ALICE), avatarId: 'char-01' } });
+    await assertSucceeds(updateDoc(ref(verified(ALICE)), { avatarId: deleteField() }));
+  });
+
+  it('owner can change avatarId together with displayName, age, address in one write', async () => {
+    await seed(SEED);
+    await assertSucceeds(
+      updateDoc(ref(verified(ALICE)), {
+        displayName: 'New Name',
+        age: '30',
+        address: 'Manila',
+        avatarId: 'char-07',
+        updatedAt: new Date(),
+      }),
+    );
+  });
+
+  it('an invalid avatarId rejects the whole combined write', async () => {
+    await seed(SEED);
+    await assertFails(
+      updateDoc(ref(verified(ALICE)), { displayName: 'New Name', age: '30', avatarId: 'bad' }),
+    );
+  });
+
+  it('a doc without avatarId (old data) can still be updated', async () => {
+    await seed(SEED);
+    await assertSucceeds(updateDoc(ref(verified(ALICE)), { address: 'Cebu' }));
+  });
+
+  it('other user cannot set avatarId on someone else', async () => {
+    await seed(SEED);
+    await assertFails(updateDoc(ref(verified(BOB)), { avatarId: 'char-01' }));
+  });
 });
