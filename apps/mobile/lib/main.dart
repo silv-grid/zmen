@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'core/router/auth_gate.dart';
 import 'core/services/app_services.dart';
 import 'core/services/facility_actions.dart';
+import 'core/services/session_address_lookup.dart';
 import 'core/theme/theme.dart';
 import 'core/widgets/phone_frame.dart';
+import 'data/repositories/auth_repository.dart';
 import 'data/repositories/pro_assessment_repository.dart';
 import 'data/services/firebase_status.dart';
 import 'features/doctor/domain/facility_repository.dart';
@@ -36,7 +38,10 @@ class _ZmenAppState extends State<ZmenApp> {
   final UriLauncher _uriLauncher = AppServices.createRealUriLauncher();
   final ProAssessmentRepository _assessmentRepository =
       AppServices.createRealAssessmentRepository();
-  final AddressLookup _addressLookup = AppServices.createRealAddressLookup();
+  final AddressLookup _addressLookup = SessionAddressLookup(
+    AppServices.createRealAddressLookup(),
+    sessionKey: () => AuthRepository().currentUser?.uid,
+  );
 
   @override
   Widget build(BuildContext context) {

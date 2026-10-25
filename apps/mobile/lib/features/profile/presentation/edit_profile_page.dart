@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/services/app_services.dart';
+import '../../../core/services/session_address_lookup.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -68,6 +69,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
   /// The user changed the address text, so a lookup result must not replace it.
   /// Set for any change, even one that leaves the field empty again.
   bool _addressTouched = false;
+
+  /// A lookup is running; the address field says so until it ends or the user
+  /// types.
+  bool _lookingUp = false;
 
   /// The address text the page itself last put in the field.
   String _addressSeen = '';
@@ -161,7 +166,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   /// Pre-fills an empty address from the device location (ELE-103): only when
   /// permission is already granted (never asked for here), once per open, and
   /// only into a field the user has not touched. Every failure is silent:
-  /// the field stays editable and Save works as before.
+  /// the field stays editable and Save works as before. The app asks the
+  /// geocoder once per session (ELE-112); later opens reuse its answer.
   Future<void> _prefillAddress() async {
     if (_lookupStarted || !_canPrefill) return;
     _lookupStarted = true;
@@ -170,9 +176,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
       final location = services.locationService;
       if (await location.status() != LocationStatus.granted) return;
       if (!_canPrefill) return;
-      final position = await location.current();
-      if (!_canPrefill) return;
-      final result = await services.addressLookup.addressFor(position);
+      final lookup = services.addressLookup;
+      final kept = lookup is SessionAddressLookup ? lookup.settled : null;
+      if (kept == null) {
+        setState(() => _lookingUp = true);
+      }
+      final result = kept ?? await lookup.addressFor(await location.current());
       if (!_canPrefill) return;
       if (result case AddressFound(:final address)) {
         _addressSeen = address;
@@ -183,6 +192,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
       }
     } catch (_) {
       // No fix, no permission change, no answer: manual entry still works.
+    } finally {
+      if (mounted && _lookingUp) setState(() => _lookingUp = false);
     }
   }
 
@@ -300,6 +311,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
           multiline: true,
           keyboardType: TextInputType.streetAddress,
           enabled: !_saving,
+          helperText: _lookingUp && !_addressTouched
+              ? 'Finding your address...'
+              : null,
         ),
         const SizedBox(height: AppSpacing.md),
         PrimaryButton(
