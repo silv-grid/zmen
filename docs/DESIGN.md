@@ -199,6 +199,7 @@ Rule from the product owner: **follow `SCORING.md` and show only what is present
 | D9 | Privacy copy claims AES-256, HIPAA, 60-second erasure, on-device processing | **Drop the claims.** Build the PNG layout, but remove every claim the app does not fulfil (AES-256, HIPAA, 60-second erasure, on-device processing, "never uploaded", audits, cartridges). Keep the true statements: scan photos are sent to the AI server for analysis and not stored; only derived numbers are saved; location is sent to OpenStreetMap to find facilities |
 | D10 | Distances in miles | km (region: Philippines) |
 | D11 | Home trend charts label points (dates under the first and middle point, values on the last and out-of-range points) | **User decision, phone test 2026-10-25 (ELE-113):** no per-point labels. A left value axis shows 2-4 round ticks (step of 1, 2 or 5 times a power of ten) and always the WHO reference value. The x axis has no labels |
+| D12 | Home "Sperm Concentration" trend card: title, value and status pill on one row, about 54 px between title and value | **User decision 2026-10-26 (ELE-123):** the design type is about 20% smaller than ours, so at full size the row cannot hold the gap. When the title fits on one line but would sit under 30 px from the value, the status pill drops below the value, right-aligned. The pH card keeps its one-row layout |
 
 ## 8. Estimated values
 
