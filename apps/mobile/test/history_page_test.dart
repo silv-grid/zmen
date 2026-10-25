@@ -371,7 +371,6 @@ void main() {
       expect(subscriptions, 2);
     });
 
-
     testWidgets('an error after data keeps the data and shows a notice', (
       tester,
     ) async {
@@ -409,10 +408,11 @@ void main() {
       expect(find.byKey(const Key('app-notice-error')), findsNothing);
     });
 
-    testWidgets('device kit section and both footer sentences', (tester) async {
+    testWidgets('both footer sentences and no device kit section', (
+      tester,
+    ) async {
       await _pump(tester);
-      expect(find.text('Zmen Device Kit Results'), findsOneWidget);
-      expect(find.textContaining('No device kit results'), findsOneWidget);
+      expect(find.textContaining('Device Kit'), findsNothing);
       expect(
         find.textContaining('Screening support only, not a diagnosis'),
         findsOneWidget,
@@ -421,26 +421,16 @@ void main() {
         find.textContaining('Always consult a certified urologist'),
         findsOneWidget,
       );
-      // The device kit section sits above the footer.
-      expect(
-        tester.getTopLeft(find.text('Zmen Device Kit Results')).dy,
-        lessThan(
-          tester.getTopLeft(find.textContaining('Screening support only')).dy,
-        ),
-      );
     });
 
-    testWidgets('empty state keeps the footer and the kit section', (
-      tester,
-    ) async {
+    testWidgets('empty state keeps the footer', (tester) async {
       await _pump(tester, stream: () => Stream.value(const []));
-      expect(find.text('Zmen Device Kit Results'), findsOneWidget);
+      expect(find.textContaining('Device Kit'), findsNothing);
       expect(
         find.textContaining('Screening support only, not a diagnosis'),
         findsOneWidget,
       );
     });
-
     testWidgets('View report opens the entry', (tester) async {
       HistoryEntry? opened;
       await _pump(tester, onOpen: (e) => opened = e);

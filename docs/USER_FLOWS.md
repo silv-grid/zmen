@@ -63,7 +63,7 @@ Settings pass none.
 | `ViscosityTestPage` | `F_ViscosityTestPage` | Phase three, **optional** |
 | `FinishedTestPage` | `H_FinishedTestPage` | Persists the assessment |
 | `TestResultPage` | `I_TestResultPage` | ZMEN Analysis Report |
-| `HistoryPage` | `HistoryPage` | App results / device kit results |
+| `HistoryPage` | `HistoryPage` | App results |
 | `HistoryDetailPage` | `History_TestResult_Page` | A past result reopened as its full report |
 | `AccountSettingsPage` | `ProfilePage` | Profile card + settings list |
 | `EditProfilePage` | `EditProfile_Page` | Username, age, address |
@@ -145,7 +145,6 @@ HomePage  Previous Tests preview (limit 4)
          → tap a row → HistoryDetailPage
               fetch pro_assessments/{sourceId}
               → TestResultPage, dated when the test was taken
-       Zmen Device Kit Results   ← always empty; no hardware sync exists
 ```
 
 A history entry stores only a summary; the measured values live in the
