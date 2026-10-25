@@ -21,8 +21,8 @@ class MainShell extends StatefulWidget {
 
   /// Selects the Care tab from outside the shell (the Settings row, a report's
   /// Find action), optionally on [filter]. The shell keeps one Care page alive,
-  /// so this reuses it rather than pushing a second copy (ELE-110). Does
-  /// A debug build asserts when no shell is mounted; release does nothing.
+  /// so this reuses it rather than pushing a second copy (ELE-110). A debug build
+  /// asserts when no shell is mounted; release does nothing.
   static void openCare({FacilityFilter? filter}) {
     assert(
       _MainShellState._active != null,

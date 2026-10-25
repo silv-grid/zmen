@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zmen_mobile/core/services/session_address_lookup.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'package:zmen_mobile/data/repositories/fake_address_lookup.dart';
@@ -37,6 +38,16 @@ class _FailingLocation extends FakeLocationService {
   @override
   Future<({double lat, double lon})> current() async =>
       throw TimeoutException('no fix');
+}
+
+class _CountingLocation extends FakeLocationService {
+  int fixes = 0;
+
+  @override
+  Future<({double lat, double lon})> current() {
+    fixes++;
+    return super.current();
+  }
 }
 
 class _ThrowingLookup implements AddressLookup {
@@ -286,5 +297,141 @@ void main() {
     );
     await _settle(tester);
     expect((h.lookup as FakeAddressLookup).calls, 1);
+  });
+
+  group('progress hint (ELE-112)', () {
+    const hint = 'Finding your address...';
+
+    testWidgets('shows while the lookup runs and goes with the result', (
+      tester,
+    ) async {
+      final lookup = _GatedLookup();
+      final h = _Harness(lookup: lookup);
+      await h.pump(tester);
+      expect(find.text(hint), findsOneWidget);
+      expect(_addressText(tester), isEmpty);
+      lookup.pending.single.complete(const AddressFound('Found Street'));
+      await _settle(tester);
+      expect(find.text(hint), findsNothing);
+      expect(_addressText(tester), 'Found Street');
+    });
+
+    testWidgets('goes when the lookup fails', (tester) async {
+      final lookup = _GatedLookup();
+      final h = _Harness(lookup: lookup);
+      await h.pump(tester);
+      expect(find.text(hint), findsOneWidget);
+      lookup.pending.single.complete(
+        const AddressUnavailable(AddressFailure.timeout),
+      );
+      await _settle(tester);
+      expect(find.text(hint), findsNothing);
+    });
+
+    testWidgets('goes when the user types, and the field stays editable', (
+      tester,
+    ) async {
+      final lookup = _GatedLookup();
+      final h = _Harness(lookup: lookup);
+      await h.pump(tester);
+      expect(find.text(hint), findsOneWidget);
+      await tester.enterText(_address(), 'Mine');
+      await tester.pump();
+      expect(find.text(hint), findsNothing);
+      expect(_addressText(tester), 'Mine');
+    });
+
+    testWidgets('never shows when no lookup will run', (tester) async {
+      final h = _Harness(
+        location: FakeLocationService(status: LocationStatus.denied),
+      );
+      await h.pump(tester);
+      expect(find.text(hint), findsNothing);
+      final saved = _Harness(load: _saved);
+      await saved.pump(tester);
+      expect(find.text(hint), findsNothing);
+    });
+
+    testWidgets('exposes loading semantics', (tester) async {
+      final lookup = _GatedLookup();
+      final h = _Harness(lookup: lookup);
+      await h.pump(tester);
+      expect(find.bySemanticsLabel(hint), findsOneWidget);
+    });
+  });
+
+  group('one lookup per app session (ELE-112)', () {
+    Future<void> reopen(WidgetTester tester, _Harness h) async {
+      h.navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      // Only the profile load; nothing else may be awaited for the fill.
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    testWidgets('reopening reuses the result: no extra fix or call, instant', (
+      tester,
+    ) async {
+      final inner = FakeAddressLookup();
+      final location = _CountingLocation();
+      final h = _Harness(
+        location: location,
+        lookup: SessionAddressLookup(inner),
+      );
+      await h.pump(tester);
+      expect(_addressText(tester), 'Test Street, Manila');
+      await reopen(tester, h);
+      expect(_addressText(tester), 'Test Street, Manila');
+      await reopen(tester, h);
+      expect(_addressText(tester), 'Test Street, Manila');
+      expect(inner.calls, 1);
+      expect(location.fixes, 1);
+      expect(find.text('Finding your address...'), findsNothing);
+      expect(h.saved, isEmpty);
+    });
+
+    testWidgets('a reused result never replaces what the user typed', (
+      tester,
+    ) async {
+      final h = _Harness(lookup: SessionAddressLookup(FakeAddressLookup()));
+      await h.pump(tester);
+      await reopen(tester, h);
+      await tester.enterText(_address(), 'Mine');
+      await tester.pump();
+      expect(_addressText(tester), 'Mine');
+    });
+
+    testWidgets('a failed lookup is not retried on reopen', (tester) async {
+      final inner = FakeAddressLookup(
+        const AddressUnavailable(AddressFailure.offline),
+      );
+      final location = _CountingLocation();
+      final h = _Harness(
+        location: location,
+        lookup: SessionAddressLookup(inner),
+      );
+      await h.pump(tester);
+      await reopen(tester, h);
+      await reopen(tester, h);
+      expect(inner.calls, 1);
+      expect(location.fixes, 1);
+      expect(_addressText(tester), isEmpty);
+      expect(find.text('Finding your address...'), findsNothing);
+    });
+
+    testWidgets(
+      'reopening while the first lookup runs does not start another',
+      (tester) async {
+        final inner = _GatedLookup();
+        final h = _Harness(lookup: SessionAddressLookup(inner));
+        await h.pump(tester);
+        await reopen(tester, h);
+        expect(inner.calls, 1);
+        inner.pending.single.complete(const AddressFound('Found Street'));
+        await _settle(tester);
+        expect(_addressText(tester), 'Found Street');
+      },
+    );
   });
 }

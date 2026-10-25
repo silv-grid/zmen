@@ -1,14 +1,16 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
-import '../../../data/services/firebase_status.dart';
 import '../../../core/router/main_shell.dart';
 import '../../help/presentation/help_page.dart';
 import '../../legal/presentation/privacy_terms_page.dart';
 import 'edit_profile_page.dart';
+import 'profile_avatar.dart';
+import 'profile_summary.dart';
+
+export 'profile_summary.dart' show profileInitials;
 
 /// Matches `ui/main/Account Settings.png`: profile card, three grouped
 /// sections, then Log Out. Photo (initials placeholder instead), Patient ID,
@@ -29,7 +31,9 @@ final _softShadow = <BoxShadow>[
 /// This page is the Settings tab root, so its back arrow only appears when it
 /// has been pushed.
 class AccountSettingsPage extends StatelessWidget {
-  const AccountSettingsPage({super.key, this.auth});
+  const AccountSettingsPage({super.key, this.auth, this.profileNameStream});
+
+  final Stream<String?>? profileNameStream;
 
   /// Lets a test supply the signed-in user; defaults to the real repository.
   final AuthRepository? auth;
@@ -39,8 +43,6 @@ class AccountSettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = (auth ?? AuthRepository()).currentUser;
-
     return Scaffold(
       // As the Settings tab root there is nothing to pop. Dropping the
       // leading slot keeps the title on the page gutter instead of behind an
@@ -63,9 +65,8 @@ class AccountSettingsPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _ProfileCard(
-                uid: user?.uid,
-                fallbackName: user?.displayName,
-                email: user?.email,
+                auth: auth,
+                nameStream: profileNameStream,
                 onEdit: () => _open(context, const EditProfilePage()),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -156,61 +157,25 @@ class _SettingsGroup extends StatelessWidget {
   }
 }
 
-/// Up to two upper-case letters from the username, else the email's first
-/// letter, else null (the avatar then shows a person icon).
-@visibleForTesting
-String? profileInitials(String? name, String? email) {
-  final words = (name ?? '')
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((w) => w.isNotEmpty);
-  if (words.isNotEmpty) {
-    return words.take(2).map(_firstChar).join().toUpperCase();
-  }
-  final mail = (email ?? '').trim();
-  return mail.isEmpty ? null : _firstChar(mail).toUpperCase();
-}
-
-/// The first code point, so an emoji's surrogate pair is never split.
-String _firstChar(String s) => String.fromCharCode(s.runes.first);
-
-String? _blankToNull(String? s) => (s == null || s.trim().isEmpty) ? null : s;
-
 class _ProfileCard extends StatelessWidget {
   const _ProfileCard({
-    required this.uid,
-    required this.fallbackName,
-    required this.email,
+    required this.auth,
+    required this.nameStream,
     required this.onEdit,
   });
 
-  final String? uid;
-  final String? fallbackName;
-  final String? email;
+  final AuthRepository? auth;
+  final Stream<String?>? nameStream;
   final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
-    final id = uid;
-    if (id == null || !FirebaseStatus.isReady) {
-      return ProfileCardContent(
-        name: _blankToNull(fallbackName),
-        email: email,
-        onEdit: onEdit,
-      );
-    }
-    // While the profile loads, or if it fails, the signed-in account's own
-    // name and email are shown, so the card never flashes a placeholder.
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(id)
-          .snapshots(),
-      builder: (context, snapshot) => ProfileCardContent(
-        name:
-            _blankToNull(snapshot.data?.data()?['displayName'] as String?) ??
-            _blankToNull(fallbackName),
-        email: email,
+    return ProfileSummaryBuilder(
+      auth: auth,
+      nameStream: nameStream,
+      builder: (context, summary) => ProfileCardContent(
+        name: summary.name,
+        email: summary.email,
         onEdit: onEdit,
       ),
     );
@@ -236,10 +201,10 @@ class ProfileCardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mail = _blankToNull(email);
-    final main = _blankToNull(name) ?? mail;
+    final mail = blankToNull(email);
+    final main = blankToNull(name) ?? mail;
     // With no username the email is already the main line.
-    final sub = _blankToNull(name) == null ? null : mail;
+    final sub = blankToNull(name) == null ? null : mail;
 
     return AppCard(
       shadows: _softShadow,
@@ -248,7 +213,7 @@ class ProfileCardContent extends StatelessWidget {
         children: [
           Row(
             children: [
-              _AvatarPlaceholder(initials: profileInitials(name, email)),
+              ProfileAvatar(initials: profileInitials(name, email)),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -292,38 +257,6 @@ class ProfileCardContent extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _AvatarPlaceholder extends StatelessWidget {
-  const _AvatarPlaceholder({required this.initials});
-
-  final String? initials;
-
-  static const double size = 60;
-
-  @override
-  Widget build(BuildContext context) {
-    const color = AppColors.onSurface;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: context.zmen.primarySoft,
-        shape: BoxShape.circle,
-      ),
-      child: initials == null
-          ? const Icon(Icons.person_outline, size: 28, color: color)
-          : Text(
-              initials!,
-              style: AppTypography.titleSmall.copyWith(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
-            ),
     );
   }
 }

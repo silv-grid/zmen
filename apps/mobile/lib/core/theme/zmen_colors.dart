@@ -46,7 +46,7 @@ class ZmenColors extends ThemeExtension<ZmenColors> {
   /// Log Out button background.
   final Color errorSoft;
 
-  /// Call a Doctor icon background (est.).
+  /// Soft tertiary icon background (est.).
   final Color tertiaryContainerSoft;
 
   /// pH trend line and dot.

@@ -6,8 +6,9 @@ import '../../../core/services/app_services.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/history_entry.dart';
-import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
+import '../../profile/presentation/profile_avatar.dart';
+import '../../profile/presentation/profile_summary.dart';
 import '../../test/presentation/start_test_page.dart';
 import 'home_data.dart';
 import 'trend_card.dart';
@@ -22,13 +23,17 @@ enum _Load { loading, data, error }
 /// The data sources are injectable so tests need no Firebase: [historyStream]
 /// is called once on mount and again on Retry, [fillMetrics] resolves an entry
 /// that predates the stored metric fields (`DESIGN.md` §7 D7), [userName] and
-/// [clock] replace the signed-in user and the device clock.
+/// [clock] replace the signed-in user and the device clock. Name and avatar
+/// come from the shared profile summary, the same one Settings shows;
+/// [userName] is only its fallback and [profileNameStream] replaces the
+/// Firestore profile.
 class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
     this.historyStream,
     this.fillMetrics,
     this.userName,
+    this.profileNameStream,
     this.clock,
     this.onOpenCare,
     this.onOpenHistory,
@@ -38,6 +43,7 @@ class HomePage extends StatefulWidget {
   final Stream<List<HistoryEntry>> Function()? historyStream;
   final Future<HistoryEntry> Function(HistoryEntry entry)? fillMetrics;
   final String? userName;
+  final Stream<String?>? profileNameStream;
   final DateTime Function()? clock;
 
   /// Switches the shell to the Care tab. Without it, Consult a Doctor does
@@ -114,10 +120,7 @@ class _HomePageState extends State<HomePage> {
   void _subscribe() {
     _subscription?.cancel();
     final stream = (widget.historyStream ?? _defaultStream)();
-    _subscription = stream.listen(
-      _onEntries,
-      onError: _onError,
-    );
+    _subscription = stream.listen(_onEntries, onError: _onError);
   }
 
   /// With earlier data on screen the data stays and a notice offers Retry
@@ -209,7 +212,6 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final now = _now;
     final entries = _display;
-    final name = widget.userName ?? AuthRepository().currentUser?.displayName;
     final phEntries = latestWith(entries, (e) => e.phLevel);
     final concEntries = latestWith(entries, (e) => e.spermConcentration);
     final hasHistory = _load == _Load.data && entries.isNotEmpty;
@@ -227,10 +229,14 @@ class _HomePageState extends State<HomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _Header(
-                greeting: greetingFor(now),
-                name: name == null || name.isEmpty ? 'User' : name,
-                onAvatar: widget.onOpenSettings,
+              ProfileSummaryBuilder(
+                fallbackName: widget.userName,
+                nameStream: widget.profileNameStream,
+                builder: (context, summary) => _Header(
+                  greeting: greetingFor(now),
+                  summary: summary,
+                  onAvatar: widget.onOpenSettings,
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
               WeekStrip(
@@ -253,10 +259,7 @@ class _HomePageState extends State<HomePage> {
                 StaleDataLine(onRetry: _retry, busy: _retrying),
               ],
               const SizedBox(height: AppSpacing.xl),
-              _Actions(
-                onTest: _startTest,
-                onConsult: widget.onOpenCare,
-              ),
+              _Actions(onTest: _startTest, onConsult: widget.onOpenCare),
               if (_load == _Load.loading) ...[
                 const SizedBox(height: AppSpacing.xl),
                 const _Skeleton(height: 230),
@@ -295,12 +298,12 @@ class _HomePageState extends State<HomePage> {
 class _Header extends StatelessWidget {
   const _Header({
     required this.greeting,
-    required this.name,
+    required this.summary,
     required this.onAvatar,
   });
 
   final String greeting;
-  final String name;
+  final ProfileSummary summary;
   final VoidCallback? onAvatar;
 
   @override
@@ -314,15 +317,7 @@ class _Header extends StatelessWidget {
           child: GestureDetector(
             key: const Key('home-avatar'),
             onTap: onAvatar,
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: const BoxDecoration(
-                color: AppColors.onSurface,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.person, color: Colors.white),
-            ),
+            child: ProfileAvatar(initials: summary.initials, size: 48),
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -337,7 +332,7 @@ class _Header extends StatelessWidget {
                 ),
               ),
               Text(
-                name,
+                summary.title ?? 'User',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.body.copyWith(
@@ -388,10 +383,7 @@ class _LastCheck extends StatelessWidget {
 }
 
 class _Actions extends StatelessWidget {
-  const _Actions({
-    required this.onTest,
-    required this.onConsult,
-  });
+  const _Actions({required this.onTest, required this.onConsult});
 
   final VoidCallback onTest;
   final VoidCallback? onConsult;
