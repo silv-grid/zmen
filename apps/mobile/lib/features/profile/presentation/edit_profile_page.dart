@@ -88,6 +88,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
   /// The user picked (or cleared) a character, so a retry load keeps it.
   bool _avatarChosen = false;
 
+  /// The last load failed, so the stored details are unknown and a save would
+  /// overwrite them (avatar, age, address). Cleared by a successful Retry.
+  bool _loadFailed = false;
+
   /// The address lookup runs at most once per open (contract, ELE-103).
   bool _lookupStarted = false;
 
@@ -170,15 +174,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _email.text = data.email ?? '';
     if (!_avatarChosen) _avatarId = parseAvatarId(data.avatarId);
 
-    setState(() => _loading = false);
+    setState(() {
+      _loading = false;
+      _loadFailed = data.loadFailed;
+    });
     // Non-blocking: the fields stay editable under the notice.
     if (data.loadFailed) {
-      showAppNotice(
-        context,
-        'Could not load your saved details.',
-        actionLabel: 'Retry',
-        onAction: _load,
-      );
+      _showLoadFailedNotice();
       return;
     }
     // A failed load leaves the saved address unknown, and filling over it on
@@ -232,9 +234,21 @@ class _EditProfilePageState extends State<EditProfilePage> {
     });
   }
 
+  void _showLoadFailedNotice() => showAppNotice(
+    context,
+    'Could not load your saved details.',
+    actionLabel: 'Retry',
+    onAction: _load,
+  );
+
   Future<void> _save() async {
     // A second tap before the rebuild disables the button must not save twice.
     if (_saving) return;
+    // Unknown stored details: saving would clear or overwrite them.
+    if (_loadFailed) {
+      _showLoadFailedNotice();
+      return;
+    }
     final route = ModalRoute.of(context);
     hideAppNotice(context);
     setState(() => _saving = true);

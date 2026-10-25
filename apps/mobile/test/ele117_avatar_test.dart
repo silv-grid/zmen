@@ -273,6 +273,64 @@ void main() {
     }
   });
 
+  group('a failed load never lets Save overwrite stored details', () {
+    Future<_RecordingRepository> pumpFailingLoad(WidgetTester tester) async {
+      final repo = _seeded(avatarId: 'char-03');
+      var loads = 0;
+      await _setView(tester, const Size(393, 1200), 1.0);
+      await tester.pumpWidget(
+        _app(
+          EditProfilePage(
+            profileRepository: repo,
+            uid: _uid,
+            loadProfile: () async {
+              loads++;
+              if (loads == 1) throw StateError('offline');
+              final p = await repo.load(_uid);
+              return EditProfileData(
+                name: p!.displayName,
+                age: p.age,
+                address: p.address,
+                avatarId: p.avatarId,
+              );
+            },
+            saveProfile: (d) => repo.save(
+              _uid,
+              displayName: d.name,
+              age: d.age,
+              address: d.address,
+              avatarId: d.avatarId,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Marcus Vance');
+      await tester.pump();
+      return repo;
+    }
+
+    testWidgets('Save after a failed load writes nothing and offers Retry', (
+      tester,
+    ) async {
+      final repo = await pumpFailingLoad(tester);
+      await _save(tester);
+      expect(repo.saves, isEmpty);
+      expect(find.text('Could not load your saved details.'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+    });
+
+    testWidgets('after a successful Retry, Save keeps the stored avatar', (
+      tester,
+    ) async {
+      final repo = await pumpFailingLoad(tester);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      await _save(tester);
+      expect(repo.saves, ['char-03']);
+    });
+  });
+
   group('Home and Settings show the character without a restart', () {
     Future<void> savePaw(WidgetTester tester, _RecordingRepository repo) async {
       Navigator.of(tester.element(find.byType(Scaffold).first)).push(
