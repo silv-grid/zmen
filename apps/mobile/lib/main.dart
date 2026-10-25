@@ -9,6 +9,7 @@ import 'data/repositories/pro_assessment_repository.dart';
 import 'data/services/firebase_status.dart';
 import 'features/doctor/domain/facility_repository.dart';
 import 'features/doctor/domain/location_service.dart';
+import 'features/profile/domain/address_lookup.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,6 +36,7 @@ class _ZmenAppState extends State<ZmenApp> {
   final UriLauncher _uriLauncher = AppServices.createRealUriLauncher();
   final ProAssessmentRepository _assessmentRepository =
       AppServices.createRealAssessmentRepository();
+  final AddressLookup _addressLookup = AppServices.createRealAddressLookup();
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +50,7 @@ class _ZmenAppState extends State<ZmenApp> {
         locationService: _locationService,
         uriLauncher: _uriLauncher,
         assessmentRepository: _assessmentRepository,
+        addressLookup: _addressLookup,
         child: PhoneFrame(child: child ?? const SizedBox.shrink()),
       ),
       home: const AuthGate(),

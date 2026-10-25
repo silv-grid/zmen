@@ -2,11 +2,13 @@ import 'package:flutter/widgets.dart';
 import 'package:zmen_mobile/core/services/app_services.dart';
 import 'package:zmen_mobile/core/services/facility_actions.dart';
 import 'package:zmen_mobile/data/models/history_entry.dart';
+import 'package:zmen_mobile/data/repositories/fake_address_lookup.dart';
 import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
 import 'package:zmen_mobile/data/repositories/pro_assessment_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_repository.dart';
 import 'package:zmen_mobile/features/doctor/domain/location_service.dart';
+import 'package:zmen_mobile/features/profile/domain/address_lookup.dart';
 
 /// Records the URIs the app tries to open instead of launching them.
 /// [result] is what the launch reports; [throwOnLaunch] simulates a platform
@@ -85,11 +87,17 @@ Widget withFakeServices(
   LocationService? location,
   UriLauncher? uriLauncher,
   ProAssessmentRepository? assessments,
+  AddressLookup? addressLookup,
 }) => AppServices(
   facilityRepository: repository ?? FakeFacilityRepository(),
   locationService: location ?? FakeLocationService(),
   uriLauncher: uriLauncher ?? RecordingUriLauncher().call,
   assessmentRepository: assessments ?? FakeProAssessmentRepository(),
+  // Finds nothing by default, so a granted fake location never pre-fills a
+  // profile address in a test that is not about it.
+  addressLookup:
+      addressLookup ??
+      FakeAddressLookup(const AddressUnavailable(AddressFailure.noResult)),
   child: child,
 );
 
