@@ -8,6 +8,7 @@ import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 import 'package:zmen_mobile/features/kit/presentation/buy_kit_page.dart';
 
+import 'helpers/effective_text_size.dart';
 import 'helpers/fake_app_services.dart';
 
 /// ELE-101 QA: the Home "Buy Testing Kit" tile is disabled and BuyKitPage is
@@ -134,21 +135,27 @@ void main() {
 
   for (final width in const [393.0, 320.0]) {
     for (final scale in const [1.0, 1.5, 2.0]) {
-      testWidgets('one-line title, no overflow at $width wide, text $scale', (
-        tester,
-      ) async {
+      testWidgets('title fits the tile at full size, no overflow at $width '
+          'wide, text $scale', (tester) async {
         await _pump(tester, width: width, scale: scale);
         expect(tester.takeException(), isNull);
         final title = tester.getRect(find.text('Buy Testing Kit'));
         final tile = tester.getRect(_tile);
         expect(tile.contains(title.topLeft), isTrue);
         expect(tile.contains(title.bottomRight), isTrue);
-        // One line of the 15 pt title, whatever the scale (FittedBox shrinks).
-        expect(title.height, lessThan(15 * scale * 1.6));
-        final text = tester.renderObject<RenderBox>(
-          find.text('Buy Testing Kit'),
+        // ELE-122: the title wraps instead of shrinking (no FittedBox), so it
+        // never drops below its natural size. The one-line check at 393 x1.0
+        // lives in ele122_action_tile_title_test.dart (bundled fonts; Ahem is
+        // wider).
+        expect(
+          effectiveTextSize(
+            tester,
+            find.text('Buy Testing Kit'),
+            baseSize: 15,
+            scale: scale,
+          ),
+          greaterThanOrEqualTo(15 * scale - 0.01),
         );
-        expect(text.size.height, lessThan(15 * scale * 1.6));
         // The subtitle fits inside the tile as well.
         final sub = tester.getRect(find.text('Coming soon'));
         expect(tile.contains(sub.bottomRight), isTrue);

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
@@ -25,6 +27,9 @@ class BottomNav extends StatelessWidget {
   /// How far the FAB rises above the bar.
   static const fabRise = 3.0;
 
+  /// Smallest gap kept on each side of a label when the tabs size to them.
+  static const _tabPadding = 4.0;
+
   static const _items = [
     (icon: Icons.home_outlined, active: Icons.home, label: 'Home'),
     (icon: Icons.history_outlined, active: Icons.history, label: 'History'),
@@ -41,7 +46,19 @@ class BottomNav extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
+    // Equal tabs while every label fits its tab. At large text the widest
+    // label ("Settings") outgrows an equal share beside the FAB, so the tabs
+    // share the row in proportion to their labels instead of breaking a word.
+    final labelWidths = [
+      for (final item in _items) _labelWidth(context, item.label),
+    ];
+    final equal = MediaQuery.sizeOf(context).width;
+    final needsRoom =
+        labelWidths.reduce(math.max) + _tabPadding * 2 >
+        (equal - fabSize - AppSpacing.md) / _items.length;
+
     Widget tab(int i) => Expanded(
+      flex: needsRoom ? ((labelWidths[i] + _tabPadding * 2) * 100).round() : 1,
       child: _NavItem(
         icon: _items[i].icon,
         activeIcon: _items[i].active,
@@ -99,6 +116,30 @@ class BottomNav extends StatelessWidget {
   }
 }
 
+/// Width of the bold (widest) form of [label] at the current text scale.
+double _labelWidth(BuildContext context, String label) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: label,
+      style: _labelStyle(Colors.black, selected: true),
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}
+
+TextStyle _labelStyle(Color color, {required bool selected}) => TextStyle(
+  fontFamily: AppTypography.bodyFamily,
+  fontSize: 11,
+  height: 1.2,
+  color: color,
+  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+);
+
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.icon,
@@ -135,13 +176,9 @@ class _NavItem extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               label,
-              style: TextStyle(
-                fontFamily: AppTypography.bodyFamily,
-                fontSize: 11,
-                height: 1.2,
-                color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
+              maxLines: 1,
+              softWrap: false,
+              style: _labelStyle(color, selected: selected),
             ),
           ],
         ),
