@@ -26,6 +26,29 @@ class StatusPill extends StatelessWidget {
 
   final StatusPillSize size;
 
+  static String _defaultText(StatusKind kind) => switch (kind) {
+    StatusKind.normal => 'Normal',
+    StatusKind.bphFlagged => 'BPH Flagged',
+    StatusKind.unknown => 'Unknown',
+  };
+
+  /// The width of a [StatusPillSize.compact] pill at the current text size,
+  /// so a parent can decide whether it fits beside other content.
+  double compactWidth(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label ?? _defaultText(kind),
+        style: AppTypography.button.copyWith(fontSize: 11),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width + 16;
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;

@@ -84,14 +84,34 @@ class TrendCard extends StatelessWidget {
   final String title;
   final Color color;
   final String latest;
-  final Widget pill;
+  final StatusPill pill;
   final String legend;
   final Widget chart;
+
+  static final _titleStyle = AppTypography.titleSmall.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+  );
+  static final _valueStyle = AppTypography.titleSmall.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+  );
+
+  static double _textWidth(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final stackPill = MediaQuery.textScalerOf(context).scale(15) > 17;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -102,47 +122,7 @@ class TrendCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                // Scales down instead of wrapping: the longest word would
-                // otherwise break in two on a narrow, enlarged screen.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    title,
-                    style: AppTypography.titleSmall.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                  ),
-                ),
-              ),
-              Text(
-                latest,
-                style: AppTypography.titleSmall.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              // At the default text size the pill shares the title's row. A
-              // larger size would squeeze the title into a few characters, so
-              // the pill drops to its own line instead.
-              if (!stackPill) ...[const SizedBox(width: AppSpacing.xs), pill],
-            ],
-          ),
-          if (stackPill) ...[
-            const SizedBox(height: AppSpacing.xxs),
-            Align(alignment: Alignment.centerRight, child: pill),
-          ],
+          _header(context),
           const SizedBox(height: AppSpacing.xs),
           Row(
             children: [
@@ -162,6 +142,87 @@ class TrendCard extends StatelessWidget {
           chart,
         ],
       ),
+    );
+  }
+
+  /// Dot and title, the latest value, and the status pill. The title wraps
+  /// between words at its natural size and never breaks inside a word. If its
+  /// longest word does not fit beside the value and pill, the pill drops
+  /// below; if it still does not fit beside the value, the value and pill
+  /// both drop below the title.
+  Widget _header(BuildContext context) {
+    final dot = Container(
+      width: 12,
+      height: 12,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+    final titleText = Text(title, style: _titleStyle, maxLines: 2);
+    final valueText = Text(latest, style: _valueStyle);
+    const gap = AppSpacing.xs;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final longestWord = title
+            .split(' ')
+            .map((w) => _textWidth(context, w, _titleStyle))
+            .reduce((a, b) => a > b ? a : b);
+        final beside =
+            constraints.maxWidth -
+            (12 + gap) -
+            _textWidth(context, latest, _valueStyle) -
+            gap;
+        final pillWidth = pill.compactWidth(context);
+
+        if (beside - pillWidth - gap >= longestWord) {
+          return Row(
+            children: [
+              dot,
+              const SizedBox(width: gap),
+              Expanded(child: titleText),
+              valueText,
+              const SizedBox(width: gap),
+              pill,
+            ],
+          );
+        }
+        if (beside >= longestWord) {
+          return Column(
+            children: [
+              Row(
+                children: [
+                  dot,
+                  const SizedBox(width: gap),
+                  Expanded(child: titleText),
+                  valueText,
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Align(alignment: Alignment.centerRight, child: pill),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            Row(
+              children: [
+                dot,
+                const SizedBox(width: gap),
+                Expanded(child: titleText),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: gap,
+                runSpacing: AppSpacing.xxs,
+                children: [valueText, pill],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
