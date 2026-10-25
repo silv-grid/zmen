@@ -41,6 +41,35 @@ class PillButton extends StatelessWidget {
 
   bool get _inert => onPressed == null || loading;
 
+  /// 20 px at the default text size. Large text gets less so a label has
+  /// room to wrap instead of being cut.
+  static double horizontalPadding(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(14) > 16
+      ? AppSpacing.sm
+      : AppSpacing.lg;
+
+  /// The width a pill needs to show [label] on one line at its natural size
+  /// at the current text size, with a leading or trailing icon if [hasIcon].
+  /// Lets a parent choose a layout where the label fits, instead of relying on
+  /// the label scaling down.
+  static double naturalWidth(
+    BuildContext context,
+    String label, {
+    bool hasIcon = false,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: AppTypography.button),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width +
+        2 * horizontalPadding(context) +
+        (hasIcon ? 20 + AppSpacing.xs : 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final pressed = Color.alphaBlend(
@@ -76,7 +105,9 @@ class PillButton extends StatelessWidget {
               ],
               Flexible(
                 // A single word cannot wrap between words, so it would break
-                // inside the word. It scales down to fit instead.
+                // inside the word. Parents pick a layout where it fits at its
+                // natural size (see `naturalWidth`); scaling down is only a
+                // last-resort safety net.
                 child: label.contains(' ')
                     ? text
                     : FittedBox(fit: BoxFit.scaleDown, child: text),
@@ -100,12 +131,8 @@ class PillButton extends StatelessWidget {
             FilledButton.styleFrom(
               foregroundColor: foreground,
               disabledForegroundColor: foreground,
-              // 20 px at the default text size. Large text gets less so a
-              // label has room to wrap instead of being cut.
               padding: EdgeInsets.symmetric(
-                horizontal: MediaQuery.textScalerOf(context).scale(14) > 16
-                    ? AppSpacing.sm
-                    : AppSpacing.lg,
+                horizontal: horizontalPadding(context),
                 vertical: AppSpacing.xs,
               ),
               minimumSize: const Size(0, height),
