@@ -6,10 +6,13 @@ import 'package:zmen_mobile/data/models/history_entry.dart';
 import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 
 import 'helpers/fake_app_services.dart';
+import 'helpers/bundled_fonts.dart';
 import 'helpers/text_lines.dart';
 
 /// ELE-108: the "Today" headline must never break inside the word.
 void main() {
+  setUpAll(loadBundledFonts);
+
   for (final c in [
     (width: 320.0, scale: 1.5),
     (width: 320.0, scale: 1.0),
