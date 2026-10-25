@@ -6,7 +6,6 @@ import 'package:zmen_mobile/data/models/history_entry.dart';
 import 'package:zmen_mobile/features/home/presentation/trend_card.dart';
 
 import 'helpers/bundled_fonts.dart';
-import 'helpers/text_lines.dart';
 
 HistoryEntry _entry() => HistoryEntry(
   id: 'a',
