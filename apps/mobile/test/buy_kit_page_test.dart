@@ -6,6 +6,7 @@ import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 import 'package:zmen_mobile/features/kit/presentation/buy_kit_page.dart';
 
+import 'helpers/effective_text_size.dart';
 import 'helpers/fake_app_services.dart';
 
 Future<void> _pumpHome(WidgetTester tester) async {
@@ -78,7 +79,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the title stays on one line at 393 and under large text', (
+  testWidgets('the title keeps its size at 393 and under large text', (
     tester,
   ) async {
     for (final scale in const [1.0, 1.5, 2.0]) {
@@ -106,14 +107,26 @@ void main() {
       await tester.pump();
       final title = tester.getRect(find.text('Buy Testing Kit'));
       final tile = tester.getRect(
-        find.ancestor(
-          of: find.text('Buy Testing Kit'),
-          matching: find.byType(Material),
-        ).first,
+        find
+            .ancestor(
+              of: find.text('Buy Testing Kit'),
+              matching: find.byType(Material),
+            )
+            .first,
       );
       expect(tester.takeException(), isNull, reason: 'scale $scale');
-      // A single line is far shorter than two lines of the 15 pt title.
-      expect(title.height, lessThan(15 * scale * 1.6), reason: 'scale $scale');
+      // ELE-122: wraps instead of shrinking, so the size never drops. The
+      // one-line check at 393 x1.0 is in ele122_action_tile_title_test.dart.
+      expect(
+        effectiveTextSize(
+          tester,
+          find.text('Buy Testing Kit'),
+          baseSize: 15,
+          scale: scale,
+        ),
+        greaterThanOrEqualTo(15 * scale - 0.01),
+        reason: 'scale $scale',
+      );
       expect(tile.contains(title.topLeft), isTrue);
       expect(tile.contains(title.bottomRight), isTrue);
     }
@@ -127,9 +140,9 @@ void main() {
         theme: AppTheme.light,
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const BuyKitPage()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const BuyKitPage())),
             child: const Text('open'),
           ),
         ),
