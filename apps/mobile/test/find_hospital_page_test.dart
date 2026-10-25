@@ -616,7 +616,11 @@ void main() {
       await _load(tester, _page());
       await tester.ensureVisible(_cardOf('node/2'));
       await tester.pump();
-      await tester.tap(_cardOf('node/2'));
+      // Top-left of the card (the type icon), clear of the buttons, which fill
+      // the card centre when they stack.
+      await tester.tapAt(
+        tester.getTopLeft(_cardOf('node/2')) + const Offset(30, 30),
+      );
       await tester.pump(const Duration(milliseconds: 100));
       expect(_selectedMark('node/2'), findsOneWidget);
       expect(find.byType(HospitalDetailsSheet), findsNothing);
@@ -661,7 +665,11 @@ void main() {
       await _load(tester, _page());
       await tester.ensureVisible(_cardOf('node/2'));
       await tester.pump();
-      await tester.tap(_cardOf('node/2'));
+      // Top-left of the card (the type icon), clear of the buttons, which fill
+      // the card centre when they stack.
+      await tester.tapAt(
+        tester.getTopLeft(_cardOf('node/2')) + const Offset(30, 30),
+      );
       await tester.pump(const Duration(milliseconds: 100));
       expect(_selectedMark('node/2'), findsOneWidget);
       await _tapChip(tester, 'Fertility');

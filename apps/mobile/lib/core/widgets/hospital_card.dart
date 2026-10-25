@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/theme.dart';
 import 'app_card.dart';
 import 'icon_circle.dart';
+import 'pill_button.dart';
 import 'primary_button.dart';
 import 'tonal_button.dart';
 
@@ -97,26 +98,51 @@ class HospitalCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              if (phone != null) ...[
-                Expanded(
-                  child: TonalButton(
-                    label: 'Call',
-                    icon: Icons.call_outlined,
-                    onPressed: onCall,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-              ],
-              Expanded(
-                child: PrimaryButton(
-                  label: 'Directions',
-                  icon: Icons.directions_outlined,
-                  onPressed: onDirections,
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final call = phone == null
+                  ? null
+                  : TonalButton(
+                      label: 'Call',
+                      icon: Icons.call_outlined,
+                      onPressed: onCall,
+                    );
+              final directions = PrimaryButton(
+                label: 'Directions',
+                icon: Icons.directions_outlined,
+                onPressed: onDirections,
+              );
+              if (call == null) return directions;
+
+              // Side by side only while both labels fit at their natural
+              // size; otherwise stack them rather than shrink a label.
+              final half = (constraints.maxWidth - AppSpacing.sm) / 2;
+              final fits =
+                  PillButton.naturalWidth(context, 'Call', hasIcon: true) <=
+                      half &&
+                  PillButton.naturalWidth(
+                        context,
+                        'Directions',
+                        hasIcon: true,
+                      ) <=
+                      half;
+              if (!fits) {
+                return Column(
+                  children: [
+                    call,
+                    const SizedBox(height: AppSpacing.xs),
+                    directions,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: call),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: directions),
+                ],
+              );
+            },
           ),
         ],
       ),

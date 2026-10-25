@@ -11,6 +11,7 @@ import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
 import 'package:zmen_mobile/features/test/presentation/start_test_page.dart';
 
+import 'helpers/bundled_fonts.dart';
 import 'helpers/fake_app_services.dart';
 
 /// Thursday 1 October 2026, morning: the day in `ui/main/Home.png`.
@@ -85,6 +86,8 @@ Color? _circleColor(WidgetTester tester, String key) {
 }
 
 void main() {
+  setUpAll(loadBundledFonts);
+
   group('header and calendar', () {
     testWidgets('greets by time of day with the user name', (tester) async {
       await _pump(tester);

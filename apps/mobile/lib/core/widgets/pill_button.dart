@@ -41,11 +41,50 @@ class PillButton extends StatelessWidget {
 
   bool get _inert => onPressed == null || loading;
 
+  /// 20 px at the default text size. Large text gets less so a label has
+  /// room to wrap instead of being cut.
+  static double horizontalPadding(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(14) > 16
+      ? AppSpacing.sm
+      : AppSpacing.lg;
+
+  /// The width a pill needs to show [label] on one line at its natural size
+  /// at the current text size, with a leading or trailing icon if [hasIcon].
+  /// Lets a parent choose a layout where the label fits, instead of relying on
+  /// the label scaling down.
+  static double naturalWidth(
+    BuildContext context,
+    String label, {
+    bool hasIcon = false,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: AppTypography.button),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width +
+        2 * horizontalPadding(context) +
+        (hasIcon ? 20 + AppSpacing.xs : 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final pressed = Color.alphaBlend(
       Colors.black.withValues(alpha: 0.08),
       background,
+    );
+
+    final text = Text(
+      label,
+      // Two lines, not an ellipsis: a larger text size must not hide the
+      // action's name.
+      maxLines: label.contains(' ') ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      style: AppTypography.button.copyWith(color: foreground),
     );
 
     final content = loading
@@ -65,15 +104,13 @@ class PillButton extends StatelessWidget {
                 const SizedBox(width: AppSpacing.xs),
               ],
               Flexible(
-                child: Text(
-                  label,
-                  // Two lines, not an ellipsis: a larger text size must not hide
-                  // the action's name.
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.button.copyWith(color: foreground),
-                ),
+                // A single word cannot wrap between words, so it would break
+                // inside the word. Parents pick a layout where it fits at its
+                // natural size (see `naturalWidth`); scaling down is only a
+                // last-resort safety net.
+                child: label.contains(' ')
+                    ? text
+                    : FittedBox(fit: BoxFit.scaleDown, child: text),
               ),
               if (icon != null && iconTrailing) ...[
                 const SizedBox(width: AppSpacing.xs),
@@ -94,12 +131,8 @@ class PillButton extends StatelessWidget {
             FilledButton.styleFrom(
               foregroundColor: foreground,
               disabledForegroundColor: foreground,
-              // 20 px at the default text size. Large text gets less so a
-              // label has room to wrap instead of being cut.
               padding: EdgeInsets.symmetric(
-                horizontal: MediaQuery.textScalerOf(context).scale(14) > 16
-                    ? AppSpacing.sm
-                    : AppSpacing.lg,
+                horizontal: horizontalPadding(context),
                 vertical: AppSpacing.xs,
               ),
               minimumSize: const Size(0, height),
