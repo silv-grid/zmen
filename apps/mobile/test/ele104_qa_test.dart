@@ -165,12 +165,14 @@ void main() {
     expect(find.text('Ada'), findsOneWidget);
     expect(nested.popped, isEmpty);
     expect(_save(tester).onPressed, isNotNull);
-    // Editing clears the message; the retry succeeds and pops exactly once.
+    // ELE-107: the message is a notice, not field text, so editing leaves it
+    // up; the next save clears it, succeeds and pops exactly once.
     await tester.enterText(_field('Username'), 'Ada L');
     await tester.pump();
-    expect(find.text('Sign in again.'), findsNothing);
+    expect(find.text('Sign in again.'), findsOneWidget);
     await tester.tap(find.text('Save Changes'));
     await tester.pumpAndSettle();
+    expect(find.text('Sign in again.'), findsNothing);
     expect(calls, 2);
     expect(nested.popped, ['edit']);
     expect(find.text('Profile page'), findsOneWidget);

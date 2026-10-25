@@ -56,6 +56,9 @@ void showAppNotice(
 
   final scheme = Theme.of(context).colorScheme;
   final isError = kind == AppNoticeKind.error;
+  // At a large text size the action drops under the message instead of
+  // squeezing it into a narrow column beside the close icon.
+  final largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
   final foreground = isError
       ? scheme.onErrorContainer
       : scheme.onInverseSurface;
@@ -76,6 +79,7 @@ void showAppNotice(
       ),
       duration: Duration(seconds: actionLabel == null ? 5 : 8),
       dismissDirection: DismissDirection.horizontal,
+      actionOverflowThreshold: largeText ? 0.1 : 0.25,
       showCloseIcon: true,
       persist: false,
       closeIconColor: foreground,

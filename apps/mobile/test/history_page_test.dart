@@ -371,6 +371,44 @@ void main() {
       expect(subscriptions, 2);
     });
 
+
+    testWidgets('an error after data keeps the data and shows a notice', (
+      tester,
+    ) async {
+      final first = StreamController<List<HistoryEntry>>();
+      addTearDown(first.close);
+      var subscriptions = 0;
+      await _pump(
+        tester,
+        stream: () {
+          subscriptions++;
+          return subscriptions == 1 ? first.stream : Stream.value(_entries);
+        },
+      );
+      first.add(_entries);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Thu, Oct 1'), findsOneWidget);
+      first.addError(StateError('boom'));
+      await tester.pump();
+      await tester.pump();
+      // The earlier data stays; no card replaces it.
+      expect(find.text('Thu, Oct 1'), findsOneWidget);
+      expect(find.text('Could not load your history'), findsNothing);
+      expect(find.byKey(const Key('app-notice-error')), findsOneWidget);
+      expect(find.text('Could not refresh your history.'), findsOneWidget);
+      expect(find.textContaining('boom'), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Retry'));
+      await tester.pump();
+      await tester.pump();
+      expect(subscriptions, 2);
+      expect(find.text('Thu, Oct 1'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('app-notice-error')), findsNothing);
+    });
+
     testWidgets('device kit section and both footer sentences', (tester) async {
       await _pump(tester);
       expect(find.text('Zmen Device Kit Results'), findsOneWidget);

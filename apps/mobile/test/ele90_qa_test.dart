@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,6 +75,7 @@ class _Script implements FacilityRepository {
 }
 
 Finder _card() => find.byKey(const Key('facility-error-card'));
+Finder _notice() => find.byKey(const Key('app-notice-error'));
 Finder _spinner() => find.descendant(
   of: _card(),
   matching: find.byType(CircularProgressIndicator),
@@ -131,7 +133,8 @@ Future<_Script> _resultsThenError(
   await _tapText(tester, 'Search this area');
   expect(_cards(), findsNWidgets(2));
   await _tapText(tester, 'Search this area');
-  expect(_card(), findsOneWidget);
+  expect(_card(), findsNothing);
+  expect(_notice(), findsOneWidget);
   expect(_cards(), findsNWidgets(2));
   return repo;
 }
@@ -149,70 +152,72 @@ class _RetryService extends FakeLocationService {
 }
 
 void main() {
+  // ELE-107: with earlier results on screen a failed search is a notice with
+  // Retry; the results stay and no error card replaces them.
   group('ELE-90 QA: Find a Hospital with earlier results', () {
-    testWidgets('Retry keeps the results and the card with a busy button', (
+    Future<void> tapRetry(WidgetTester tester) async {
+      // The notice slides in first; the action cannot be hit mid-animation.
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Retry'));
+      await tester.pump();
+    }
+
+    testWidgets('Retry keeps the results, refetches and hides the notice', (
       tester,
     ) async {
       final slow = Completer<List<Facility>>();
       final repo = await _resultsThenError(tester, [slow]);
-      final before = tester.getSize(_card());
-      expect(find.text('Retry'), findsOneWidget);
-
-      await tester.tap(find.text('Retry'));
-      await tester.pump();
+      await tapRetry(tester);
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(repo.calls, 3);
-      expect(_card(), findsOneWidget);
-      expect(_spinner(), findsOneWidget);
-      expect(find.text('Retry'), findsNothing);
+      expect(_notice(), findsNothing);
+      expect(_card(), findsNothing);
       expect(_cards(), findsNWidgets(2));
       expect(_skeleton(), findsNothing);
-      expect(tester.getSize(_card()), before);
       slow.complete(_facilities);
       await _settle(tester);
     });
 
-    testWidgets('a successful retry removes the card and keeps the list', (
+    testWidgets('a successful retry leaves the list and no notice', (
       tester,
     ) async {
       final slow = Completer<List<Facility>>();
       await _resultsThenError(tester, [slow]);
-      await tester.tap(find.text('Retry'));
-      await tester.pump();
+      await tapRetry(tester);
       slow.complete(_facilities);
       await _settle(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(_notice(), findsNothing);
       expect(_card(), findsNothing);
-      expect(find.text('Retry'), findsNothing);
       expect(_cards(), findsNWidgets(2));
     });
 
-    testWidgets('a failed retry keeps the list and brings Retry back', (
+    testWidgets('a failed retry keeps the list and shows the notice again', (
       tester,
     ) async {
       final slow = Completer<List<Facility>>();
       await _resultsThenError(tester, [slow]);
-      await tester.tap(find.text('Retry'));
-      await tester.pump();
+      await tapRetry(tester);
       slow.completeError(
         const FacilityException(FacilityErrorKind.timeout, 't'),
       );
       await _settle(tester);
-      expect(_card(), findsOneWidget);
-      expect(_spinner(), findsNothing);
-      expect(find.text('Retry'), findsOneWidget);
-      expect(find.text('Taking too long'), findsOneWidget);
+      // The first notice is still leaving; the new one queues behind it.
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(_card(), findsNothing);
+      expect(_notice(), findsOneWidget);
+      expect(find.text('The facility search timed out.'), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, 'Retry'), findsOneWidget);
       expect(_cards(), findsNWidgets(2));
     });
 
     testWidgets('Retry twice in a row issues one request', (tester) async {
       final slow = Completer<List<Facility>>();
       final repo = await _resultsThenError(tester, [slow]);
-      await tester.tap(find.text('Retry'));
-      await tester.pump();
-      await tester.tap(_spinner(), warnIfMissed: false);
-      await tester.pump();
+      await tapRetry(tester);
       await tester.tap(
-        find.byKey(const Key('facility-error-card')),
+        find.widgetWithText(SnackBarAction, 'Retry'),
         warnIfMissed: false,
       );
       await tester.pump();
@@ -221,7 +226,7 @@ void main() {
       await _settle(tester);
     });
 
-    testWidgets('Search this area after an error clears the card at once', (
+    testWidgets('Search this area after an error clears the notice at once', (
       tester,
     ) async {
       final slow = Completer<List<Facility>>();
@@ -230,46 +235,29 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Search this area'));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(repo.calls, 3);
-      expect(_card(), findsNothing);
+      expect(_notice(), findsNothing);
       expect(find.text('Retry'), findsNothing);
       expect(_cards(), findsNWidgets(2));
       slow.complete(_facilities);
       await _settle(tester);
-      expect(_card(), findsNothing);
+      expect(_notice(), findsNothing);
       expect(_cards(), findsNWidgets(2));
     });
 
-    testWidgets('the busy button is inert and exposes label and disabled', (
+    testWidgets('the notice Retry is a labelled button for a screen reader', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      final slow = Completer<List<Facility>>();
-      await _resultsThenError(tester, [slow]);
-      await tester.tap(find.text('Retry'));
-      await tester.pump();
+      await _resultsThenError(tester, [Completer<List<Facility>>()]);
+      await tester.pump(const Duration(milliseconds: 400));
       final data = tester
-          .getSemantics(
-            find.descendant(of: _card(), matching: find.byType(FilledButton)),
-          )
+          .getSemantics(find.widgetWithText(SnackBarAction, 'Retry'))
           .getSemanticsData();
-      // Recorded for the report: what a screen reader gets while busy.
-      // ignore: avoid_print
-      print(
-        'busy button semantics: label="${data.label}" '
-        'enabled=${data.flagsCollection.isEnabled} '
-        'button=${data.flagsCollection.isButton}',
-      );
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.descendant(of: _card(), matching: find.byType(FilledButton)),
-            )
-            .onPressed,
-        isNull,
-      );
-      slow.complete(_facilities);
-      await _settle(tester);
+      expect(data.label, contains('Retry'));
+      expect(data.flagsCollection.isButton, isTrue);
+      expect(data.flagsCollection.isEnabled, Tristate.isTrue);
       handle.dispose();
     });
   });

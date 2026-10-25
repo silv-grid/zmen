@@ -82,9 +82,15 @@ class _HomePageState extends State<HomePage> {
 
   bool _subscribed = false;
 
+  ScaffoldMessengerState? _messenger;
+
+  /// The refresh-failed notice is up, so the next snapshot should clear it.
+  bool _noticeShown = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
     // Not initState: AppServices is an inherited widget. Subscribed once.
     if (_subscribed) return;
     _subscribed = true;
@@ -93,6 +99,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    if (_noticeShown) hideAppNoticeAfterDispose(_messenger);
     _subscription?.cancel();
     super.dispose();
   }
@@ -102,9 +109,24 @@ class _HomePageState extends State<HomePage> {
     final stream = (widget.historyStream ?? _defaultStream)();
     _subscription = stream.listen(
       _onEntries,
-      onError: (Object _) {
-        if (mounted) setState(() => _load = _Load.error);
-      },
+      onError: _onError,
+    );
+  }
+
+  /// With earlier data on screen the data stays and a notice offers Retry
+  /// (ELE-107); with none, the error card takes the page.
+  void _onError(Object _) {
+    if (!mounted) return;
+    if (_entries.isEmpty) {
+      setState(() => _load = _Load.error);
+      return;
+    }
+    _noticeShown = true;
+    showAppNotice(
+      context,
+      'Could not refresh your history.',
+      actionLabel: 'Retry',
+      onAction: _retry,
     );
   }
 
@@ -112,12 +134,21 @@ class _HomePageState extends State<HomePage> {
       _repository.watchHistory(limit: _historyLimit);
 
   void _retry() {
-    setState(() => _load = _Load.loading);
+    _clearNotice();
+    // Earlier data stays visible while the new subscription connects.
+    if (_entries.isEmpty) setState(() => _load = _Load.loading);
     _subscribe();
+  }
+
+  void _clearNotice() {
+    if (!_noticeShown) return;
+    _noticeShown = false;
+    hideAppNotice(context);
   }
 
   void _onEntries(List<HistoryEntry> entries) {
     if (!mounted) return;
+    _clearNotice();
     setState(() {
       _entries = entries;
       _load = _Load.data;

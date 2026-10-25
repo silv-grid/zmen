@@ -268,6 +268,33 @@ void main() {
     expect(box.right, lessThanOrEqualTo(320));
   });
 
+  testWidgets('the action moves under the message at a large text size', (
+    tester,
+  ) async {
+    Future<double> threshold(double scale) async {
+      await tester.pumpWidget(
+        _app(
+          (c) => showAppNotice(
+            c,
+            'Could not refresh your history.',
+            actionLabel: 'Retry',
+            onAction: () {},
+          ),
+          scale: scale,
+        ),
+      );
+      await tester.tap(find.text('show'));
+      await tester.pump();
+      final value = tester.widget<SnackBar>(find.byType(SnackBar))
+          .actionOverflowThreshold!;
+      await tester.pumpWidget(const SizedBox());
+      return value;
+    }
+
+    expect(await threshold(1.0), 0.25);
+    expect(await threshold(1.5), lessThan(0.25));
+  });
+
   testWidgets('hideAppNotice clears it so the same message can return', (
     tester,
   ) async {
