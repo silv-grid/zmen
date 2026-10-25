@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zmen_mobile/core/router/main_shell.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'package:zmen_mobile/data/models/history_entry.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/history/presentation/history_detail_page.dart';
-import 'package:zmen_mobile/features/history/presentation/history_page.dart';
 
 import 'helpers/fake_app_services.dart';
 
@@ -31,7 +31,7 @@ Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
 
 void main() {
   testWidgets(
-    'History -> View report -> Find Nearby Urologists starts on Urology',
+    'History -> View report -> Find Nearby Urologists opens Care on Urology',
     (tester) async {
       tester.view.physicalSize = const Size(393, 2200);
       tester.view.devicePixelRatio = 1.0;
@@ -56,9 +56,11 @@ void main() {
             child ?? const SizedBox.shrink(),
             assessments: repository,
           ),
-          home: HistoryPage(clock: () => DateTime(2026, 10, 1, 9, 30)),
+          home: const MainShell(),
         ),
       );
+      await tester.pump();
+      await tester.tap(find.text('History').last);
       await tester.pump();
       await tester.pump();
 

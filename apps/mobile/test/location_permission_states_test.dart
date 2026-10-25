@@ -1,7 +1,7 @@
 // ELE-55: the four location states (granted, denied, permanently denied,
-// services off) on both pages that use the LocationGate, plus the transitions
+// services off) on the page that uses the LocationGate, plus the transitions
 // out of the blocked states. location_gate_test.dart covers the gate alone;
-// this file covers it as wired into Find a Hospital and Call a Doctor
+// this file covers it as wired into Find a Hospital
 // (docs/contracts/hospitals.md §4).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +11,6 @@ import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_repository.dart';
 import 'package:zmen_mobile/features/doctor/domain/location_service.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 
 import 'helpers/stub_tile_provider.dart';
@@ -221,138 +220,6 @@ void main() {
 
       expect(_panel, findsNothing);
       expect(find.text('Permission Test Hospital'), findsWidgets);
-      expect(repo.queries, hasLength(1));
-    });
-  });
-
-  group('Call a Doctor', () {
-    Future<void> pumpPage(
-      WidgetTester tester,
-      FakeLocationService location,
-      _CountingRepository repo,
-    ) async {
-      tester.view.physicalSize = const Size(393, 1400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: CallDoctorPage(
-            facilityRepository: repo,
-            locationService: location,
-            tileProvider: StubTileProvider(),
-          ),
-        ),
-      );
-      await settle(tester);
-    }
-
-    final doctorRow = find.byKey(const Key('doctor-row-node/21'));
-    final dialerInPanel = find.descendant(
-      of: _panel,
-      matching: find.byKey(const Key('dialer-button')),
-    );
-
-    testWidgets('granted: nearby doctors, no panel', (tester) async {
-      final repo = _CountingRepository();
-      await pumpPage(tester, FakeLocationService(), repo);
-
-      expect(_panel, findsNothing);
-      expect(doctorRow, findsOneWidget);
-      expect(find.text('Permission Test Doctor'), findsOneWidget);
-      // Only doctors are listed, not the hospital in the same results.
-      expect(find.text('Permission Test Hospital'), findsNothing);
-      expect(repo.queries, hasLength(1));
-    });
-
-    for (final b in _blocked) {
-      testWidgets('${b.status.name}: panel, action, dialer, no doctors', (
-        tester,
-      ) async {
-        final repo = _CountingRepository();
-        final service = FakeLocationService(status: b.status);
-        await pumpPage(tester, service, repo);
-
-        expect(_panel, findsOneWidget);
-        _expectOnlyAction(b);
-        expect(dialerInPanel, findsOneWidget);
-        expect(doctorRow, findsNothing);
-        expect(find.byKey(const Key('hospital-row')), findsOneWidget);
-        expect(repo.queries, isEmpty);
-        expect(_totalCalls(service), 0);
-      });
-
-      testWidgets('${b.status.name}: "${b.action}" calls only its method', (
-        tester,
-      ) async {
-        final repo = _CountingRepository();
-        final service = FakeLocationService(status: b.status);
-        await pumpPage(tester, service, repo);
-
-        await tester.tap(find.text(b.action));
-        await settle(tester);
-
-        expect(b.calls(service), 1);
-        expect(_totalCalls(service), 1);
-        expect(_panel, findsOneWidget);
-        expect(repo.queries, isEmpty);
-      });
-    }
-
-    testWidgets('granting after denial loads the doctors', (tester) async {
-      final repo = _CountingRepository();
-      final service = FakeLocationService(
-        status: LocationStatus.denied,
-        statusAfterRequest: LocationStatus.granted,
-      );
-      await pumpPage(tester, service, repo);
-      expect(doctorRow, findsNothing);
-
-      await tester.tap(find.text('Allow location'));
-      await settle(tester);
-
-      expect(service.requestCount, 1);
-      expect(_panel, findsNothing);
-      expect(doctorRow, findsOneWidget);
-      expect(find.byKey(const Key('dialer-button')), findsOneWidget);
-      expect(repo.queries, hasLength(1));
-      expect(repo.queries.single.lat, service.position.lat);
-    });
-
-    testWidgets('refused again moves the panel to Open app settings', (
-      tester,
-    ) async {
-      final repo = _CountingRepository();
-      final service = FakeLocationService(
-        status: LocationStatus.denied,
-        statusAfterRequest: LocationStatus.deniedForever,
-      );
-      await pumpPage(tester, service, repo);
-
-      await tester.tap(find.text('Allow location'));
-      await settle(tester);
-
-      _expectOnlyAction(_blocked[1]);
-      expect(dialerInPanel, findsOneWidget);
-      expect(repo.queries, isEmpty);
-    });
-
-    testWidgets('turning location services on and returning loads doctors', (
-      tester,
-    ) async {
-      final repo = _CountingRepository();
-      final service = FakeLocationService(status: LocationStatus.servicesOff);
-      await pumpPage(tester, service, repo);
-      await tester.tap(find.text('Open location settings'));
-      await settle(tester);
-      expect(service.openLocationSettingsCount, 1);
-
-      service.currentStatus = LocationStatus.granted;
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await settle(tester);
-
-      expect(_panel, findsNothing);
-      expect(doctorRow, findsOneWidget);
       expect(repo.queries, hasLength(1));
     });
   });

@@ -5,7 +5,6 @@ import 'package:zmen_mobile/core/theme/theme.dart';
 import 'helpers/fake_app_services.dart';
 import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'package:zmen_mobile/data/repositories/auth_repository.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/help/presentation/help_page.dart';
 import 'package:zmen_mobile/features/legal/presentation/privacy_terms_page.dart';
@@ -26,7 +25,9 @@ Future<void> _pump(WidgetTester tester, {bool asPushedRoute = false}) async {
       builder: (context) => Scaffold(
         body: TextButton(
           onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => AccountSettingsPage(auth: _signedIn())),
+            MaterialPageRoute(
+              builder: (_) => AccountSettingsPage(auth: _signedIn()),
+            ),
           ),
           child: const Text('open'),
         ),
@@ -212,9 +213,7 @@ void main() {
       }
     });
 
-    testWidgets('Privacy & Terms uses the same icon tone as Call a Doctor', (
-      tester,
-    ) async {
+    testWidgets('Privacy & Terms uses the soft icon tone', (tester) async {
       await _pump(tester);
 
       IconCircleTone toneOf(String title) => tester
@@ -226,7 +225,7 @@ void main() {
           )
           .tone;
       await tester.ensureVisible(find.text('Privacy & Terms'));
-      expect(toneOf('Privacy & Terms'), toneOf('Call a Doctor'));
+      expect(toneOf('Privacy & Terms'), IconCircleTone.soft);
     });
 
     testWidgets('groups the rows into the three sections', (tester) async {
@@ -240,7 +239,6 @@ void main() {
         expect(find.text(header), findsOneWidget, reason: header);
       }
       for (final title in [
-        'Call a Doctor',
         'Find a Hospital & Clinics',
         'Help & Guides',
         'Testing Kit Instructions',
@@ -305,31 +303,23 @@ void main() {
         expect(find.byType(EditProfilePage), findsOneWidget);
       });
 
-      testWidgets('Call a Doctor opens CallDoctorPage', (tester) async {
+      testWidgets('there is no Call a Doctor entry', (tester) async {
         await _pump(tester);
-        await _tapRow(tester, 'Call a Doctor');
-        expect(find.byType(CallDoctorPage), findsOneWidget);
-        expect(
-          tester
-              .widget<CallDoctorPage>(find.byType(CallDoctorPage))
-              .screeningContext,
-          isNull,
-        );
+        expect(find.text('Call a Doctor'), findsNothing);
       });
 
-      testWidgets('Find a Hospital & Clinics opens FindHospitalPage', (
-        tester,
-      ) async {
-        await _pump(tester);
-        await _tapRow(tester, 'Find a Hospital & Clinics', settle: false);
-        expect(find.byType(FindHospitalPage), findsOneWidget);
-        expect(
-          tester
-              .widget<FindHospitalPage>(find.byType(FindHospitalPage))
-              .screeningContext,
-          isNull,
-        );
-      });
+      testWidgets(
+        'Find a Hospital & Clinics pushes no page and needs a shell',
+        (tester) async {
+          // The shell owns the Care tab (ELE-110); the row selects it. See
+          // ele110_care_entry_test.dart for the tab switch.
+          await _pump(tester);
+          await _tapRow(tester, 'Find a Hospital & Clinics');
+          // No shell is mounted here, so a debug build asserts.
+          expect(tester.takeException(), isA<AssertionError>());
+          expect(find.byType(FindHospitalPage), findsNothing);
+        },
+      );
 
       testWidgets('Help & Guides opens HelpPage', (tester) async {
         await _pump(tester);

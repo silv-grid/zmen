@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/router/main_shell.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/core/widgets/hospital_details_sheet.dart';
-import 'package:zmen_mobile/core/widgets/primary_button.dart';
 import 'package:zmen_mobile/data/models/history_entry.dart';
 import 'package:zmen_mobile/data/repositories/auth_repository.dart';
 import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
@@ -16,7 +15,6 @@ import 'package:zmen_mobile/features/auth/presentation/verify_email_screen.dart'
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_repository.dart';
 import 'package:zmen_mobile/features/doctor/domain/location_service.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/help/presentation/help_page.dart';
 import 'package:zmen_mobile/features/history/presentation/history_detail_page.dart';
@@ -149,22 +147,14 @@ const _nearby = <Facility>[
   ),
 ];
 
-Widget _doctors({
+Widget _hospitals({
   LocationStatus status = LocationStatus.granted,
   FacilityRepository? repository,
-}) => CallDoctorPage(
+}) => FindHospitalPage(
   facilityRepository: repository ?? FakeFacilityRepository(facilities: _nearby),
   locationService: FakeLocationService(status: status),
   tileProvider: StubTileProvider(),
-  onOpenDialer: () {},
 );
-
-Widget _hospitals({LocationStatus status = LocationStatus.granted}) =>
-    FindHospitalPage(
-      facilityRepository: FakeFacilityRepository(facilities: _nearby),
-      locationService: FakeLocationService(status: status),
-      tileProvider: StubTileProvider(),
-    );
 
 final _cases = <_Case>[
   _c('login', () => const LoginPage(), pushed: false),
@@ -265,26 +255,6 @@ final _cases = <_Case>[
   ),
   _c('privacy and terms', () => const PrivacyTermsPage()),
   _c('help', () => const HelpPage()),
-  _c('call a doctor', _doctors),
-  _c('call a doctor (denied)', () => _doctors(status: LocationStatus.denied)),
-  _c(
-    'call a doctor (denied forever)',
-    () => _doctors(status: LocationStatus.deniedForever),
-  ),
-  _c(
-    'call a doctor (services off)',
-    () => _doctors(status: LocationStatus.servicesOff),
-  ),
-  _c(
-    'call a doctor (empty)',
-    () => _doctors(repository: FakeFacilityRepository.empty()),
-  ),
-  _c(
-    'call a doctor (fetch error)',
-    () => _doctors(
-      repository: FakeFacilityRepository.failing(FacilityErrorKind.network),
-    ),
-  ),
   _c('find a hospital', _hospitals),
   _c(
     'find a hospital (denied)',
@@ -297,6 +267,16 @@ final _cases = <_Case>[
   _c(
     'find a hospital (services off)',
     () => _hospitals(status: LocationStatus.servicesOff),
+  ),
+  _c(
+    'find a hospital (empty)',
+    () => _hospitals(repository: FakeFacilityRepository.empty()),
+  ),
+  _c(
+    'find a hospital (fetch error)',
+    () => _hospitals(
+      repository: FakeFacilityRepository.failing(FacilityErrorKind.network),
+    ),
   ),
 ];
 
@@ -484,38 +464,6 @@ void main() {
     });
   });
 
-  group('Call a Doctor permission panel', () {
-    testWidgets('puts an outlined dialer under the primary grant button', (
-      tester,
-    ) async {
-      await _pumpCase(
-        tester,
-        _c(
-          'call a doctor (denied)',
-          () => _doctors(status: LocationStatus.denied),
-        ),
-        const Size(393, 1000),
-        textScale: 1.0,
-      );
-      final panel = find.byKey(const Key('location-permission-panel'));
-      Finder inPanel(Finder f) => find.descendant(of: panel, matching: f);
-      final primary = inPanel(find.byType(PrimaryButton));
-      expect(primary, findsNWidgets(2));
-      final grant = tester.getTopLeft(primary.first).dy;
-      final dialer = find.byKey(const Key('dialer-button'));
-      expect(inPanel(dialer), findsOneWidget);
-      expect(grant, lessThan(tester.getTopLeft(dialer).dy));
-      // Outlined: a white pill with a border, not the filled primary.
-      final shape = tester
-          .widget<FilledButton>(
-            find.descendant(of: dialer, matching: find.byType(FilledButton)),
-          )
-          .style!
-          .shape!
-          .resolve({});
-      expect((shape as StadiumBorder).side, isNot(BorderSide.none));
-    });
-  });
   group('browse mode and week strip', () {
     for (final size in _sizes.entries) {
       for (final scale in [1.0, 1.3]) {

@@ -8,7 +8,6 @@ import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_repository.dart';
 import 'package:zmen_mobile/features/doctor/domain/location_service.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/location_gate.dart';
 
@@ -380,8 +379,8 @@ void main() {
     });
   });
 
-  group('ELE-90 QA: Call a Doctor', () {
-    testWidgets('a successful retry shows the doctors and drops the card', (
+  group('ELE-90 QA: Find a Hospital with no earlier results', () {
+    testWidgets('a successful retry shows the facilities and drops the card', (
       tester,
     ) async {
       final slow = Completer<List<Facility>>();
@@ -392,7 +391,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
-          home: CallDoctorPage(
+          home: FindHospitalPage(
             facilityRepository: repo,
             locationService: FakeLocationService(),
             tileProvider: StubTileProvider(),
@@ -410,8 +409,7 @@ void main() {
       slow.complete(const [_doctor]);
       await tester.pumpAndSettle();
       expect(_card(), findsNothing);
-      expect(find.byKey(const Key('doctor-row-node/11')), findsOneWidget);
-      expect(find.byKey(const Key('dialer-button')), findsWidgets);
+      expect(find.byKey(const Key('facility-card-node/11')), findsOneWidget);
     });
   });
 }

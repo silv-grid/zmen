@@ -16,9 +16,24 @@ import 'facility_skeletons.dart';
 import 'fetch_state_cards.dart';
 import 'location_gate.dart';
 
+/// A request to show the Care tab on a given chip. Changing the chip never
+/// fetches (contract §3), so honoring it is free.
+class CareFilterRequests extends ChangeNotifier {
+  FacilityFilter? _filter;
+
+  /// The latest requested chip; a Care page built after the request starts on it.
+  FacilityFilter? get filter => _filter;
+
+  void request(FacilityFilter filter) {
+    _filter = filter;
+    notifyListeners();
+  }
+}
+
 /// Find a Hospital (`ui/others/Find a Hospital.png`): search, filter chips,
 /// the embedded OSM map and the Nearby Centers list under it. Without location
 /// the user can browse Metro Manila and "Search this area" (contract §4).
+/// It is the Care tab, so the shell keeps its state between visits.
 class FindHospitalPage extends StatefulWidget {
   const FindHospitalPage({
     super.key,
@@ -28,6 +43,7 @@ class FindHospitalPage extends StatefulWidget {
     this.screeningContext,
     this.onCall,
     this.onDirections,
+    this.filterRequests,
   });
 
   /// Default to the fakes until ELE-54 swaps in the Overpass repository.
@@ -37,13 +53,16 @@ class FindHospitalPage extends StatefulWidget {
   /// Tests pass a stub so no tile is requested from the network.
   final TileProvider? tileProvider;
 
-  /// The result the user came from (Reports); picks the starting chip. Null
-  /// when opened from Settings.
+  /// The result the user came from; picks the starting chip. Null otherwise.
   final ScreeningContext? screeningContext;
 
   /// Wired in ELE-56; until then they do nothing.
   final void Function(Facility facility)? onCall;
   final void Function(Facility facility)? onDirections;
+
+  /// Entry points that already hold the loaded Care tab (a report's Find
+  /// action) ask for a chip here instead of opening a second page (ELE-110).
+  final CareFilterRequests? filterRequests;
 
   @override
   State<FindHospitalPage> createState() => _FindHospitalPageState();
@@ -76,9 +95,26 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
   FacilityErrorKind? _error;
   int _requestId = 0;
   List<Facility> _facilities = const [];
-  late FacilityFilter _filter = defaultFilterFor(widget.screeningContext);
+  late FacilityFilter _filter =
+      widget.filterRequests?.filter ??
+      defaultFilterFor(widget.screeningContext);
   String? _selectedId;
   final _cardKeys = <String, GlobalKey>{};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.filterRequests?.addListener(_onFilterRequest);
+  }
+
+  void _onFilterRequest() {
+    final filter = widget.filterRequests?.filter;
+    if (filter == null) return;
+    _refilter(() {
+      _filter = filter;
+      _search.clear();
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -96,6 +132,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
 
   @override
   void dispose() {
+    widget.filterRequests?.removeListener(_onFilterRequest);
     // This page's notice should not linger over the page it returns to.
     hideAppNoticeAfterDispose(_messenger);
     _search.dispose();
@@ -312,8 +349,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
       else if (_loading && _facilities.isEmpty) ...[
         const FacilityLoadingHint(),
         const FacilityListSkeleton(),
-      ]
-      else if (!_loading && visible.isEmpty)
+      ] else if (!_loading && visible.isEmpty)
         FacilityEmptyCard(
           filtered: _facilities.isNotEmpty,
           radiusKm: _radiusKm.round(),
@@ -343,7 +379,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppTopBar(title: 'Find A Hospital'),
+      appBar: AppTopBar(title: 'Find A Hospital', leading: TopBarLeading.none),
       // One page scroll. A drag that starts on the map belongs to the map
       // (flutter_map claims it), so the page scrolls from everywhere else.
       body: SafeArea(

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../features/doctor/presentation/call_doctor_page.dart';
+import '../../features/doctor/domain/facility_relevance.dart';
+import '../../features/doctor/presentation/find_hospital_page.dart';
 import '../../features/history/presentation/history_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/profile/presentation/account_settings_page.dart';
@@ -18,11 +19,25 @@ import '../widgets/bottom_nav.dart';
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
+  /// Selects the Care tab from outside the shell (the Settings row, a report's
+  /// Find action), optionally on [filter]. The shell keeps one Care page alive,
+  /// so this reuses it rather than pushing a second copy (ELE-110). Does
+  /// A debug build asserts when no shell is mounted; release does nothing.
+  static void openCare({FacilityFilter? filter}) {
+    assert(
+      _MainShellState._active != null,
+      'MainShell.openCare called with no mounted MainShell',
+    );
+    _MainShellState._active?._openCare(filter);
+  }
+
   @override
   State<MainShell> createState() => _MainShellState();
 }
 
 class _MainShellState extends State<MainShell> {
+  static _MainShellState? _active;
+
   /// Tab index 0..3 (Home, History, Care, Settings); the Test FAB is not a tab.
   int _index = 0;
 
@@ -35,6 +50,25 @@ class _MainShellState extends State<MainShell> {
   /// in is both a surprising permission prompt and a wasted request.
   final _visited = <int>{0};
 
+  final _careFilter = CareFilterRequests();
+
+  @override
+  void initState() {
+    super.initState();
+    assert(
+      _active == null,
+      'A second MainShell was mounted while another is still registered',
+    );
+    _active = this;
+  }
+
+  @override
+  void dispose() {
+    if (_active == this) _active = null;
+    _careFilter.dispose();
+    super.dispose();
+  }
+
   Widget _pageFor(int index) => switch (index) {
     0 => HomePage(
       onOpenCare: () => _selectTab(2),
@@ -42,7 +76,7 @@ class _MainShellState extends State<MainShell> {
       onOpenSettings: () => _selectTab(3),
     ),
     1 => const HistoryPage(),
-    2 => const CallDoctorPage(),
+    2 => FindHospitalPage(filterRequests: _careFilter),
     _ => const AccountSettingsPage(),
   };
 
@@ -50,6 +84,12 @@ class _MainShellState extends State<MainShell> {
     _visited.add(tab);
     _index = tab;
   });
+
+  void _openCare(FacilityFilter? filter) {
+    // Set the chip before the tab builds so a first visit starts on it.
+    if (filter != null) _careFilter.request(filter);
+    _selectTab(2);
+  }
 
   void _startTest() => Navigator.of(
     context,

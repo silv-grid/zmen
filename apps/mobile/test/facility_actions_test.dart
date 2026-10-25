@@ -7,7 +7,6 @@ import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 
 import 'helpers/fake_app_services.dart';
@@ -82,12 +81,6 @@ FakeFacilityRepository _repo(List<Facility> all) =>
     FakeFacilityRepository(facilities: all);
 
 Widget _findHospital(List<Facility> all) => FindHospitalPage(
-  facilityRepository: _repo(all),
-  locationService: FakeLocationService(),
-  tileProvider: StubTileProvider(),
-);
-
-Widget _callDoctor(List<Facility> all) => CallDoctorPage(
   facilityRepository: _repo(all),
   locationService: FakeLocationService(),
   tileProvider: StubTileProvider(),
@@ -221,50 +214,27 @@ void main() {
     });
   });
 
-  group('Call a Doctor', () {
-    testWidgets('a doctor Call launches the cleaned tel: URI', (tester) async {
-      final launcher = RecordingUriLauncher();
-      await _pumpApp(tester, _callDoctor([_doctor]), launcher);
-      await tester.tap(_in('doctor-row-node/2', 'Call'));
-      await tester.pump();
-      expect(launcher.launched.single.toString(), 'tel:09171234567');
-    });
-
-    testWidgets('the dialer button launches an empty tel:', (tester) async {
-      final launcher = RecordingUriLauncher();
-      await _pumpApp(tester, _callDoctor([_doctor]), launcher);
-      await tester.tap(find.byKey(const Key('dialer-button')).first);
-      await tester.pump();
-      expect(launcher.launched.single.toString(), 'tel:');
-    });
-
+  group('Find a Hospital Call on a doctor listing', () {
     testWidgets('a junk phone shows no Call and launches nothing', (
       tester,
     ) async {
       final launcher = RecordingUriLauncher();
-      await _pumpApp(tester, _callDoctor([_junkPhone]), launcher);
+      await _pumpApp(tester, _findHospital([_junkPhone]), launcher);
       // ELE-82: Call is hidden when telUri(phone) is null, so there is
-      // nothing to tap. The row itself must still render.
-      expect(find.byKey(const Key('doctor-row-node/3')), findsOneWidget);
-      expect(_in('doctor-row-node/3', 'Call'), findsNothing);
+      // nothing to tap. The card itself must still render.
+      expect(find.byKey(const Key('facility-card-node/3')), findsOneWidget);
+      expect(_in('facility-card-node/3', 'Call'), findsNothing);
       expect(launcher.launched, isEmpty);
     });
 
-    testWidgets('Call and the dialer show a SnackBar on false and on throw', (
+    testWidgets('Call shows a SnackBar when the launcher reports false', (
       tester,
     ) async {
       final launcher = RecordingUriLauncher(result: false);
-      await _pumpApp(tester, _callDoctor([_doctor]), launcher);
-      await tester.tap(_in('doctor-row-node/2', 'Call'));
+      await _pumpApp(tester, _findHospital([_doctor]), launcher);
+      await tester.tap(_in('facility-card-node/2', 'Call'));
       await tester.pump();
-      expect(find.text("Couldn't open the phone dialer."), findsOneWidget);
-
-      launcher
-        ..result = true
-        ..throwOnLaunch = true;
-      await tester.tap(find.byKey(const Key('dialer-button')).first);
-      await tester.pump();
-      expect(tester.takeException(), isNull);
+      expect(launcher.launched.single.toString(), 'tel:09171234567');
       expect(find.text("Couldn't open the phone dialer."), findsOneWidget);
     });
   });

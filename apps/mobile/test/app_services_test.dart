@@ -9,8 +9,8 @@ import 'package:zmen_mobile/data/repositories/overpass_facility_repository.dart'
 import 'package:zmen_mobile/data/repositories/pro_assessment_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/data/services/geolocator_location_service.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 
+import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'helpers/fake_app_services.dart';
 
 void main() {
@@ -51,7 +51,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(theme: AppTheme.light, home: const CallDoctorPage()),
+        MaterialApp(theme: AppTheme.light, home: const FindHospitalPage()),
       );
       expect(tester.takeException(), isAssertionError);
     });
@@ -62,7 +62,7 @@ void main() {
         MaterialApp(
           theme: AppTheme.light,
           home: withFakeServices(
-            const CallDoctorPage(),
+            const FindHospitalPage(),
             repository: repo,
             location: FakeLocationService(),
           ),
