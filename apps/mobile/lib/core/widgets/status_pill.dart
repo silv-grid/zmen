@@ -32,13 +32,19 @@ class StatusPill extends StatelessWidget {
     StatusKind.unknown => 'Unknown',
   };
 
+  static const _compactFontSize = 11.0;
+  static const _compactPadding = EdgeInsets.symmetric(
+    horizontal: 8,
+    vertical: 3,
+  );
+
   /// The width of a [StatusPillSize.compact] pill at the current text size,
   /// so a parent can decide whether it fits beside other content.
   double compactWidth(BuildContext context) {
     final painter = TextPainter(
       text: TextSpan(
         text: label ?? _defaultText(kind),
-        style: AppTypography.button.copyWith(fontSize: 11),
+        style: AppTypography.button.copyWith(fontSize: _compactFontSize),
       ),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
@@ -46,7 +52,7 @@ class StatusPill extends StatelessWidget {
     )..layout();
     final width = painter.width;
     painter.dispose();
-    return width + 16;
+    return width + _compactPadding.horizontal;
   }
 
   @override
@@ -85,7 +91,7 @@ class StatusPill extends StatelessWidget {
         ),
         child: Padding(
           padding: compact
-              ? const EdgeInsets.symmetric(horizontal: 8, vertical: 3)
+              ? _compactPadding
               : const EdgeInsets.symmetric(
                   horizontal: AppSpacing.sm,
                   vertical: 6,
@@ -100,7 +106,7 @@ class StatusPill extends StatelessWidget {
               Text(
                 shown,
                 style: AppTypography.button.copyWith(
-                  fontSize: compact ? 11 : 13,
+                  fontSize: compact ? _compactFontSize : 13,
                   color: foreground,
                 ),
               ),
