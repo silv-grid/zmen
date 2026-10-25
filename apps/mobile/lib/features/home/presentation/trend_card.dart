@@ -111,14 +111,19 @@ class TrendCard extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
-                child: Text(
-                  title,
-                  style: AppTypography.titleSmall.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                // Scales down instead of wrapping: the longest word would
+                // otherwise break in two on a narrow, enlarged screen.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    style: AppTypography.titleSmall.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
                   ),
-                  maxLines: stackPill ? 2 : 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               Text(
