@@ -14,15 +14,18 @@ import '../../features/doctor/domain/facility_repository.dart';
 class OverpassFacilityRepository implements FacilityRepository {
   OverpassFacilityRepository({
     http.Client? httpClient,
-    Duration timeout = const Duration(seconds: 30),
+    Duration timeout = const Duration(seconds: 55),
     this._cacheTtl = const Duration(minutes: 5),
     this._retryDelays = const [Duration(seconds: 2), Duration(seconds: 5)],
-    this._totalLimit = const Duration(seconds: 60),
+    this._totalLimit = const Duration(seconds: 90),
     DateTime Function()? now,
   }) : _http = httpClient ?? http.Client(),
        _requestTimeout = timeout,
        _now = now ?? DateTime.now;
 
+  // ELE-102: the public Overpass instance was measured answering after 28-42 s
+  // (2026-10-25, even for a trivial query), so the per-attempt timeout is 55 s
+  // with a 50 s server timeout, and a timeout is never retried.
   static const _endpoint = 'https://overpass-api.de/api/interpreter';
 
   /// Overpass answers 406 to the default Dart User-Agent, so every request
@@ -43,10 +46,6 @@ class OverpassFacilityRepository implements FacilityRepository {
 
   /// A retry-after hint is honored up to this long.
   static const _maxRetryAfter = Duration(seconds: 8);
-
-  /// A retry is only started if a further attempt could still plausibly
-  /// finish inside the total limit.
-  static const _minAttemptTime = Duration(seconds: 5);
 
   // Memory only, cleared on restart: nothing is persisted (contract §7).
   // Keyed on the `around:` clause exactly as sent, so two queries share work
@@ -95,7 +94,8 @@ class OverpassFacilityRepository implements FacilityRepository {
           if (capped > delay) delay = capped;
         }
         final elapsed = _now().difference(started);
-        if (elapsed + delay + _minAttemptTime > _totalLimit) throw busy.error;
+        // A retry starts only if even a full-length attempt ends inside the limit.
+        if (elapsed + delay + _requestTimeout > _totalLimit) throw busy.error;
         await Future<void>.delayed(delay);
       }
     }
@@ -155,7 +155,7 @@ class OverpassFacilityRepository implements FacilityRepository {
   static String _buildQuery(FacilityQuery q) {
     final around = _around(q);
     return '''
-[out:json][timeout:25];
+[out:json][timeout:50];
 (
   nwr["amenity"~"^(hospital|clinic|doctors)\$"]$around;
   nwr["healthcare"~"^(hospital|clinic|doctor)\$"]$around;

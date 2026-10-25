@@ -319,7 +319,8 @@ void main() {
     test('a retried success is cached at its completion time', () async {
       answer = (n) {
         if (n == 1) {
-          clock = clock.add(const Duration(seconds: 40));
+          // 20 s + 55 s attempt <= 90 s budget, so the retry is still allowed.
+          clock = clock.add(const Duration(seconds: 20));
           return _status(504);
         }
         return _ok();
@@ -327,7 +328,8 @@ void main() {
       final r = repo();
       await r.findNearby(_q());
       expect(calls, 2);
-      clock = clock.add(const Duration(minutes: 4, seconds: 30));
+      // 20 s + 4:50 is past the TTL from the start, but 4:50 after completion.
+      clock = clock.add(const Duration(minutes: 4, seconds: 50));
       await r.findNearby(_q());
       expect(calls, 2);
     });
@@ -379,26 +381,27 @@ void main() {
       expect(out.finishedAt, inInclusiveRange(7, 8));
     });
 
-    testWidgets('slow busy answers: worst case ends at about 85 s', (
+    testWidgets('slow busy answers: the third attempt is the last allowed', (
       tester,
     ) async {
-      // 29 s, then an 8 s Retry-After wait, a 10 s answer, an 8 s wait, a
-      // retry that starts at 55 s and takes 29 s (the request timeout is 30 s).
-      final out = await run(tester, [29, 10, 29], {'retry-after': '99'});
+      // 5 s, an 8 s Retry-After wait, a 14 s answer (27 s elapsed), an 8 s
+      // wait: 27 + 8 + 55 = 90 s, exactly the budget, so the third attempt
+      // starts at 35 s and its 5 s answer ends the run at 40 s.
+      final out = await run(tester, [5, 14, 5], {'retry-after': '99'});
       expect(out.calls, 3);
       expect(out.error, _kind(FacilityErrorKind.rateLimited));
-      expect(out.finishedAt, inInclusiveRange(84, 86));
-      // Documented bound: last attempt starts by 55 s, timeout 30 s.
+      expect(out.finishedAt, inInclusiveRange(39, 41));
       expect(out.finishedAt, lessThanOrEqualTo(90));
     });
 
     testWidgets('one second slower and the third attempt is not started', (
       tester,
     ) async {
-      final out = await run(tester, [29, 11, 29], {'retry-after': '99'});
+      // The second answer lands at 28 s: 28 + 8 + 55 = 91 s > 90 s budget.
+      final out = await run(tester, [5, 15, 5], {'retry-after': '99'});
       expect(out.calls, 2);
       expect(out.error, _kind(FacilityErrorKind.rateLimited));
-      expect(out.finishedAt, lessThan(60));
+      expect(out.finishedAt, lessThan(90));
     });
 
     testWidgets('a huge Retry-After is capped at 8 s', (tester) async {

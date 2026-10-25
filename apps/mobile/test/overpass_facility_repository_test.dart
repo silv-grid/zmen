@@ -30,7 +30,7 @@ Map<String, dynamic> _node(
 
 OverpassFacilityRepository _repo(
   FutureOr<http.Response> Function(http.Request) handler, {
-  Duration timeout = const Duration(seconds: 30),
+  Duration timeout = const Duration(seconds: 55),
 }) => OverpassFacilityRepository(
   httpClient: MockClient((r) async => handler(r)),
   timeout: timeout,
@@ -93,10 +93,10 @@ void main() {
       },
     );
 
-    test('uses json output and a 25s server timeout', () async {
+    test('uses json output and a 50s server timeout', () async {
       await run(_q());
 
-      expect(query, startsWith('[out:json][timeout:25];'));
+      expect(query, startsWith('[out:json][timeout:50];'));
     });
 
     test('asks the server for 500 elements with center', () async {
@@ -362,7 +362,7 @@ void main() {
       });
     }
 
-    testWidgets('the default timeout is 30 seconds', (tester) async {
+    testWidgets('the default timeout is 55 seconds', (tester) async {
       final repo = OverpassFacilityRepository(
         httpClient: MockClient((_) => Completer<http.Response>().future),
       );
@@ -376,7 +376,7 @@ void main() {
             },
           );
 
-      await tester.pump(const Duration(seconds: 29));
+      await tester.pump(const Duration(seconds: 54));
       expect(error, isNull);
       await tester.pump(const Duration(seconds: 1));
       expect(

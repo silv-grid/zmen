@@ -90,10 +90,14 @@ class FirebaseEmulatorConfig {
       app = Firebase.app();
     }
     verifyProject(app.options.projectId);
+    // Preserve the configured address: Android's automatic mapping replaces
+    // loopback with 10.0.2.2, breaking adb reverse on physical phones.
     FirebaseFirestore.instanceFor(
       app: app,
-    ).useFirestoreEmulator(host, firestorePort);
-    await FirebaseAuth.instanceFor(app: app).useAuthEmulator(host, authPort);
+    ).useFirestoreEmulator(host, firestorePort, automaticHostMapping: false);
+    await FirebaseAuth.instanceFor(
+      app: app,
+    ).useAuthEmulator(host, authPort, automaticHostMapping: false);
     return app;
   }
 }
