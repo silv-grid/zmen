@@ -48,6 +48,16 @@ class PillButton extends StatelessWidget {
       background,
     );
 
+    final text = Text(
+      label,
+      // Two lines, not an ellipsis: a larger text size must not hide the
+      // action's name.
+      maxLines: label.contains(' ') ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      style: AppTypography.button.copyWith(color: foreground),
+    );
+
     final content = loading
         ? SizedBox(
             width: 20,
@@ -65,15 +75,11 @@ class PillButton extends StatelessWidget {
                 const SizedBox(width: AppSpacing.xs),
               ],
               Flexible(
-                child: Text(
-                  label,
-                  // Two lines, not an ellipsis: a larger text size must not hide
-                  // the action's name.
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.button.copyWith(color: foreground),
-                ),
+                // A single word cannot wrap between words, so it would break
+                // inside the word. It scales down to fit instead.
+                child: label.contains(' ')
+                    ? text
+                    : FittedBox(fit: BoxFit.scaleDown, child: text),
               ),
               if (icon != null && iconTrailing) ...[
                 const SizedBox(width: AppSpacing.xs),
