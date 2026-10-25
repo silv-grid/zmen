@@ -1,11 +1,12 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/services/app_services.dart';
 import '../../../core/services/session_address_lookup.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../data/models/user_profile.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/repositories/profile_repository.dart';
 import '../../../data/services/firebase_status.dart';
 import '../../doctor/domain/location_service.dart';
 import '../domain/address_lookup.dart';
@@ -17,6 +18,7 @@ class EditProfileData {
     this.age = '',
     this.address = '',
     this.email,
+    this.avatarId,
     this.loadFailed = false,
   });
 
@@ -24,6 +26,9 @@ class EditProfileData {
   final String age;
   final String address;
   final String? email;
+
+  /// The chosen character, or null for the initials avatar.
+  final String? avatarId;
 
   /// The saved details could not be read; the other fields hold whatever the
   /// auth profile supplied.
@@ -43,12 +48,23 @@ typedef EditProfileSaver = Future<void> Function(EditProfileData data);
 /// Matches `EditProfile_Page`: the editable fields shown on the profile card.
 ///
 /// Only the fields that exist today are shown (decision D5). [loadProfile] and
-/// [saveProfile] default to the Firestore reads and writes; tests inject fakes.
+/// [saveProfile] default to [ProfileRepository] reads and writes; tests inject
+/// fakes, or a [profileRepository] and [uid] to run the default path.
 class EditProfilePage extends StatefulWidget {
-  const EditProfilePage({super.key, this.loadProfile, this.saveProfile});
+  const EditProfilePage({
+    super.key,
+    this.loadProfile,
+    this.saveProfile,
+    this.profileRepository,
+    this.uid,
+  });
 
   final EditProfileLoader? loadProfile;
   final EditProfileSaver? saveProfile;
+  final ProfileRepository? profileRepository;
+
+  /// The signed-in user's id; defaults to the Auth current user.
+  final String? uid;
 
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();
@@ -62,6 +78,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   bool _loading = true;
   bool _saving = false;
+
+  /// The character the user picked or loaded; null shows the initials.
+  String? _avatarId;
+
+  /// The user picked (or cleared) a character, so a retry load keeps it.
+  bool _avatarChosen = false;
 
   /// The address lookup runs at most once per open (contract, ELE-103).
   bool _lookupStarted = false;
@@ -143,6 +165,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
     fill(_address, data.address);
     _email.text = data.email ?? '';
+    if (!_avatarChosen) _avatarId = parseAvatarId(data.avatarId);
 
     setState(() => _loading = false);
     // Non-blocking: the fields stay editable under the notice.
@@ -208,6 +231,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       name: _name.text.trim(),
       age: _age.text.trim(),
       address: _address.text.trim(),
+      avatarId: _avatarId,
     );
 
     try {
@@ -233,6 +257,61 @@ class _EditProfilePageState extends State<EditProfilePage> {
       }
     }
     if (mounted) setState(() => _saving = false);
+  }
+
+  ProfileRepository get _repository =>
+      widget.profileRepository ?? FirestoreProfileRepository();
+
+  Future<EditProfileData> _defaultLoad() async {
+    final user = AuthRepository().currentUser;
+    final uid = widget.uid ?? user?.uid;
+    var age = '';
+    var address = '';
+    String? avatarId;
+    var loadFailed = false;
+
+    if (uid != null) {
+      try {
+        final profile = await _repository.load(uid);
+        age = profile?.age ?? '';
+        address = profile?.address ?? '';
+        avatarId = profile?.avatarId;
+      } catch (_) {
+        // Offline or unconfigured Firebase: fall back to the auth profile and
+        // let the page offer a retry.
+        loadFailed = true;
+      }
+    }
+
+    return EditProfileData(
+      name: user?.displayName ?? '',
+      age: age,
+      address: address,
+      email: user?.email,
+      avatarId: avatarId,
+      loadFailed: loadFailed,
+    );
+  }
+
+  Future<void> _defaultSave(EditProfileData data) async {
+    final user = AuthRepository().currentUser;
+    final uid = widget.uid ?? user?.uid;
+    if (uid == null) {
+      throw EditProfileException(
+        FirebaseStatus.isReady
+            ? 'You are not signed in.'
+            : FirebaseStatus.notConfiguredMessage,
+      );
+    }
+
+    await user?.updateDisplayName(data.name);
+    await _repository.save(
+      uid,
+      displayName: data.name,
+      age: data.age,
+      address: data.address,
+      avatarId: data.avatarId,
+    );
   }
 
   /// Required, once trimmed.
@@ -375,57 +454,4 @@ class _FieldSkeletons extends StatelessWidget {
       ),
     );
   }
-}
-
-// The two functions below are the page's original Firestore reads and writes,
-// moved here unchanged: same calls, same map keys, same value types.
-
-Future<EditProfileData> _defaultLoad() async {
-  final user = AuthRepository().currentUser;
-  var age = '';
-  var address = '';
-  var loadFailed = false;
-
-  if (user != null) {
-    try {
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .get();
-      final data = doc.data();
-      age = data?['age']?.toString() ?? '';
-      address = data?['address'] as String? ?? '';
-    } catch (_) {
-      // Offline or unconfigured Firebase: fall back to the auth profile and
-      // let the page offer a retry.
-      loadFailed = true;
-    }
-  }
-
-  return EditProfileData(
-    name: user?.displayName ?? '',
-    age: age,
-    address: address,
-    email: user?.email,
-    loadFailed: loadFailed,
-  );
-}
-
-Future<void> _defaultSave(EditProfileData data) async {
-  final user = AuthRepository().currentUser;
-  if (user == null) {
-    throw EditProfileException(
-      FirebaseStatus.isReady
-          ? 'You are not signed in.'
-          : FirebaseStatus.notConfiguredMessage,
-    );
-  }
-
-  await user.updateDisplayName(data.name);
-  await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-    'displayName': data.name,
-    'age': data.age,
-    'address': data.address,
-    'updatedAt': FieldValue.serverTimestamp(),
-  });
 }
