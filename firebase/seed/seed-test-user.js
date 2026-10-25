@@ -6,6 +6,9 @@
 // Idempotent: existing documents are never overwritten (history and
 // assessments are append-only by firestore.rules), a conflict means "already
 // seeded". Writes use the user's own ID token so the real rules apply.
+// An existing test user with a profile document is left completely alone
+// (ELE-124): with persisted emulator data the user's edits (name, age, address,
+// avatar) and deleted history must survive a restart.
 'use strict';
 
 const { UID, EMAIL, PASSWORD, allDocs } = require('./fixtures');
@@ -60,7 +63,17 @@ async function call(url, body, token) {
   return { status: res.status, json: await res.json().catch(() => ({})) };
 }
 
-async function ensureUser(authHost) {
+// True when users/{UID} exists. The emulator's "owner" token bypasses the rules.
+async function profileExists(firestoreHost) {
+  const res = await fetch(
+    `http://${firestoreHost}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${UID}`,
+    { headers: { Authorization: 'Bearer owner' } },
+  );
+  return res.status === 200;
+}
+
+// Returns an ID token, or null when the user and profile already exist.
+async function ensureUser(authHost, firestoreHost) {
   const base = `http://${authHost}/identitytoolkit.googleapis.com/v1`;
   const key = '?key=fake-api-key';
   const created = await call(`${base}/accounts:signUp${key}`, {
@@ -74,6 +87,7 @@ async function ensureUser(authHost) {
     if (!/EMAIL_EXISTS|DUPLICATE_LOCAL_ID/.test(msg || '')) {
       throw new Error(`Auth signUp failed: ${created.status} ${msg}`);
     }
+    if (await profileExists(firestoreHost)) return null;
   }
   // The rules require email_verified to create history/assessments. The
   // emulator accepts the "owner" bearer token for admin calls.
@@ -120,7 +134,8 @@ async function createDoc(firestoreHost, token, path, data, doubles) {
 const DOUBLE_FIELDS = new Set(['phLevel', 'spermConcentration', 'viscosity']);
 
 async function seed(hosts) {
-  const token = await ensureUser(hosts.auth);
+  const token = await ensureUser(hosts.auth, hosts.firestore);
+  if (token === null) return { created: 0, existing: allDocs().length };
   let created = 0;
   let existing = 0;
   for (const [path, data] of allDocs()) {

@@ -4,14 +4,14 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
 const { EventEmitter } = require('node:events');
-const { busyPorts, waitForPorts, emulatorEnv, run, PORTS } = require('../scripts/dev');
+const { busyPorts, waitForPorts, emulatorEnv, run, PORTS, DATA_DIR } = require('../scripts/dev');
 
 function fakeChild({ exitOnTerm = true } = {}) {
   const c = new EventEmitter();
   c.signals = [];
   c.kill = (sig) => {
     c.signals.push(sig);
-    if (sig === 'SIGTERM' && exitOnTerm) setImmediate(() => c.emit('exit', null, 'SIGTERM'));
+    if ((sig === 'SIGTERM' || sig === 'SIGINT') && exitOnTerm) setImmediate(() => c.emit('exit', null, 'SIGTERM'));
     if (sig === 'SIGKILL') setImmediate(() => c.emit('exit', null, 'SIGKILL'));
   };
   return c;
@@ -54,6 +54,7 @@ describe('ELE-88 dev script (QA2)', () => {
     const done = run({
       ...quiet,
       isOpen: async () => false,
+      existsFn: () => false,
       spawnFn: (cmd, args, opts) => ((call = { cmd, args, opts }), child),
       waitOptions: { intervalMs: 5 },
     });
@@ -61,7 +62,9 @@ describe('ELE-88 dev script (QA2)', () => {
     child.emit('exit', 1, null);
     await done;
     assert.strictEqual(call.cmd, 'firebase');
-    assert.deepStrictEqual(call.args, ['emulators:start', '--project', 'demo-zmen', '--only', 'auth,firestore']);
+    assert.deepStrictEqual(call.args, [
+      'emulators:start', '--project', 'demo-zmen', '--only', 'auth,firestore', '--export-on-exit', DATA_DIR,
+    ]);
     assert.match(call.opts.env.JAVA_TOOL_OPTIONS, /-Xmx512m/);
     assert.ok(!call.args.includes('zmen-fc15b'));
   });
@@ -136,10 +139,10 @@ describe('ELE-88 dev script (QA2)', () => {
     await sleep(40);
     process.emit('SIGINT');
     assert.strictEqual(await done, 0);
-    assert.deepStrictEqual(child.signals, ['SIGTERM']);
+    assert.deepStrictEqual(child.signals, ['SIGINT']);
     // handlers are left installed by design during the run phase; remove what run added
     for (const l of process.listeners('SIGINT').slice(before)) process.off('SIGINT', l);
-    for (const l of process.listeners('SIGTERM')) if (l.name === 'onSignal') process.off('SIGTERM', l);
+    for (const l of process.listeners('SIGTERM')) if (l.name === 'onSigterm' || l.name === 'onSigint') process.off('SIGTERM', l);
   });
 
   it('escalates to SIGKILL when the child ignores SIGTERM', async () => {
@@ -160,7 +163,7 @@ describe('ELE-88 dev script (QA2)', () => {
     assert.deepStrictEqual(child.signals, ['SIGTERM', 'SIGKILL']);
     await done;
     for (const l of process.listeners('SIGTERM').slice(before)) process.off('SIGTERM', l);
-    for (const l of process.listeners('SIGINT')) if (l.name === 'onSignal') process.off('SIGINT', l);
+    for (const l of process.listeners('SIGINT')) if (l.name === 'onSigterm' || l.name === 'onSigint') process.off('SIGINT', l);
   });
 
   it('reports a firebase spawn error and returns 1 without seeding', async () => {
