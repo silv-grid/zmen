@@ -36,7 +36,11 @@ class _MainShellState extends State<MainShell> {
   final _visited = <int>{0};
 
   Widget _pageFor(int index) => switch (index) {
-    0 => HomePage(onOpenCare: () => _selectTab(2)),
+    0 => HomePage(
+      onOpenCare: () => _selectTab(2),
+      onOpenHistory: () => _selectTab(1),
+      onOpenSettings: () => _selectTab(3),
+    ),
     1 => const HistoryPage(),
     2 => const CallDoctorPage(),
     _ => const AccountSettingsPage(),

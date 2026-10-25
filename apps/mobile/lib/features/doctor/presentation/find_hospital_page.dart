@@ -292,8 +292,10 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
       gap,
       if (_error case final kind?)
         FacilityErrorCard(kind: kind, onRetry: _retry, retrying: _loading)
-      else if (_loading && _facilities.isEmpty)
-        const FacilityListSkeleton()
+      else if (_loading && _facilities.isEmpty) ...[
+        const FacilityLoadingHint(),
+        const FacilityListSkeleton(),
+      ]
       else if (!_loading && visible.isEmpty)
         FacilityEmptyCard(
           filtered: _facilities.isNotEmpty,

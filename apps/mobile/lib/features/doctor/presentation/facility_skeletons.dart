@@ -11,6 +11,29 @@ const _doctorsLabel = 'Loading nearby doctors';
 /// Pill-button height in the loaded cards (`PillButton.height`).
 const double _buttonHeight = 52;
 
+/// The public map server can take most of a minute, so a facility load says
+/// so (ELE-102). Shown by the page above the skeleton, only while loading; it
+/// sits outside the skeleton, which keeps its single semantics label and its
+/// height.
+class FacilityLoadingHint extends StatelessWidget {
+  const FacilityLoadingHint({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Text(
+        'Finding nearby care. This can take up to a minute.',
+        key: const Key('facility-loading-hint'),
+        textAlign: TextAlign.center,
+        style: AppTypography.caption.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
 /// The loaded [HospitalCard] drawn as placeholder shapes, same tokens and
 /// line heights. Wrap in a [Shimmer].
 class FacilityCardSkeleton extends StatelessWidget {

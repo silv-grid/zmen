@@ -8,9 +8,6 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/history_entry.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
-import '../../history/presentation/history_page.dart';
-import '../../kit/presentation/buy_kit_page.dart';
-import '../../profile/presentation/account_settings_page.dart';
 import '../../test/presentation/start_test_page.dart';
 import 'home_data.dart';
 import 'trend_card.dart';
@@ -34,6 +31,8 @@ class HomePage extends StatefulWidget {
     this.userName,
     this.clock,
     this.onOpenCare,
+    this.onOpenHistory,
+    this.onOpenSettings,
   });
 
   final Stream<List<HistoryEntry>> Function()? historyStream;
@@ -44,6 +43,16 @@ class HomePage extends StatefulWidget {
   /// Switches the shell to the Care tab. Without it, Consult a Doctor does
   /// nothing visible, so the shell always provides it.
   final VoidCallback? onOpenCare;
+
+  /// Switches the shell to the History tab, exactly like tapping it in the
+  /// navigation bar. Pushing History inside the Home tab left Home showing
+  /// History after a tab switch (ELE-105), so without it View all does nothing
+  /// visible and the shell always provides it.
+  final VoidCallback? onOpenHistory;
+
+  /// Switches the shell to the Settings tab (the avatar), for the same reason
+  /// as [onOpenHistory].
+  final VoidCallback? onOpenSettings;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -138,14 +147,6 @@ class _HomePageState extends State<HomePage> {
     for (final e in _entries) _resolved[e.id] ?? e,
   ];
 
-  void _openAccount() => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => const AccountSettingsPage()));
-
-  void _openHistory() => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => const HistoryPage()));
-
   // rootNavigator: the flow must sit above the shell, not inside the Home tab.
   // Pushed into the tab it keeps the navigation bar visible, and tapping Home
   // mid-scan pops the whole test without the exit confirmation PhaseHeader
@@ -154,10 +155,6 @@ class _HomePageState extends State<HomePage> {
     context,
     rootNavigator: true,
   ).push(MaterialPageRoute(builder: (_) => const StartTestPage()));
-
-  void _buyKit() => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => const BuyKitPage()));
 
   @override
   Widget build(BuildContext context) {
@@ -184,7 +181,7 @@ class _HomePageState extends State<HomePage> {
               _Header(
                 greeting: greetingFor(now),
                 name: name == null || name.isEmpty ? 'User' : name,
-                onAvatar: _openAccount,
+                onAvatar: widget.onOpenSettings,
               ),
               const SizedBox(height: AppSpacing.lg),
               WeekStrip(
@@ -205,7 +202,6 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(height: AppSpacing.xl),
               _Actions(
                 onTest: _startTest,
-                onBuy: _buyKit,
                 onConsult: widget.onOpenCare,
               ),
               if (_load == _Load.loading) ...[
@@ -218,7 +214,7 @@ class _HomePageState extends State<HomePage> {
                 // The header is 12 px taller than its text (a 48 px tap target),
                 // so each side gives 6 px back to keep the page where it was.
                 const SizedBox(height: AppSpacing.xxl - 6),
-                _HistoryHeader(onViewAll: _openHistory),
+                _HistoryHeader(onViewAll: widget.onOpenHistory),
                 const SizedBox(height: AppSpacing.sm - 6),
                 if (phEntries.isNotEmpty) TrendCard.ph(context, phEntries),
                 if (phEntries.isNotEmpty && concEntries.isNotEmpty)
@@ -252,7 +248,7 @@ class _Header extends StatelessWidget {
 
   final String greeting;
   final String name;
-  final VoidCallback onAvatar;
+  final VoidCallback? onAvatar;
 
   @override
   Widget build(BuildContext context) {
@@ -341,12 +337,10 @@ class _LastCheck extends StatelessWidget {
 class _Actions extends StatelessWidget {
   const _Actions({
     required this.onTest,
-    required this.onBuy,
     required this.onConsult,
   });
 
   final VoidCallback onTest;
-  final VoidCallback onBuy;
   final VoidCallback? onConsult;
 
   @override
@@ -372,15 +366,18 @@ class _Actions extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
+              // Not available yet (ELE-101): neutral and inert, no route.
               child: _ActionTile(
-                onTap: onBuy,
+                onTap: null,
                 icon: Icons.shopping_bag_outlined,
                 title: 'Buy Testing Kit',
-                subtitle: 'Reorder kit • Soon',
-                background: scheme.surfaceContainerLowest,
-                foreground: scheme.onSurface,
-                iconColor: scheme.primary,
-                outline: scheme.surfaceContainerHigh,
+                subtitle: 'Coming soon',
+                semanticsLabel: 'Buy Testing Kit, coming soon, disabled',
+                // Material disabled convention: neutral grey container and
+                // 38% content, so it reads as muted next to Test Now.
+                background: scheme.onSurface.withValues(alpha: 0.12),
+                foreground: scheme.onSurface.withValues(alpha: 0.38),
+                outline: null,
               ),
             ),
           ],
@@ -453,20 +450,21 @@ class _ActionTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.semanticsLabel,
     required this.background,
     required this.foreground,
     required this.outline,
-    this.iconColor,
     this.shadow = false,
   });
 
-  final VoidCallback onTap;
+  /// Null disables the tile: no tap, focus or accessibility activation.
+  final VoidCallback? onTap;
   final IconData icon;
   final String title;
   final String subtitle;
+  final String? semanticsLabel;
   final Color background;
   final Color foreground;
-  final Color? iconColor;
   final Color? outline;
   final bool shadow;
 
@@ -478,7 +476,8 @@ class _ActionTile extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: title,
+      enabled: onTap != null,
+      label: semanticsLabel ?? title,
       excludeSemantics: true,
       child: Material(
         color: background,
@@ -496,20 +495,24 @@ class _ActionTile extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 24, color: iconColor ?? foreground),
+                Icon(icon, size: 24, color: foreground),
                 const SizedBox(width: AppSpacing.xs),
                 Flexible(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.button.copyWith(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: foreground,
+                      // One line that shrinks to fit rather than wrapping.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          style: AppTypography.button.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: foreground,
+                          ),
                         ),
                       ),
                       Text(
@@ -518,7 +521,10 @@ class _ActionTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.caption.copyWith(
                           fontSize: 11,
-                          color: foreground.withValues(alpha: 0.75),
+                          // Already muted when the tile is disabled.
+                          color: onTap == null
+                              ? foreground
+                              : foreground.withValues(alpha: 0.75),
                         ),
                       ),
                     ],
@@ -536,7 +542,7 @@ class _ActionTile extends StatelessWidget {
 class _HistoryHeader extends StatelessWidget {
   const _HistoryHeader({required this.onViewAll});
 
-  final VoidCallback onViewAll;
+  final VoidCallback? onViewAll;
 
   @override
   Widget build(BuildContext context) {

@@ -35,21 +35,25 @@ Future<void> _pumpHome(WidgetTester tester) async {
   await tester.pump();
 }
 
+/// ELE-101 disabled the Home tile, so the placeholder page is pushed directly.
+/// The page itself (content, back paths, overflow) keeps its ELE-94 coverage.
 Future<void> _openKit(WidgetTester tester) async {
-  await tester.tap(find.text('Buy Testing Kit'));
+  Navigator.of(
+    tester.element(find.byType(HomePage)),
+  ).push(MaterialPageRoute(builder: (_) => const BuyKitPage()));
   await tester.pumpAndSettle();
 }
 
 void main() {
   group('ELE-94 Buy Testing Kit placeholder', () {
-    testWidgets('card still says "Reorder kit - Soon" and is tappable', (
+    testWidgets('card says "Coming soon" and is not tappable', (
       tester,
     ) async {
       await _pumpHome(tester);
-      expect(find.text('Reorder kit • Soon'), findsOneWidget);
-      await tester.tap(find.text('Reorder kit • Soon'));
+      expect(find.text('Coming soon'), findsOneWidget);
+      await tester.tap(find.text('Coming soon'));
       await tester.pumpAndSettle();
-      expect(find.byType(BuyKitPage), findsOneWidget);
+      expect(find.byType(BuyKitPage), findsNothing);
     });
 
     testWidgets('no snackbar at any frame of the transition', (tester) async {

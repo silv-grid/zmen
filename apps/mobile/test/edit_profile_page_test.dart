@@ -118,7 +118,9 @@ void main() {
     expect(saved.single.name, 'Ada Lovelace');
     expect(saved.single.age, '36');
     expect(saved.single.address, '1 Main St');
-    expect(find.text('Saved.'), findsOneWidget);
+    // ELE-104: a confirmed save returns to the page that opened the editor.
+    expect(find.byType(EditProfilePage), findsNothing);
+    expect(find.text('open'), findsOneWidget);
   });
 
   testWidgets('an empty age is allowed and saved as an empty string', (
@@ -207,8 +209,8 @@ void main() {
 
     gate.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Saved.'), findsOneWidget);
-    expect(_saveEnabled(tester), isTrue);
+    expect(find.byType(EditProfilePage), findsNothing);
+    expect(find.text('open'), findsOneWidget);
   });
 
   testWidgets('a save error shows the message and re-enables Save', (
