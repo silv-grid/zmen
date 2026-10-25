@@ -370,7 +370,12 @@ class _LastCheck extends StatelessWidget {
           if (days == 0)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: Text('Today', style: display),
+              // Scales down rather than wrapping inside the word on a narrow,
+              // enlarged screen.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Today', style: display, maxLines: 1),
+              ),
             )
           else ...[
             Text('$days', style: display),
