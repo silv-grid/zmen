@@ -8,6 +8,7 @@ import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 import 'package:zmen_mobile/features/kit/presentation/buy_kit_page.dart';
 
+import 'helpers/bundled_fonts.dart';
 import 'helpers/effective_text_size.dart';
 import 'helpers/fake_app_services.dart';
 
@@ -50,6 +51,9 @@ Finder get _tile => find
     .first;
 
 void main() {
+  // ELE-126: the subtitle only shows when it fits; Ahem is too wide for that.
+  setUpAll(loadBundledFonts);
+
   testWidgets('grey fill, 38% foreground, "Coming soon", onTap null', (
     tester,
   ) async {
@@ -156,9 +160,11 @@ void main() {
           ),
           greaterThanOrEqualTo(15 * scale - 0.01),
         );
-        // The subtitle fits inside the tile as well.
-        final sub = tester.getRect(find.text('Coming soon'));
-        expect(tile.contains(sub.bottomRight), isTrue);
+        // The subtitle fits inside the tile as well (ELE-126: or is dropped).
+        if (find.text('Coming soon').evaluate().isNotEmpty) {
+          final sub = tester.getRect(find.text('Coming soon'));
+          expect(tile.contains(sub.bottomRight), isTrue);
+        }
       });
     }
   }

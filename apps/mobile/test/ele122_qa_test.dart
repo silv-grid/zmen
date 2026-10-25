@@ -12,9 +12,9 @@ import 'helpers/fake_app_services.dart';
 import 'helpers/text_lines.dart';
 
 /// ELE-122 QA: Home action tiles. At 393 x1.0 the icon sits beside a one-line
-/// title; at large text the icon stacks above the text when the longest word
-/// does not fit; both tiles share a height; titles stay inside; Test Now stays
-/// tappable and Buy Testing Kit stays inert; tap target >= 48 px.
+/// title; titles stay inside; Test Now stays tappable and Buy Testing Kit stays
+/// inert; tap target >= 48 px. ELE-126 supersedes the stacking and the shared
+/// tile height: the icon stays beside the text and tiles size to their content.
 Future<void> _home(WidgetTester tester, double width, double scale) async {
   tester.view.physicalSize = Size(width, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -68,14 +68,11 @@ void main() {
 
   for (final width in [320.0, 393.0]) {
     for (final scale in [1.0, 1.5, 2.0]) {
-      testWidgets('$width x$scale: tiles share a height, hold their texts', (
-        tester,
-      ) async {
+      testWidgets('$width x$scale: tiles hold their texts', (tester) async {
         await _home(tester, width, scale);
         expect(tester.takeException(), isNull);
         final a = _tile(tester, 'Test Now');
         final b = _tile(tester, 'Buy Testing Kit');
-        expect(a.height, closeTo(b.height, 0.5));
         expect(a.top, closeTo(b.top, 0.5));
         expect(a.height, greaterThanOrEqualTo(48));
         expect(a.width, greaterThanOrEqualTo(48));
@@ -86,16 +83,20 @@ void main() {
           ('Buy Testing Kit', 'Coming soon', b),
         ]) {
           for (final t in [title, sub]) {
+            // ELE-126: the subtitle is dropped when it does not fit.
+            if (find.text(t).evaluate().isEmpty) continue;
             final r = tester.getRect(find.text(t));
             expect(tile.contains(r.topLeft), isTrue, reason: t);
             expect(tile.contains(r.bottomRight), isTrue, reason: t);
           }
-          // Title above its subtitle, both whole words.
-          expect(
-            tester.getRect(find.text(title)).bottom,
-            lessThanOrEqualTo(tester.getRect(find.text(sub)).top + 0.5),
-          );
-          expect(wordsAreWhole(tester, find.text(sub)), isTrue, reason: sub);
+          // Title above its subtitle (when shown), both whole words.
+          if (find.text(sub).evaluate().isNotEmpty) {
+            expect(
+              tester.getRect(find.text(title)).bottom,
+              lessThanOrEqualTo(tester.getRect(find.text(sub)).top + 0.5),
+            );
+            expect(wordsAreWhole(tester, find.text(sub)), isTrue, reason: sub);
+          }
         }
       });
     }
@@ -117,12 +118,14 @@ void main() {
     }
   });
 
-  testWidgets('320 x1.5: icon stacks above the title', (tester) async {
+  testWidgets('320 x1.5: icon stays beside the title (ELE-126)', (
+    tester,
+  ) async {
     await _home(tester, 320, 1.5);
     for (final t in ['Test Now', 'Buy Testing Kit']) {
       final icon = _icon(tester, t);
       final title = tester.getRect(find.text(t));
-      expect(icon.bottom, lessThanOrEqualTo(title.top + 0.5), reason: t);
+      expect(icon.right, lessThanOrEqualTo(title.left + 0.5), reason: t);
     }
   });
 

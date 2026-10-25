@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -409,117 +408,100 @@ class _Actions extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final primaryAction = context.zmen.primaryAction;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final tileWidth = (constraints.maxWidth - AppSpacing.sm) / 2;
-        final stacked =
-            _ActionTile.needsStack(context, 'Test Now', tileWidth) ||
-            _ActionTile.needsStack(context, 'Buy Testing Kit', tileWidth);
-        return Column(
+    return Column(
+      children: [
+        Row(
+          // Compact like Home.png: each tile is as tall as its own content.
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IntrinsicHeight(
-              child: Row(
-                // Both tiles share a height when one title wraps.
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _ActionTile(
-                      onTap: onTest,
-                      icon: Icons.science_outlined,
-                      title: 'Test Now',
-                      subtitle: 'Guided analysis',
-                      background: primaryAction,
-                      foreground: Colors.white,
-                      outline: null,
-                      shadow: true,
-                      stacked: stacked,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    // Not available yet (ELE-101): neutral and inert, no route.
-                    child: _ActionTile(
-                      onTap: null,
-                      icon: Icons.shopping_bag_outlined,
-                      title: 'Buy Testing Kit',
-                      subtitle: 'Coming soon',
-                      semanticsLabel: 'Buy Testing Kit, coming soon, disabled',
-                      // Material disabled convention: neutral grey container and
-                      // 38% content, so it reads as muted next to Test Now.
-                      background: scheme.onSurface.withValues(alpha: 0.12),
-                      foreground: scheme.onSurface.withValues(alpha: 0.38),
-                      outline: null,
-                      stacked: stacked,
-                    ),
-                  ),
-                ],
+            Expanded(
+              child: _ActionTile(
+                onTap: onTest,
+                icon: Icons.science_outlined,
+                title: 'Test Now',
+                subtitle: 'Guided analysis',
+                background: primaryAction,
+                foreground: Colors.white,
+                outline: null,
+                shadow: true,
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Semantics(
-              button: true,
-              label: 'Consult a Doctor',
-              excludeSemantics: true,
-              child: Material(
-                color: scheme.surfaceContainerLowest,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  side: BorderSide(color: scheme.surfaceContainerHigh),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: onConsult,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.sm),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(
-                            Icons.medical_services_outlined,
-                            color: scheme.primary,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Consult a Doctor',
-                                style: AppTypography.button.copyWith(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.onSurface,
-                                ),
-                              ),
-                              Text(
-                                'Get a Doctor Referral based on your results',
-                                style: AppTypography.caption.copyWith(
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              // Not available yet (ELE-101): neutral and inert, no route.
+              child: _ActionTile(
+                onTap: null,
+                icon: Icons.shopping_bag_outlined,
+                title: 'Buy Testing Kit',
+                subtitle: 'Coming soon',
+                semanticsLabel: 'Buy Testing Kit, coming soon, disabled',
+                // Material disabled convention: neutral grey container and
+                // 38% content, so it reads as muted next to Test Now.
+                background: scheme.onSurface.withValues(alpha: 0.12),
+                foreground: scheme.onSurface.withValues(alpha: 0.38),
+                outline: null,
               ),
             ),
           ],
-        );
-      },
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Semantics(
+          button: true,
+          label: 'Consult a Doctor',
+          excludeSemantics: true,
+          child: Material(
+            color: scheme.surfaceContainerLowest,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              side: BorderSide(color: scheme.surfaceContainerHigh),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onConsult,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        Icons.medical_services_outlined,
+                        color: scheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Consult a Doctor',
+                            style: AppTypography.button.copyWith(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                          Text(
+                            'Get a Doctor Referral based on your results',
+                            style: AppTypography.caption.copyWith(fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -535,7 +517,6 @@ class _ActionTile extends StatelessWidget {
     required this.foreground,
     required this.outline,
     this.shadow = false,
-    this.stacked = false,
   });
 
   /// Null disables the tile: no tap, focus or accessibility activation.
@@ -548,9 +529,6 @@ class _ActionTile extends StatelessWidget {
   final Color foreground;
   final Color? outline;
   final bool shadow;
-
-  /// Icon above the text instead of beside it.
-  final bool stacked;
 
   @override
   Widget build(BuildContext context) {
@@ -573,79 +551,91 @@ class _ActionTile extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.md,
+              horizontal: AppSpacing.xs,
+              vertical: AppSpacing.xs,
             ),
-            child: () {
-              final texts = Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Wraps between words at its natural size: never smaller
-                  // than at 393 x1.0 (ELE-122).
-                  Text(title, style: _titleStyle(foreground)),
-                  Text(
-                    subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.caption.copyWith(
-                      fontSize: 11,
-                      // Already muted when the tile is disabled.
-                      color: onTap == null
-                          ? foreground
-                          : foreground.withValues(alpha: 0.75),
-                    ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final available =
+                    constraints.maxWidth - _iconSize - AppSpacing.xxs;
+                final showSubtitle =
+                    _fits(context, title, _titleStyle(foreground), available) &&
+                    _fits(
+                      context,
+                      subtitle,
+                      _subtitleStyle(foreground),
+                      available,
+                    );
+                // 48 dp tap target when the subtitle is dropped.
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: _minTapTarget - 2 * AppSpacing.xs,
                   ),
-                ],
-              );
-              final iconWidget = Icon(icon, size: 24, color: foreground);
-              if (stacked) {
-                return Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    iconWidget,
-                    const SizedBox(height: AppSpacing.xs),
-                    texts,
-                  ],
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, size: _iconSize, color: foreground),
+                      const SizedBox(width: AppSpacing.xxs),
+                      Flexible(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Wraps between words at its natural size once the
+                            // subtitle is gone: never smaller than at 393 x1.0.
+                            Text(title, style: _titleStyle(foreground)),
+                            if (showSubtitle)
+                              Text(subtitle, style: _subtitleStyle(foreground)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 );
-              }
-              return Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  iconWidget,
-                  const SizedBox(width: AppSpacing.xs),
-                  Flexible(child: texts),
-                ],
-              );
-            }(),
+              },
+            ),
           ),
         ),
       ),
     );
   }
 
-  static TextStyle _titleStyle(Color foreground) => AppTypography.button
-      .copyWith(fontSize: 15, fontWeight: FontWeight.w700, color: foreground);
+  static const double _iconSize = 24;
+  static const double _minTapTarget = 48;
 
-  /// Width left for the title beside the icon in a tile [tileWidth] wide.
-  static double besideIcon(double tileWidth) =>
-      tileWidth - 2 * AppSpacing.sm - 24 - AppSpacing.xs;
+  static TextStyle _titleStyle(Color foreground) =>
+      AppTypography.button.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        height: 1.25,
+        color: foreground,
+      );
 
-  /// True when the longest word of [title] does not fit beside the icon at the
-  /// current text scale, so the icon has to go above the text.
-  static bool needsStack(BuildContext context, String title, double tileWidth) {
-    var longest = 0.0;
-    for (final word in title.split(' ')) {
-      final painter = TextPainter(
-        text: TextSpan(text: word, style: _titleStyle(Colors.black)),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      )..layout();
-      longest = math.max(longest, painter.width);
-      painter.dispose();
-    }
-    return longest > besideIcon(tileWidth);
+  TextStyle _subtitleStyle(Color foreground) => AppTypography.caption.copyWith(
+    fontSize: 11,
+    // Already muted when the tile is disabled.
+    color: onTap == null ? foreground : foreground.withValues(alpha: 0.75),
+  );
+
+  /// True when [text] fits on one line in [width] at the current text scale.
+  static bool _fits(
+    BuildContext context,
+    String text,
+    TextStyle style,
+    double width,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final fits = painter.width <= width;
+    painter.dispose();
+    return fits;
   }
 }
 
