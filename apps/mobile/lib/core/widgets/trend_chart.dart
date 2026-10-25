@@ -7,24 +7,42 @@ import '../theme/theme.dart';
 /// One reading on a [TrendChart].
 @immutable
 class TrendPoint {
-  const TrendPoint({required this.value, this.label});
+  const TrendPoint({required this.value});
 
   final double value;
+}
 
-  /// Text drawn next to the point (a date or the value itself).
-  final String? label;
+/// One label on the left value axis.
+class TrendTick {
+  const TrendTick({required this.value, required this.label, required this.y});
+
+  final double value;
+  final String label;
+
+  /// Vertical position of the tick inside the chart.
+  final double y;
 }
 
 /// Where the painter puts things for a given size; also what tests read.
 class TrendChartLayout {
-  const TrendChartLayout({required this.points, this.band});
+  const TrendChartLayout({
+    required this.points,
+    this.band,
+    this.ticks = const [],
+    this.axisWidth = 0,
+  });
 
   final List<Offset> points;
   final Rect? band;
+  final List<TrendTick> ticks;
+
+  /// Width of the left gutter the tick labels sit in.
+  final double axisWidth;
 }
 
-/// Line chart with an optional reference band, labelled points and an outlier
-/// colour, drawn with `CustomPainter` (no chart dependency).
+/// Line chart with an optional reference band, a left value axis and an
+/// outlier colour, drawn with `CustomPainter` (no chart dependency). The axis
+/// labels are `Text` widgets; the reference value is always one of them.
 class TrendChart extends StatelessWidget {
   const TrendChart({
     super.key,
@@ -76,7 +94,11 @@ class TrendChart extends StatelessWidget {
       referenceIsMinimum: referenceIsMinimum,
       lineColor: color,
       outlierColor: zmen.chartOutlier,
-      labelColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      labelStyle: AppTypography.caption.copyWith(
+        fontSize: 11,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      textScaler: MediaQuery.textScalerOf(context),
       outliers: [
         for (var i = 0; i < points.length; i++)
           if (outlier(points[i])) i,
@@ -90,7 +112,30 @@ class TrendChart extends StatelessWidget {
       child: SizedBox(
         height: height,
         width: double.infinity,
-        child: CustomPaint(painter: painter),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final ticks = painter.layout(Size(box.maxWidth, height)).ticks;
+            return Stack(
+              children: [
+                Positioned.fill(child: CustomPaint(painter: painter)),
+                for (final t in ticks)
+                  Positioned(
+                    left: 0,
+                    top: t.y,
+                    child: FractionalTranslation(
+                      translation: const Offset(0, -0.5),
+                      child: Text(
+                        t.label,
+                        style: painter.labelStyle,
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -101,8 +146,9 @@ class TrendChartPainter extends CustomPainter {
     required this.points,
     required this.lineColor,
     required this.outlierColor,
-    required this.labelColor,
+    required this.labelStyle,
     required this.outliers,
+    this.textScaler = TextScaler.noScaling,
     this.referenceLow,
     this.referenceHigh,
     this.referenceIsMinimum = false,
@@ -114,14 +160,17 @@ class TrendChartPainter extends CustomPainter {
   final bool referenceIsMinimum;
   final Color lineColor;
   final Color outlierColor;
-  final Color labelColor;
+  final TextStyle labelStyle;
+  final TextScaler textScaler;
 
   /// Indices into [points] drawn in the outlier colour.
   final List<int> outliers;
 
   static const _padX = 16.0;
-  static const _padTop = 24.0;
-  static const _padBottom = 26.0;
+  static const _padTop = 12.0;
+  static const _padBottom = 12.0;
+  static const _axisGap = 8.0;
+  static const _maxTicks = 4;
 
   /// Pure layout, separate from painting so it can be checked directly.
   TrendChartLayout layout(Size size) {
@@ -134,21 +183,50 @@ class TrendChartPainter extends CustomPainter {
     ];
     if (values.isEmpty) return const TrendChartLayout(points: []);
 
-    var lo = values.reduce(math.min);
-    var hi = values.reduce(math.max);
-    if (hi == lo) {
-      lo -= 1;
-      hi += 1;
-    }
+    final axis = _Axis.fit(values.reduce(math.min), values.reduce(math.max));
+    final lo = axis.min;
+    final hi = axis.max;
 
     final plotTop = _padTop;
     final plotHeight = math.max(0.0, size.height - _padTop - _padBottom);
-    final plotWidth = math.max(0.0, size.width - 2 * _padX);
-
     double y(double v) => plotTop + (1 - (v - lo) / (hi - lo)) * plotHeight;
+
+    final decimals = math.max(axis.decimals, _decimals(referenceLow));
+    final labelHeight = _measure('0').height;
+    final mid = (axis.min + axis.max) / 2;
+    final candidates = <double>[
+      ?referenceLow,
+      ?referenceHigh,
+      axis.max,
+      axis.min,
+      // Grid values in between, the one nearest the middle first.
+      ...(<double>[
+        for (
+          var v = axis.min + axis.step;
+          v < axis.max - axis.step / 2;
+          v += axis.step
+        )
+          v,
+      ]..sort((a, b) => (a - mid).abs().compareTo((b - mid).abs()))),
+    ];
+    final ticks = <TrendTick>[];
+    for (final v in candidates) {
+      final ty = y(v);
+      if (ticks.length == _maxTicks) break;
+      if (ticks.any((t) => (t.y - ty).abs() < labelHeight + 2)) continue;
+      ticks.add(TrendTick(value: v, label: v.toStringAsFixed(decimals), y: ty));
+    }
+    ticks.sort((a, b) => a.y.compareTo(b.y));
+    var axisWidth = 0.0;
+    for (final t in ticks) {
+      axisWidth = math.max(axisWidth, _measure(t.label).width);
+    }
+
+    final plotLeft = axisWidth + _axisGap + _padX / 2;
+    final plotWidth = math.max(0.0, size.width - plotLeft - _padX);
     double x(int i) => points.length == 1
-        ? size.width / 2
-        : _padX + plotWidth * i / (points.length - 1);
+        ? plotLeft + plotWidth / 2
+        : plotLeft + plotWidth * i / (points.length - 1);
 
     return TrendChartLayout(
       points: [
@@ -160,7 +238,26 @@ class TrendChartPainter extends CustomPainter {
           : hasMinimum
           ? Rect.fromLTRB(0, plotTop, size.width, y(referenceLow!))
           : null,
+      ticks: ticks,
+      axisWidth: axisWidth,
     );
+  }
+
+  Size _measure(String text) {
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: labelStyle),
+      textScaler: textScaler,
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    return tp.size;
+  }
+
+  static int _decimals(double? v) {
+    if (v == null || v == v.roundToDouble()) return 0;
+    final s = v.toString();
+    final dot = s.indexOf('.');
+    return dot < 0 ? 0 : math.min(2, s.length - dot - 1);
   }
 
   @override
@@ -233,24 +330,6 @@ class TrendChartPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2,
       );
-
-      final label = points[i].label;
-      if (label != null) {
-        final tp = TextPainter(
-          text: TextSpan(
-            text: label,
-            style: AppTypography.caption.copyWith(
-              fontSize: 11,
-              fontWeight: isOut || isLast ? FontWeight.w700 : FontWeight.w400,
-              color: isOut ? outlierColor : labelColor,
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        final dx = (c.dx - tp.width / 2).clamp(0.0, size.width - tp.width);
-        final dy = isOut ? c.dy - 8 - tp.height : c.dy + 8;
-        tp.paint(canvas, Offset(dx, dy));
-      }
     }
   }
 
@@ -274,7 +353,8 @@ class TrendChartPainter extends CustomPainter {
       old.referenceIsMinimum != referenceIsMinimum ||
       old.lineColor != lineColor ||
       old.outlierColor != outlierColor ||
-      old.labelColor != labelColor ||
+      old.labelStyle != labelStyle ||
+      old.textScaler != textScaler ||
       old.outliers.length != outliers.length ||
       !_sameInts(old.outliers, outliers);
 
@@ -283,5 +363,35 @@ class TrendChartPainter extends CustomPainter {
       if (a[i] != b[i]) return false;
     }
     return true;
+  }
+}
+
+/// Round value-axis bounds: a step of 1, 2 or 5 times a power of ten, no larger
+/// than half the range.
+class _Axis {
+  const _Axis(this.min, this.max, this.step, this.decimals);
+
+  final double min;
+  final double max;
+  final double step;
+  final int decimals;
+
+  factory _Axis.fit(double lo, double hi) {
+    if (hi == lo) {
+      final pad = lo == 0 ? 1.0 : lo.abs() * 0.1;
+      lo -= pad;
+      hi += pad;
+    }
+    final raw = (hi - lo) / 2;
+    final power = (math.log(raw) / math.ln10).floor();
+    final base = math.pow(10, power).toDouble();
+    var step = base;
+    for (final m in const [2, 5]) {
+      if (base * m <= raw * (1 + 1e-9)) step = base * m;
+    }
+    double snap(double v) => (v * 1e6).roundToDouble() / 1e6;
+    final min = snap((lo / step + 1e-9).floorToDouble() * step);
+    final count = ((hi - min) / step - 1e-9).ceil();
+    return _Axis(min, snap(min + count * step), step, math.max(0, -power));
   }
 }

@@ -16,7 +16,7 @@ enum _Load { loading, data, error }
 
 /// Matches `ui/main/History.png`: past tests grouped by day, each card with the
 /// time, the verdict pill, pH, sperm count and viscosity, and a link to the
-/// full report. The ZMEN device kit section and the disclaimer follow.
+/// full report. The disclaimer follows.
 ///
 /// The data sources are injectable so tests need no Firebase: [historyStream]
 /// is called once on mount and again on Retry, [fillMetrics] resolves an entry
@@ -88,10 +88,7 @@ class _HistoryPageState extends State<HistoryPage> {
   void _subscribe() {
     _subscription?.cancel();
     final stream = (widget.historyStream ?? _repository.watchHistory)();
-    _subscription = stream.listen(
-      _onEntries,
-      onError: _onError,
-    );
+    _subscription = stream.listen(_onEntries, onError: _onError);
   }
 
   /// With earlier data on screen the data stays and a notice offers Retry
@@ -224,7 +221,6 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
             },
             const SizedBox(height: AppSpacing.lg),
-            const _DeviceKitSection(),
             const SizedBox(height: AppSpacing.xl),
             const _Footer(),
           ],
@@ -389,37 +385,6 @@ class _EntryCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _DeviceKitSection extends StatelessWidget {
-  const _DeviceKitSection();
-
-  @override
-  Widget build(BuildContext context) {
-    // Nothing in this codebase writes device-kit results, so the section
-    // renders its empty state rather than being hidden.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
-          child: Semantics(
-            header: true,
-            child: Text(
-              'Zmen Device Kit Results',
-              style: AppTypography.titleSmall,
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        const InfoNote(
-          text:
-              'No device kit results. The ZMEN hardware kit does not sync '
-              'with this app yet.',
-        ),
-      ],
     );
   }
 }

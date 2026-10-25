@@ -130,7 +130,7 @@ Care is `FindHospitalPage` itself (ELE-109). Settings → "Find a Hospital & Cli
 | `InfoNote` | `surfaceContainerLow` panel, info icon, caption text (disclaimers) |
 | `MetricRow` | Icon + label + right-aligned value + unit (History cards) |
 | `RangeBar` | Track + highlighted reference window + value marker (Reports) |
-| `TrendChart` | Line chart, reference band, labelled points, outlier color (Home) |
+| `TrendChart` | Line chart, reference band, left value axis (2-4 round ticks, always incl. the WHO reference), outlier color (Home) |
 | `HospitalCard` | IconCircle (type icon), name, distance + category, Call (tonal) + Directions (filled) |
 | `MapMarker` | User: `primary` dot. Facility: white rounded square with type icon; selected: `primary` fill, white icon |
 | `HospitalDetailsSheet` | **Assumed** (no PNG): bottom sheet with name, category, address, distance, Call and Directions |
@@ -198,6 +198,7 @@ Rule from the product owner: **follow `SCORING.md` and show only what is present
 | D8 | "Protocol Integrity 100% / Triplicate Confirmed", "WHO 6th Edition", "Verified Benchmark Standard" | Left out (not measured) |
 | D9 | Privacy copy claims AES-256, HIPAA, 60-second erasure, on-device processing | **Drop the claims.** Build the PNG layout, but remove every claim the app does not fulfil (AES-256, HIPAA, 60-second erasure, on-device processing, "never uploaded", audits, cartridges). Keep the true statements: scan photos are sent to the AI server for analysis and not stored; only derived numbers are saved; location is sent to OpenStreetMap to find facilities |
 | D10 | Distances in miles | km (region: Philippines) |
+| D11 | Home trend charts label points (dates under the first and middle point, values on the last and out-of-range points) | **User decision, phone test 2026-10-25 (ELE-113):** no per-point labels. A left value axis shows 2-4 round ticks (step of 1, 2 or 5 times a power of ten) and always the WHO reference value. The x axis has no labels |
 
 ## 8. Estimated values
 

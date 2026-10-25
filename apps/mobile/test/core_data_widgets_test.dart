@@ -130,10 +130,10 @@ void main() {
 
   group('TrendChart', () {
     const points = [
-      TrendPoint(value: 7.2, label: 'Aug 4'),
-      TrendPoint(value: 7.3, label: 'Sep 20'),
-      TrendPoint(value: 8.1, label: '8.1'),
-      TrendPoint(value: 7.4, label: '7.4'),
+      TrendPoint(value: 7.2),
+      TrendPoint(value: 7.3),
+      TrendPoint(value: 8.1),
+      TrendPoint(value: 7.4),
     ];
 
     testWidgets('lays points left to right, higher values higher up', (
