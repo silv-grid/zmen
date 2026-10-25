@@ -869,7 +869,7 @@ void main() {
       });
     });
 
-    testWidgets('a refresh error keeps the previous results visible', (
+    testWidgets('a refresh error keeps the results and shows a notice', (
       tester,
     ) async {
       final repo = _ScriptedRepo([null, FacilityErrorKind.timeout]);
@@ -877,10 +877,56 @@ void main() {
       await _tapText(tester, 'Search this area');
       expect(_cards, findsNWidgets(4));
       await _tapText(tester, 'Search this area');
-      expect(find.byKey(const Key('facility-error-card')), findsOneWidget);
-      expect(find.text('Taking too long'), findsOneWidget);
+      // Earlier data is visible: a compact notice with Retry, not the card.
+      expect(find.byKey(const Key('facility-error-card')), findsNothing);
+      expect(find.byKey(const Key('app-notice-error')), findsOneWidget);
+      expect(find.text('The facility search timed out.'), findsOneWidget);
       expect(_cards, findsNWidgets(4));
       expect(_markers, findsNWidgets(4));
+    });
+
+    testWidgets('the notice Retry refetches, keeps the results and recovers', (
+      tester,
+    ) async {
+      final repo = _ScriptedRepo([null, FacilityErrorKind.network, null]);
+      await _browse(tester, repo);
+      await _tapText(tester, 'Search this area');
+      await _tapText(tester, 'Search this area');
+      expect(find.byKey(const Key('app-notice-error')), findsOneWidget);
+      expect(repo.queries, hasLength(2));
+
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Retry'));
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(repo.queries, hasLength(3));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('app-notice-error')), findsNothing);
+      expect(find.byKey(const Key('facility-error-card')), findsNothing);
+      expect(_cards, findsNWidgets(4));
+    });
+
+    testWidgets('a repeated failure shows one notice, not a stack', (
+      tester,
+    ) async {
+      final repo = _ScriptedRepo([null, FacilityErrorKind.network]);
+      await _browse(tester, repo);
+      await _tapText(tester, 'Search this area');
+      await _tapText(tester, 'Search this area');
+      await _tapText(tester, 'Search this area');
+      expect(find.byKey(const Key('app-notice-error')), findsOneWidget);
+    });
+
+    testWidgets('leaving the page hides its notice', (tester) async {
+      final repo = _ScriptedRepo([null, FacilityErrorKind.network]);
+      await _browse(tester, repo);
+      await _tapText(tester, 'Search this area');
+      await _tapText(tester, 'Search this area');
+      expect(find.byKey(const Key('app-notice-error')), findsOneWidget);
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('app-notice-error')), findsNothing);
     });
 
     testWidgets('a query with no facilities shows the 15 km card', (

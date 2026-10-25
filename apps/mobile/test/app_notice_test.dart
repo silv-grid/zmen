@@ -236,6 +236,38 @@ void main() {
     );
   });
 
+  testWidgets('fits 320x700 at text scale 1.5 with the keyboard up', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpWidget(
+      _app(
+        (c) => showAppNotice(
+          c,
+          // The longest copy the app uses (test fonts are wider than Inter,
+          // so this is a pessimistic case).
+          'Could not save your changes. Please try again.',
+          actionLabel: 'Retry',
+          onAction: () {},
+        ),
+        scale: 1.5,
+      ),
+    );
+    await tester.tap(find.text('show'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(tester.takeException(), isNull);
+    final box = tester.getRect(find.byType(SnackBar));
+    expect(box.bottom, lessThanOrEqualTo(700 - 260));
+    expect(box.top, greaterThanOrEqualTo(0));
+    expect(box.left, greaterThanOrEqualTo(0));
+    expect(box.right, lessThanOrEqualTo(320));
+  });
+
   testWidgets('hideAppNotice clears it so the same message can return', (
     tester,
   ) async {

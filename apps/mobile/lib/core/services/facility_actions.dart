@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/doctor/domain/facility.dart';
+import '../widgets/app_notice.dart';
 import 'app_services.dart';
 
 /// Opens [uri] with another app. True when something handled it.
@@ -47,17 +48,14 @@ Uri geoUri(Facility f) {
 
 Future<void> _launch(BuildContext context, Uri uri, String failure) async {
   final launcher = AppServices.of(context).uriLauncher;
-  final messenger = ScaffoldMessenger.of(context);
   var opened = false;
   try {
     opened = await launcher(uri);
   } on Object {
     opened = false;
   }
-  if (opened) return;
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(failure)));
+  if (opened || !context.mounted) return;
+  showAppNotice(context, failure);
 }
 
 /// Dials the facility's phone. Does nothing when it has no usable number.

@@ -23,6 +23,17 @@ void hideAppNotice(BuildContext context) {
   messenger.hideCurrentSnackBar();
 }
 
+/// Hides the notice of a page that is being disposed, so it does not linger
+/// over the page it returns to. Deferred a frame, and skipped when the
+/// messenger goes with it (the whole app closing), which would otherwise
+/// finish the exit animation on a disposed messenger.
+void hideAppNoticeAfterDispose(ScaffoldMessengerState? messenger) {
+  if (messenger == null) return;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (messenger.mounted) messenger.hideCurrentSnackBar();
+  });
+}
+
 /// A compact floating notice for a request failure or a short status
 /// (`docs/DESIGN.md` §5, ELE-107). Field validation stays under its field, and
 /// full-page empty or permission states stay in the page.

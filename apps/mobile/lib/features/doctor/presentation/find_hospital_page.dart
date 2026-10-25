@@ -83,6 +83,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
     if (_servicesResolved) return;
     _servicesResolved = true;
     _repository =
@@ -91,23 +92,29 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
         widget.locationService ?? AppServices.of(context).locationService;
   }
 
+  ScaffoldMessengerState? _messenger;
+
   @override
   void dispose() {
+    // This page's notice should not linger over the page it returns to.
+    hideAppNoticeAfterDispose(_messenger);
     _search.dispose();
     _map.dispose();
     super.dispose();
   }
 
   /// One fetch per location and radius; chips and search never trigger
-  /// another (contract §3). A failure keeps the earlier results on screen.
-  /// [keepError] leaves the error card up, with a busy Retry, until the
-  /// result comes in.
+  /// another (contract §3). A failure keeps the earlier results on screen
+  /// under a notice with Retry (ELE-107); with no results to keep it shows the
+  /// error card. [keepError] leaves the error card up, with a busy Retry,
+  /// until the result comes in.
   Future<void> _fetch(
     LatLon position, {
     double? radiusKm,
     bool keepError = false,
   }) async {
     final id = ++_requestId;
+    hideAppNotice(context);
     setState(() {
       _searchCenter = position;
       if (!_browse) _position = position;
@@ -131,16 +138,26 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
       });
     } on FacilityException catch (e) {
       if (!mounted || id != _requestId) return;
+      final hasResults = _facilities.isNotEmpty;
       setState(() {
-        _error = e.kind;
+        _error = hasResults ? null : e.kind;
         _loading = false;
       });
+      if (hasResults) {
+        showAppNotice(
+          context,
+          facilityErrorNotice(e.kind),
+          actionLabel: 'Retry',
+          onAction: _retry,
+        );
+      }
     }
   }
 
   /// Drops results and state of the previous search when the mode changes.
   void _resetSearch({required bool browse}) {
     _requestId++;
+    hideAppNotice(context);
     setState(() {
       _browse = browse;
       _fetchedFor = null;
@@ -303,7 +320,6 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
           onShowAll: _showAll,
           onExpand: _radiusKm < _expandedRadiusKm ? _expand : null,
         ),
-      if (_error != null && visible.isNotEmpty) gap,
       if (visible.isNotEmpty) ...[
         if (_browse) ...[
           Text(
