@@ -23,6 +23,7 @@ export 'range_bar.dart';
 export 'section_header.dart';
 export 'settings_row.dart';
 export 'skeleton.dart';
+export 'stale_data_line.dart';
 export 'status_pill.dart';
 export 'tonal_button.dart';
 export 'trend_chart.dart';

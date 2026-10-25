@@ -87,6 +87,13 @@ class _HomePageState extends State<HomePage> {
   /// The refresh-failed notice is up, so the next snapshot should clear it.
   bool _noticeShown = false;
 
+  /// An error stands over the entries on screen: the stale-data line offers
+  /// Retry until the next good snapshot, whatever happens to the notice.
+  bool _stale = false;
+
+  /// A retry started from the stale-data line has not answered yet.
+  bool _retrying = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -121,6 +128,10 @@ class _HomePageState extends State<HomePage> {
       setState(() => _load = _Load.error);
       return;
     }
+    setState(() {
+      _stale = true;
+      _retrying = false;
+    });
     _noticeShown = true;
     showAppNotice(
       context,
@@ -134,9 +145,14 @@ class _HomePageState extends State<HomePage> {
       _repository.watchHistory(limit: _historyLimit);
 
   void _retry() {
+    if (_retrying) return;
     _clearNotice();
     // Earlier data stays visible while the new subscription connects.
-    if (_entries.isEmpty) setState(() => _load = _Load.loading);
+    if (_entries.isEmpty) {
+      setState(() => _load = _Load.loading);
+    } else if (_stale) {
+      setState(() => _retrying = true);
+    }
     _subscribe();
   }
 
@@ -152,6 +168,8 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _entries = entries;
       _load = _Load.data;
+      _stale = false;
+      _retrying = false;
     });
     for (final e in entries.take(_metricsLimit)) {
       if (e.hasMetrics || _resolved.containsKey(e.id)) continue;
@@ -230,6 +248,10 @@ class _HomePageState extends State<HomePage> {
                   days: daysSinceLastCheck(entries, now)!,
                 ),
               },
+              if (_stale && _load == _Load.data) ...[
+                const SizedBox(height: AppSpacing.xs),
+                StaleDataLine(onRetry: _retry, busy: _retrying),
+              ],
               const SizedBox(height: AppSpacing.xl),
               _Actions(
                 onTest: _startTest,
