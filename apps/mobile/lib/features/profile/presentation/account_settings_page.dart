@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../data/models/user_profile.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../core/router/main_shell.dart';
 import '../../help/presentation/help_page.dart';
@@ -31,9 +32,17 @@ final _softShadow = <BoxShadow>[
 /// This page is the Settings tab root, so its back arrow only appears when it
 /// has been pushed.
 class AccountSettingsPage extends StatelessWidget {
-  const AccountSettingsPage({super.key, this.auth, this.profileNameStream});
+  const AccountSettingsPage({
+    super.key,
+    this.auth,
+    this.profileNameStream,
+    this.profileStream,
+  });
 
   final Stream<String?>? profileNameStream;
+
+  /// Replaces the stored profile (name and avatar) in tests.
+  final Stream<UserProfile?>? profileStream;
 
   /// Lets a test supply the signed-in user; defaults to the real repository.
   final AuthRepository? auth;
@@ -67,6 +76,7 @@ class AccountSettingsPage extends StatelessWidget {
               _ProfileCard(
                 auth: auth,
                 nameStream: profileNameStream,
+                profileStream: profileStream,
                 onEdit: () => _open(context, const EditProfilePage()),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -161,11 +171,13 @@ class _ProfileCard extends StatelessWidget {
   const _ProfileCard({
     required this.auth,
     required this.nameStream,
+    required this.profileStream,
     required this.onEdit,
   });
 
   final AuthRepository? auth;
   final Stream<String?>? nameStream;
+  final Stream<UserProfile?>? profileStream;
   final VoidCallback onEdit;
 
   @override
@@ -173,9 +185,11 @@ class _ProfileCard extends StatelessWidget {
     return ProfileSummaryBuilder(
       auth: auth,
       nameStream: nameStream,
+      profileStream: profileStream,
       builder: (context, summary) => ProfileCardContent(
         name: summary.name,
         email: summary.email,
+        avatarId: summary.avatarId,
         onEdit: onEdit,
       ),
     );
@@ -193,10 +207,12 @@ class ProfileCardContent extends StatelessWidget {
     required this.name,
     required this.email,
     required this.onEdit,
+    this.avatarId,
   });
 
   final String? name;
   final String? email;
+  final String? avatarId;
   final VoidCallback onEdit;
 
   @override
@@ -213,7 +229,10 @@ class ProfileCardContent extends StatelessWidget {
         children: [
           Row(
             children: [
-              ProfileAvatar(initials: profileInitials(name, email)),
+              ProfileAvatar(
+                initials: profileInitials(name, email),
+                avatarId: avatarId,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(

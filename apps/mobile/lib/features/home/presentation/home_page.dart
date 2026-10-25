@@ -8,6 +8,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/history_entry.dart';
 import '../../../data/repositories/pro_assessment_repository.dart';
 import '../../profile/presentation/profile_avatar.dart';
+import '../../../data/models/user_profile.dart';
 import '../../profile/presentation/profile_summary.dart';
 import '../../test/presentation/start_test_page.dart';
 import 'home_data.dart';
@@ -34,6 +35,7 @@ class HomePage extends StatefulWidget {
     this.fillMetrics,
     this.userName,
     this.profileNameStream,
+    this.profileStream,
     this.clock,
     this.onOpenCare,
     this.onOpenHistory,
@@ -44,6 +46,9 @@ class HomePage extends StatefulWidget {
   final Future<HistoryEntry> Function(HistoryEntry entry)? fillMetrics;
   final String? userName;
   final Stream<String?>? profileNameStream;
+
+  /// Replaces the stored profile (name and avatar) in tests.
+  final Stream<UserProfile?>? profileStream;
   final DateTime Function()? clock;
 
   /// Switches the shell to the Care tab. Without it, Consult a Doctor does
@@ -232,6 +237,7 @@ class _HomePageState extends State<HomePage> {
               ProfileSummaryBuilder(
                 fallbackName: widget.userName,
                 nameStream: widget.profileNameStream,
+                profileStream: widget.profileStream,
                 builder: (context, summary) => _Header(
                   greeting: greetingFor(now),
                   summary: summary,
@@ -317,7 +323,11 @@ class _Header extends StatelessWidget {
           child: GestureDetector(
             key: const Key('home-avatar'),
             onTap: onAvatar,
-            child: ProfileAvatar(initials: summary.initials, size: 48),
+            child: ProfileAvatar(
+              initials: summary.initials,
+              avatarId: summary.avatarId,
+              size: 48,
+            ),
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
