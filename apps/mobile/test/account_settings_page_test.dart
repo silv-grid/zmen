@@ -308,15 +308,18 @@ void main() {
         expect(find.text('Call a Doctor'), findsNothing);
       });
 
-      testWidgets('Find a Hospital & Clinics pushes no page of its own', (
-        tester,
-      ) async {
-        // The shell owns the Care tab (ELE-110); the row selects it. See
-        // ele110_care_entry_test.dart for the tab switch.
-        await _pump(tester);
-        await _tapRow(tester, 'Find a Hospital & Clinics');
-        expect(find.byType(FindHospitalPage), findsNothing);
-      });
+      testWidgets(
+        'Find a Hospital & Clinics pushes no page and needs a shell',
+        (tester) async {
+          // The shell owns the Care tab (ELE-110); the row selects it. See
+          // ele110_care_entry_test.dart for the tab switch.
+          await _pump(tester);
+          await _tapRow(tester, 'Find a Hospital & Clinics');
+          // No shell is mounted here, so a debug build asserts.
+          expect(tester.takeException(), isA<AssertionError>());
+          expect(find.byType(FindHospitalPage), findsNothing);
+        },
+      );
 
       testWidgets('Help & Guides opens HelpPage', (tester) async {
         await _pump(tester);

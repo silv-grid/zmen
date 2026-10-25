@@ -22,9 +22,14 @@ class MainShell extends StatefulWidget {
   /// Selects the Care tab from outside the shell (the Settings row, a report's
   /// Find action), optionally on [filter]. The shell keeps one Care page alive,
   /// so this reuses it rather than pushing a second copy (ELE-110). Does
-  /// nothing when no shell is mounted.
-  static void openCare({FacilityFilter? filter}) =>
-      _MainShellState._active?._openCare(filter);
+  /// A debug build asserts when no shell is mounted; release does nothing.
+  static void openCare({FacilityFilter? filter}) {
+    assert(
+      _MainShellState._active != null,
+      'MainShell.openCare called with no mounted MainShell',
+    );
+    _MainShellState._active?._openCare(filter);
+  }
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -50,6 +55,10 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    assert(
+      _active == null,
+      'A second MainShell was mounted while another is still registered',
+    );
     _active = this;
   }
 

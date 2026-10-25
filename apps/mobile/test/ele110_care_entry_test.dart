@@ -160,4 +160,26 @@ void main() {
     expect(_selectedChip(tester), 'Fertility');
     expect(repo.calls, calls);
   });
+
+  testWidgets('a second shell mounted after the first is gone gets the calls', (
+    tester,
+  ) async {
+    final repo = _CountingRepo();
+    await _pumpShell(tester, repo);
+    await tester.pumpWidget(const SizedBox());
+    await _pumpShell(tester, repo);
+
+    await _tapTab(tester, 'Settings');
+    await tester.tap(find.text('Find a Hospital & Clinics'));
+    await tester.pumpAndSettle();
+
+    expect(_tab(tester), 2);
+    expect(find.byType(FindHospitalPage), findsOneWidget);
+  });
+
+  testWidgets('openCare with no mounted shell asserts in debug', (
+    tester,
+  ) async {
+    expect(() => MainShell.openCare(), throwsAssertionError);
+  });
 }
