@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/router/main_shell.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
 import 'package:zmen_mobile/features/home/presentation/home_page.dart';
@@ -47,7 +46,7 @@ void main() {
 
       expect(find.byType(HomePage, skipOffstage: false), findsOneWidget);
       expect(find.byType(HistoryPage, skipOffstage: false), findsNothing);
-      expect(find.byType(CallDoctorPage, skipOffstage: false), findsNothing);
+      expect(find.byType(FindHospitalPage, skipOffstage: false), findsNothing);
       expect(
         find.byType(AccountSettingsPage, skipOffstage: false),
         findsNothing,
@@ -61,14 +60,17 @@ void main() {
 
       await _tapTab(tester, 'History');
       expect(find.byType(HistoryPage, skipOffstage: false), findsOneWidget);
-      expect(find.byType(CallDoctorPage, skipOffstage: false), findsNothing);
+      expect(find.byType(FindHospitalPage, skipOffstage: false), findsNothing);
       expect(
         find.byType(AccountSettingsPage, skipOffstage: false),
         findsNothing,
       );
 
       await _tapTab(tester, 'Care');
-      expect(find.byType(CallDoctorPage, skipOffstage: false), findsOneWidget);
+      expect(
+        find.byType(FindHospitalPage, skipOffstage: false),
+        findsOneWidget,
+      );
       expect(
         find.byType(AccountSettingsPage, skipOffstage: false),
         findsNothing,
@@ -104,8 +106,14 @@ void main() {
       await tester.pump();
       await tester.pump();
 
+      // Care is Find a Hospital itself now, so one page is visible in each
+      // tab; the other tab's copy is offstage.
       await _tapTab(tester, 'Care');
-      expect(find.byType(FindHospitalPage), findsNothing);
+      expect(find.byType(FindHospitalPage), findsOneWidget);
+      expect(
+        find.byType(FindHospitalPage, skipOffstage: false),
+        findsNWidgets(2),
+      );
       await _tapTab(tester, 'Settings');
       expect(find.byType(FindHospitalPage), findsOneWidget);
     });
@@ -115,8 +123,8 @@ void main() {
     ) async {
       await _pumpShell(tester);
 
-      await _tapTab(tester, 'Care');
-      await tester.tap(find.byKey(const Key('hospital-row')));
+      await _tapTab(tester, 'Settings');
+      await tester.tap(find.text('Find a Hospital & Clinics'));
       await tester.pump();
       await tester.pump();
       expect(find.byType(FindHospitalPage), findsOneWidget);
@@ -126,7 +134,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(find.byType(FindHospitalPage), findsNothing);
-      expect(find.byType(CallDoctorPage), findsOneWidget);
+      expect(find.byType(AccountSettingsPage), findsOneWidget);
     });
 
     testWidgets('system back from a tab root returns to Home', (tester) async {
@@ -139,7 +147,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(HomePage), findsOneWidget);
-      expect(find.byType(CallDoctorPage), findsNothing);
+      expect(find.byType(FindHospitalPage), findsNothing);
     });
   });
 

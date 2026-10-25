@@ -2,17 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/router/main_shell.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
+import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'helpers/fake_app_services.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
+import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
+import 'package:zmen_mobile/data/services/fake_location_service.dart';
+import 'package:zmen_mobile/features/doctor/presentation/facility_skeletons.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
 import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
 import 'package:zmen_mobile/features/test/presentation/start_test_page.dart';
 
-Widget _host() => MaterialApp(
+Widget _host({
+  FakeFacilityRepository? repository,
+  FakeLocationService? location,
+}) => MaterialApp(
   theme: AppTheme.light,
-  builder: fakeServicesBuilder,
+  builder: (_, child) => withFakeServices(
+    child ?? const SizedBox.shrink(),
+    repository: repository,
+    location: location,
+  ),
   home: const MainShell(),
 );
 
@@ -92,30 +102,38 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byType(CallDoctorPage), findsOneWidget);
+      expect(find.byType(FindHospitalPage), findsOneWidget);
       // The bar is still there: it is a tab switch, not a pushed page.
       expect(find.text('Settings'), findsWidgets);
     });
 
-    testWidgets('Care opens CallDoctorPage, and only on first visit', (
+    testWidgets('Care is Find a Hospital itself, and only on first visit', (
       tester,
     ) async {
-      await tester.pumpWidget(_host());
+      final repository = FakeFacilityRepository();
+      final location = FakeLocationService();
+      await tester.pumpWidget(
+        _host(repository: repository, location: location),
+      );
       await tester.pump();
 
       // Lazy mount: nothing in Care (and so no location request) exists at
-      // sign-in. MainShell does not take a LocationService, so the call count
-      // cannot be observed without an interface change; the page not being
-      // built is the proof.
-      expect(find.byType(CallDoctorPage), findsNothing);
+      // sign-in.
       expect(find.byType(FindHospitalPage), findsNothing);
+      expect(repository.callCount, 0);
 
       await tester.tap(find.text('Care'));
       await tester.pump();
       await tester.pump();
 
-      expect(find.byType(CallDoctorPage), findsOneWidget);
-      expect(find.byType(FindHospitalPage), findsNothing);
+      expect(find.byType(FindHospitalPage), findsOneWidget);
+      expect(find.text('Find A Hospital'), findsOneWidget);
+      expect(
+        tester
+            .widget<FindHospitalPage>(find.byType(FindHospitalPage))
+            .screeningContext,
+        isNull,
+      );
     });
 
     testWidgets('Care at the tab root has no back arrow', (tester) async {
@@ -129,7 +147,40 @@ void main() {
       expect(find.byTooltip('Back'), findsNothing);
     });
 
-    testWidgets('each tab keeps its own back stack', (tester) async {
+    testWidgets('leaving Care and coming back makes no new facility call', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(393, 1500);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final repository = FakeFacilityRepository();
+      final location = FakeLocationService();
+      await tester.pumpWidget(
+        _host(repository: repository, location: location),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('Care'));
+      await tester.pumpAndSettle();
+      expect(repository.callCount, 1);
+      final requests = location.requestCount;
+      expect(find.text('Sample General Hospital'), findsWidgets);
+
+      await tester.tap(find.text('History').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Care').last);
+      await tester.pump();
+
+      // Results are on screen at once: no shimmer, no new fetch.
+      expect(find.byType(FacilityListSkeleton), findsNothing);
+      expect(find.byType(FindHospitalSkeleton), findsNothing);
+      expect(find.text('Sample General Hospital'), findsWidgets);
+      await tester.pumpAndSettle();
+      expect(repository.callCount, 1);
+      expect(location.requestCount, requests);
+    });
+
+    testWidgets('the filter survives a tab switch', (tester) async {
       tester.view.physicalSize = const Size(393, 1500);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -137,41 +188,18 @@ void main() {
       await tester.pump();
 
       await tester.tap(find.text('Care'));
-      await tester.pump();
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('hospital-row')));
-      await tester.pump();
-      await tester.pump();
-      expect(find.byType(FindHospitalPage), findsOneWidget);
-      expect(
-        tester
-            .widget<FindHospitalPage>(find.byType(FindHospitalPage))
-            .screeningContext,
-        isNull,
-      );
-      expect(
-        tester
-            .widget<CallDoctorPage>(
-              find.byType(CallDoctorPage, skipOffstage: false),
-            )
-            .screeningContext,
-        isNull,
-      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Urology'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Home').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Care').last);
+      await tester.pumpAndSettle();
 
-      await tester.tap(find.text('History'));
-      await tester.pump();
-      await tester.tap(find.text('Care'));
-      await tester.pump();
-      // Switching away and back must not reset the pushed page. Offstage
-      // tabs stay mounted, so check it is the visible one.
-      expect(find.byType(FindHospitalPage), findsOneWidget);
-
-      // Tapping the active tab pops it to the root.
-      await tester.tap(find.text('Care'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.byType(FindHospitalPage), findsNothing);
-      expect(find.byType(CallDoctorPage), findsOneWidget);
+      final chip = tester.widget<AppChip>(
+        find.widgetWithText(AppChip, 'Urology'),
+      );
+      expect(chip.selected, isTrue);
     });
   });
 }

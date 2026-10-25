@@ -4,7 +4,7 @@ import 'package:zmen_mobile/core/router/main_shell.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/core/widgets/bottom_nav.dart';
 import 'package:zmen_mobile/data/models/history_entry.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
+import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/history/presentation/history_detail_page.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
 import 'package:zmen_mobile/features/home/presentation/home_page.dart';
@@ -149,7 +149,7 @@ void main() {
     await tester.tap(find.text('Consult a Doctor'));
     await tester.pumpAndSettle();
     expect(_tab(tester), 2);
-    expect(find.byType(CallDoctorPage), findsOneWidget);
+    expect(find.byType(FindHospitalPage), findsOneWidget);
   });
 
   testWidgets('without the callbacks the standalone Home taps are inert', (

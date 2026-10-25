@@ -474,7 +474,6 @@ void main() {
 
     test('no page builds its own Overpass repository', () {
       final pages = [
-        'lib/features/doctor/presentation/call_doctor_page.dart',
         'lib/features/doctor/presentation/find_hospital_page.dart',
         'lib/features/test/presentation/test_result_page.dart',
       ];

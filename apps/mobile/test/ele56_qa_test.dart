@@ -7,7 +7,6 @@ import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 
 import 'helpers/fake_app_services.dart';
@@ -97,8 +96,9 @@ void main() {
 
     test('full double precision is kept', () {
       expect(
-        geoUri(_f(name: 'A', lat: 14.123456789012, lon: 120.987654321098))
-            .toString(),
+        geoUri(
+          _f(name: 'A', lat: 14.123456789012, lon: 120.987654321098),
+        ).toString(),
         'geo:0,0?q=14.123456789012,120.987654321098(A)',
       );
     });
@@ -110,8 +110,9 @@ void main() {
 
     test('quotes, percent, hash and plus are encoded in the label', () {
       expect(
-        geoUri(_f(name: 'St. Luke\'s "Main" 100% #1 +x', lat: 1, lon: 2))
-            .toString(),
+        geoUri(
+          _f(name: 'St. Luke\'s "Main" 100% #1 +x', lat: 1, lon: 2),
+        ).toString(),
         'geo:0,0?q=1.0,2.0'
         '(St.%20Luke\'s%20%22Main%22%20100%25%20%231%20%2Bx)',
       );
@@ -138,35 +139,37 @@ void main() {
   });
 
   group('launch behavior', () {
-    testWidgets('a launch that completes after the page is gone does not throw',
-        (tester) async {
-      final pending = Completer<bool>();
-      Future<bool> launcher(Uri _) => pending.future;
-      late BuildContext homeContext;
-      await _pump(
-        tester,
-        Builder(
-          builder: (context) {
-            homeContext = context;
-            return const Scaffold(body: Text('home'));
-          },
-        ),
-        launcher,
-      );
-      Navigator.of(homeContext).push(
-        MaterialPageRoute<void>(
-          builder: (_) => _findHospital([_f(phone: '+63 2 8123 4567')]),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(_in('facility-card-node/9', 'Directions'));
-      await tester.pump();
-      Navigator.of(homeContext).pop();
-      await tester.pumpAndSettle();
-      pending.complete(false);
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'a launch that completes after the page is gone does not throw',
+      (tester) async {
+        final pending = Completer<bool>();
+        Future<bool> launcher(Uri _) => pending.future;
+        late BuildContext homeContext;
+        await _pump(
+          tester,
+          Builder(
+            builder: (context) {
+              homeContext = context;
+              return const Scaffold(body: Text('home'));
+            },
+          ),
+          launcher,
+        );
+        Navigator.of(homeContext).push(
+          MaterialPageRoute<void>(
+            builder: (_) => _findHospital([_f(phone: '+63 2 8123 4567')]),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(_in('facility-card-node/9', 'Directions'));
+        await tester.pump();
+        Navigator.of(homeContext).pop();
+        await tester.pumpAndSettle();
+        pending.complete(false);
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('a second failure replaces the first SnackBar', (tester) async {
       final launcher = RecordingUriLauncher(result: false);
@@ -186,8 +189,9 @@ void main() {
       expect(launcher.launched, hasLength(2));
     });
 
-    testWidgets('Directions sends the geo URI and never a tel URI',
-        (tester) async {
+    testWidgets('Directions sends the geo URI and never a tel URI', (
+      tester,
+    ) async {
       final launcher = RecordingUriLauncher();
       await _pump(
         tester,
@@ -228,7 +232,7 @@ void main() {
       final launcher = RecordingUriLauncher();
       await _pump(
         tester,
-        CallDoctorPage(
+        FindHospitalPage(
           facilityRepository: FakeFacilityRepository(
             facilities: [_f(type: FacilityType.doctor)],
           ),
@@ -237,7 +241,7 @@ void main() {
         ),
         launcher.call,
       );
-      expect(_in('doctor-row-node/9', 'Call'), findsNothing);
+      expect(_in('facility-card-node/9', 'Call'), findsNothing);
       expect(launcher.launched, isEmpty);
     });
 

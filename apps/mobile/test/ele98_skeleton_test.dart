@@ -6,7 +6,6 @@ import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/facility_list.dart';
 import 'package:zmen_mobile/features/doctor/presentation/facility_skeletons.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
@@ -24,29 +23,6 @@ const _hospital = Facility(
   lon: 120.9611,
   distanceKm: 0,
   phone: '+63 2 8000 0001',
-);
-const _doctor = Facility(
-  id: 'node/11',
-  name: 'Alpha Family Doctor',
-  type: FacilityType.doctor,
-  specialties: {Specialty.general},
-  lat: 14.6000,
-  lon: 120.9850,
-  distanceKm: 0,
-  phone: '+63 2 8000 0011',
-);
-
-// A short name, so the row stays one line at 360 dp (a skeleton can't know how
-// long a name will wrap).
-const _shortDoctor = Facility(
-  id: 'node/12',
-  name: 'Dr. Reyes',
-  type: FacilityType.doctor,
-  specialties: {Specialty.general},
-  lat: 14.6000,
-  lon: 120.9850,
-  distanceKm: 0,
-  phone: '+63 2 8000 0012',
 );
 
 final _sweep = find.byKey(const Key('shimmer-sweep'));
@@ -197,39 +173,6 @@ void main() {
           expect((skeleton - real).abs(), lessThanOrEqualTo(2));
         },
       );
-
-      testWidgets('DoctorRowSkeleton is as tall as a doctor row at $width', (
-        tester,
-      ) async {
-        await _phone(tester, width: width);
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light,
-            home: CallDoctorPage(
-              facilityRepository: FakeFacilityRepository(
-                facilities: [_shortDoctor],
-              ),
-              locationService: FakeLocationService(),
-            ),
-          ),
-        );
-        for (var i = 0; i < 5; i++) {
-          await tester.pump(const Duration(milliseconds: 50));
-        }
-        final real = tester
-            .getSize(find.byKey(const Key('doctor-row-node/12')))
-            .height;
-        await tester.pumpWidget(
-          _app(
-            const Shimmer(child: DoctorRowSkeleton(key: Key('skeleton'))),
-            reduced: true,
-          ),
-        );
-        final skeleton = tester
-            .getSize(find.byKey(const Key('skeleton')))
-            .height;
-        expect((skeleton - real).abs(), lessThanOrEqualTo(2));
-      });
     }
 
     testWidgets('MapCardSkeleton is the map card height', (tester) async {
@@ -244,7 +187,6 @@ void main() {
 
     for (final (name, child) in [
       ('list', const FacilityListSkeleton()),
-      ('doctors', const DoctorsCardSkeleton()),
       ('find hospital first check', const FindHospitalSkeleton()),
     ]) {
       testWidgets('$name skeleton does not overflow at 2.0x on 360 dp', (
@@ -306,41 +248,6 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(FacilityCardSkeleton), findsNothing);
       expect(find.text('Alpha General Hospital'), findsOneWidget);
-      handle.dispose();
-    });
-  });
-
-  group('Call a Doctor', () {
-    Widget page() => MaterialApp(
-      theme: AppTheme.light,
-      home: CallDoctorPage(
-        facilityRepository: FakeFacilityRepository(
-          facilities: [_doctor],
-          latency: const Duration(milliseconds: 500),
-        ),
-        locationService: FakeLocationService(),
-      ),
-    );
-
-    testWidgets('first check and list load show doctor shapes, then rows', (
-      tester,
-    ) async {
-      await _phone(tester);
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(page());
-      expect(find.byKey(const Key('location-gate-loading')), findsOneWidget);
-      expect(find.byType(DoctorRowSkeleton), findsWidgets);
-      expect(find.bySemanticsLabel('Loading nearby doctors'), findsOneWidget);
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      expect(find.byKey(const Key('facility-list-skeleton')), findsOneWidget);
-      expect(find.byType(DoctorRowSkeleton), findsWidgets);
-      expect(find.bySemanticsLabel('Loading nearby doctors'), findsOneWidget);
-      expect(find.text('Open phone dialer'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.byType(DoctorRowSkeleton), findsNothing);
-      expect(find.text('Alpha Family Doctor'), findsOneWidget);
       handle.dispose();
     });
   });

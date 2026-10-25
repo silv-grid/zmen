@@ -6,7 +6,6 @@ import 'facility_list.dart';
 import 'location_gate.dart';
 
 const _facilitiesLabel = 'Loading nearby facilities';
-const _doctorsLabel = 'Loading nearby doctors';
 
 /// Pill-button height in the loaded cards (`PillButton.height`).
 const double _buttonHeight = 52;
@@ -80,70 +79,6 @@ class FacilityCardSkeleton extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// The loaded doctor strip on Call a Doctor drawn as placeholder shapes.
-/// Wrap in a [Shimmer].
-class DoctorRowSkeleton extends StatelessWidget {
-  const DoctorRowSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.xs,
-        ),
-        child: Row(
-          children: [
-            const SkeletonCircle(size: 40, strong: true),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SkeletonText(
-                    style: AppTypography.titleSmall.copyWith(fontSize: 14),
-                    width: 150,
-                    strong: true,
-                  ),
-                  SkeletonText(
-                    style: AppTypography.caption,
-                    width: 100,
-                    strong: true,
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  SkeletonText(
-                    style: AppTypography.caption,
-                    width: 60,
-                    strong: true,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            const SizedBox(
-              height: 48,
-              child: Center(
-                child: SkeletonBox(
-                  width: 72,
-                  height: 36,
-                  radius: 18,
-                  strong: true,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -244,67 +179,6 @@ class FindHospitalSkeleton extends StatelessWidget {
           const MapCardSkeleton(),
           const SizedBox(height: AppSpacing.sectionGap),
           ..._cardSkeletons(),
-        ],
-      ),
-    );
-  }
-}
-
-/// The "Nearby Doctors" card on Call a Doctor while doctors load. [footer]
-/// (the dialer button) sits inside the card, as in the loaded card, and stays
-/// live: it is outside the shimmer.
-class DoctorsCardSkeleton extends StatelessWidget {
-  const DoctorsCardSkeleton({super.key, this.footer});
-
-  final Widget? footer;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Shimmer(
-            semanticsLabel: _doctorsLabel,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    const SkeletonCircle(size: 48),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SkeletonText(
-                            style: AppTypography.overline.copyWith(
-                              color: scheme.primary,
-                            ),
-                            width: 80,
-                          ),
-                          SkeletonText(
-                            style: AppTypography.headingMedium.copyWith(
-                              fontSize: 20,
-                            ),
-                            width: 160,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                for (var i = 0; i < 3; i++) ...[
-                  const DoctorRowSkeleton(),
-                  const SizedBox(height: AppSpacing.xs),
-                ],
-              ],
-            ),
-          ),
-          ?footer,
         ],
       ),
     );

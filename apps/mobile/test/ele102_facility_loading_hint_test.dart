@@ -7,7 +7,6 @@ import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_repository.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 
 import 'helpers/bundled_fonts.dart';
@@ -66,15 +65,6 @@ Widget _find(FacilityRepository repo) => MaterialApp(
   ),
 );
 
-Widget _call(FacilityRepository repo) => MaterialApp(
-  theme: AppTheme.light,
-  home: CallDoctorPage(
-    facilityRepository: repo,
-    locationService: FakeLocationService(),
-    tileProvider: StubTileProvider(),
-  ),
-);
-
 void main() {
   setUpAll(loadBundledFonts);
 
@@ -116,27 +106,6 @@ void main() {
     await _pumpFor(tester, 400);
   });
 
-  testWidgets('Call a Doctor: hint while loading, gone with the doctors', (
-    tester,
-  ) async {
-    _phone(tester);
-    await tester.pumpWidget(
-      _call(
-        FakeFacilityRepository(
-          facilities: [_f('node/11', 'Dr. Reyes', FacilityType.doctor)],
-          latency: const Duration(milliseconds: 400),
-        ),
-      ),
-    );
-    await _pumpFor(tester, 250);
-    expect(find.text(_hint), findsOneWidget);
-    expect(find.byKey(const Key('facility-list-skeleton')), findsOneWidget);
-
-    await _pumpFor(tester, 800);
-    expect(find.text(_hint), findsNothing);
-    expect(find.byKey(const Key('doctors-card')), findsOneWidget);
-  });
-
   testWidgets('the hint wraps at large text without overflow', (tester) async {
     tester.view.physicalSize = const Size(320, 700);
     tester.view.devicePixelRatio = 1;
@@ -150,7 +119,7 @@ void main() {
           ).copyWith(textScaler: const TextScaler.linear(2)),
           child: child!,
         ),
-        home: CallDoctorPage(
+        home: FindHospitalPage(
           facilityRepository: FakeFacilityRepository(
             facilities: const [],
             latency: const Duration(seconds: 5),

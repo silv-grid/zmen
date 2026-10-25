@@ -19,6 +19,7 @@ import 'location_gate.dart';
 /// Find a Hospital (`ui/others/Find a Hospital.png`): search, filter chips,
 /// the embedded OSM map and the Nearby Centers list under it. Without location
 /// the user can browse Metro Manila and "Search this area" (contract §4).
+/// It is the Care tab, so the shell keeps its state between visits.
 class FindHospitalPage extends StatefulWidget {
   const FindHospitalPage({
     super.key,
@@ -28,6 +29,7 @@ class FindHospitalPage extends StatefulWidget {
     this.screeningContext,
     this.onCall,
     this.onDirections,
+    this.showBack = true,
   });
 
   /// Default to the fakes until ELE-54 swaps in the Overpass repository.
@@ -44,6 +46,9 @@ class FindHospitalPage extends StatefulWidget {
   /// Wired in ELE-56; until then they do nothing.
   final void Function(Facility facility)? onCall;
   final void Function(Facility facility)? onDirections;
+
+  /// False when this is the Care tab's root: there is nothing to go back to.
+  final bool showBack;
 
   @override
   State<FindHospitalPage> createState() => _FindHospitalPageState();
@@ -312,8 +317,7 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
       else if (_loading && _facilities.isEmpty) ...[
         const FacilityLoadingHint(),
         const FacilityListSkeleton(),
-      ]
-      else if (!_loading && visible.isEmpty)
+      ] else if (!_loading && visible.isEmpty)
         FacilityEmptyCard(
           filtered: _facilities.isNotEmpty,
           radiusKm: _radiusKm.round(),
@@ -343,7 +347,10 @@ class _FindHospitalPageState extends State<FindHospitalPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppTopBar(title: 'Find A Hospital'),
+      appBar: AppTopBar(
+        title: 'Find A Hospital',
+        leading: widget.showBack ? TopBarLeading.back : TopBarLeading.none,
+      ),
       // One page scroll. A drag that starts on the map belongs to the map
       // (flutter_map claims it), so the page scrolls from everywhere else.
       body: SafeArea(

@@ -96,7 +96,7 @@ Material Symbols, **outlined**, 20-24 px, tinted with the role colors above. The
 | `ui/main/Account Settings.png` | `AccountSettingsPage` | **Changed**: profile card, grouped settings sections, Log Out pill |
 | `ui/others/Account Settings.png` | same | Byte-identical duplicate of the file above |
 | `ui/others/Edit Profile.png` | `EditProfilePage` | **Changed**: photo, name, email, DOB, sex, address, insurance |
-| `ui/others/Call a Doctor.png` | `CallDoctorPage` | **Changed**, and becomes the root of the new **Care** tab. The Immediate Consultation card lists nearby OSM doctors (D4) |
+| `ui/others/Call a Doctor.png` | (removed) | **Retired by user decision (2026-10-25, ELE-109).** The page and its Nearby Doctors strip no longer exist. The **Care** tab is Find a Hospital itself, with no back arrow |
 | `ui/others/Find a Hospital.png` | `FindHospitalPage` | **Changed**: search, filter chips, embedded map, Verified Centers list, info note |
 | `ui/others/Privacy and Terms.png` | **New** `PrivacyTermsPage` | **Replaces** `PrivacyPage` + `TermsPage` (Settings now has one "Privacy & Terms" row) |
 | `ui/test/Reminders.png` | `StartTestPage` | **Changed**: four reminder cards with chips, confirmation checkbox, "I'm Ready to Start" |

@@ -7,7 +7,6 @@ import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_repository.dart';
 import 'package:zmen_mobile/features/doctor/domain/location_service.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/facility_skeletons.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 
@@ -71,16 +70,6 @@ Widget _find(FacilityRepository repo, [LocationService? location]) =>
     MaterialApp(
       theme: AppTheme.light,
       home: FindHospitalPage(
-        facilityRepository: repo,
-        locationService: location ?? FakeLocationService(),
-        tileProvider: StubTileProvider(),
-      ),
-    );
-
-Widget _call(FacilityRepository repo, [LocationService? location]) =>
-    MaterialApp(
-      theme: AppTheme.light,
-      home: CallDoctorPage(
         facilityRepository: repo,
         locationService: location ?? FakeLocationService(),
         tileProvider: StubTileProvider(),
@@ -235,74 +224,6 @@ void main() {
       wide.complete(const []);
       await _settle(tester);
       expect(find.text(_hint), findsNothing);
-    });
-  });
-
-  group('Call a Doctor', () {
-    testWidgets('no hint during the location check', (tester) async {
-      _phone(tester);
-      final location = _PendingLocation();
-      final repo = _Scripted([<Facility>[]]);
-      await tester.pumpWidget(_call(repo, location));
-      await _settle(tester);
-      expect(find.text(_hint), findsNothing);
-      expect(repo.calls, 0);
-      location.gate.complete(LocationStatus.granted);
-    });
-
-    testWidgets('no hint when permission is denied', (tester) async {
-      _phone(tester);
-      final repo = _Scripted([<Facility>[]]);
-      await tester.pumpWidget(
-        _call(repo, FakeLocationService(status: LocationStatus.denied)),
-      );
-      await _settle(tester);
-      expect(find.text(_hint), findsNothing);
-      expect(repo.calls, 0);
-    });
-
-    testWidgets('hint during the first load only', (tester) async {
-      _phone(tester);
-      final first = Completer<List<Facility>>();
-      await tester.pumpWidget(_call(_Scripted([first])));
-      await _settle(tester);
-      expect(find.text(_hint), findsOneWidget);
-      expect(find.byKey(_skeleton), findsOneWidget);
-      first.complete([_f('node/11', FacilityType.doctor)]);
-      await _settle(tester);
-      expect(find.text(_hint), findsNothing);
-      expect(find.byKey(const Key('doctors-card')), findsOneWidget);
-    });
-
-    testWidgets('error and retry show no hint; empty result shows none', (
-      tester,
-    ) async {
-      _phone(tester);
-      final retry = Completer<List<Facility>>();
-      final repo = _Scripted([_netError, retry]);
-      await tester.pumpWidget(_call(repo));
-      await _settle(tester);
-      expect(find.text(_hint), findsNothing);
-      await tester.tap(find.text('Retry'));
-      await tester.pump();
-      expect(find.text(_hint), findsNothing);
-      expect(find.byKey(_skeleton), findsNothing);
-      retry.complete(const []);
-      await _settle(tester);
-      expect(find.text(_hint), findsNothing);
-      expect(find.byKey(const Key('doctors-empty')), findsOneWidget);
-    });
-
-    testWidgets('skeleton keeps its single semantics label', (tester) async {
-      _phone(tester);
-      final handle = tester.ensureSemantics();
-      final gate = Completer<List<Facility>>();
-      await tester.pumpWidget(_call(_Scripted([gate])));
-      await _settle(tester);
-      expect(find.bySemanticsLabel('Loading nearby doctors'), findsOneWidget);
-      handle.dispose();
-      gate.complete(const []);
-      await _settle(tester);
     });
   });
 }

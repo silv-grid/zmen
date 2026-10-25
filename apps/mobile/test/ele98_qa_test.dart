@@ -9,7 +9,6 @@ import 'package:zmen_mobile/data/repositories/fake_facility_repository.dart';
 import 'package:zmen_mobile/data/services/fake_location_service.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_repository.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/facility_list.dart';
 import 'package:zmen_mobile/features/doctor/presentation/facility_skeletons.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
@@ -76,17 +75,6 @@ Widget _findPage(FacilityRepository repo) => MaterialApp(
   ),
 );
 
-Widget _callPage(FacilityRepository repo, {VoidCallback? onOpenDialer}) =>
-    MaterialApp(
-      theme: AppTheme.light,
-      home: CallDoctorPage(
-        facilityRepository: repo,
-        locationService: FakeLocationService(),
-        tileProvider: StubTileProvider(),
-        onOpenDialer: onOpenDialer,
-      ),
-    );
-
 void _phone(WidgetTester tester, double width) {
   tester.view.physicalSize = Size(width, 852);
   tester.view.devicePixelRatio = 1;
@@ -139,76 +127,7 @@ void main() {
         reason: 'skeleton $before vs loaded $after',
       );
     });
-
-    testWidgets('doctors skeleton height matches the loaded card at $width', (
-      tester,
-    ) async {
-      _phone(tester, width);
-      await tester.pumpWidget(
-        _callPage(
-          FakeFacilityRepository(
-            facilities: _doctors,
-            latency: const Duration(milliseconds: 400),
-          ),
-        ),
-      );
-      await _pumpFor(tester, 250);
-      final skeleton = find.byKey(const Key('facility-list-skeleton'));
-      expect(skeleton, findsOneWidget);
-      final before = tester.getSize(skeleton).height;
-      await _pumpFor(tester, 800);
-      expect(skeleton, findsNothing);
-      final after = tester.getSize(find.byKey(const Key('doctors-card'))).height;
-      expect(
-        (after - before).abs(),
-        lessThanOrEqualTo(2),
-        reason: 'skeleton $before vs loaded $after',
-      );
-    });
   }
-
-  testWidgets('the dialer is tappable while the doctors load', (tester) async {
-    _phone(tester, 393);
-    var taps = 0;
-    await tester.pumpWidget(
-      _callPage(
-        FakeFacilityRepository(
-          facilities: _doctors,
-          latency: const Duration(milliseconds: 400),
-        ),
-        onOpenDialer: () => taps++,
-      ),
-    );
-    await _pumpFor(tester, 250);
-    expect(find.byKey(const Key('facility-list-skeleton')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('dialer-button')));
-    await tester.pump();
-    expect(taps, 1);
-    await _pumpFor(tester, 800);
-  });
-
-  testWidgets('Call a Doctor retry keeps the error card, no skeleton', (
-    tester,
-  ) async {
-    _phone(tester, 393);
-    final repo = _RetryRepo();
-    await tester.pumpWidget(_callPage(repo));
-    await _pumpFor(tester, 250);
-    expect(find.byKey(const Key('facility-error-card')), findsOneWidget);
-    expect(find.byType(Shimmer), findsNothing);
-    await tester.ensureVisible(find.text('Retry'));
-    await tester.pump();
-    await tester.tap(find.text('Retry'));
-    await _pumpFor(tester, 150);
-    expect(repo.calls, 2);
-    expect(find.byKey(const Key('facility-error-card')), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.byType(Shimmer), findsNothing);
-    expect(find.byType(DoctorRowSkeleton), findsNothing);
-    repo.pending.single.complete(_doctors);
-    await _pumpFor(tester, 150);
-    expect(find.byKey(const Key('doctors-card')), findsOneWidget);
-  });
 
   testWidgets('Find a Hospital retry shows no skeleton', (tester) async {
     _phone(tester, 393);
@@ -249,7 +168,6 @@ void main() {
     for (final (child, label) in [
       (const FacilityListSkeleton(), 'Loading nearby facilities'),
       (const FindHospitalSkeleton(), 'Loading nearby facilities'),
-      (const DoctorsCardSkeleton(), 'Loading nearby doctors'),
     ]) {
       await tester.pumpWidget(
         _wrap(SingleChildScrollView(child: child), reduced: true),
@@ -270,7 +188,7 @@ void main() {
   testWidgets('leaving the page mid-load disposes the tickers', (tester) async {
     _phone(tester, 393);
     await tester.pumpWidget(
-      _callPage(
+      _findPage(
         FakeFacilityRepository(
           facilities: _doctors,
           latency: const Duration(milliseconds: 400),

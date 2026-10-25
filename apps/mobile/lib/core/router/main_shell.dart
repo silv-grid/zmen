@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../features/doctor/presentation/call_doctor_page.dart';
+import '../../features/doctor/presentation/find_hospital_page.dart';
 import '../../features/history/presentation/history_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/profile/presentation/account_settings_page.dart';
@@ -42,7 +42,7 @@ class _MainShellState extends State<MainShell> {
       onOpenSettings: () => _selectTab(3),
     ),
     1 => const HistoryPage(),
-    2 => const CallDoctorPage(),
+    2 => const FindHospitalPage(showBack: false),
     _ => const AccountSettingsPage(),
   };
 

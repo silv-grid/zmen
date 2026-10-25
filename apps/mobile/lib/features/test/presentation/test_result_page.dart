@@ -8,7 +8,6 @@ import '../../doctor/domain/facility_relevance.dart';
 import '../../doctor/domain/facility_repository.dart';
 import '../../doctor/domain/location_service.dart';
 import '../../doctor/domain/facility.dart';
-import '../../doctor/presentation/call_doctor_page.dart';
 import '../../doctor/presentation/facility_map_card.dart';
 import '../../doctor/presentation/find_hospital_page.dart';
 import '../domain/test_flow_state.dart';
@@ -146,19 +145,6 @@ class TestResultPage extends StatelessWidget {
                 repository:
                     facilityRepository ??
                     AppServices.of(context).facilityRepository,
-              ),
-              const SizedBox(height: AppSpacing.cardGap),
-              PrimaryButton(
-                label: 'Call a Doctor',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => CallDoctorPage(
-                      screeningContext: screening,
-                      locationService: locationService,
-                      facilityRepository: facilityRepository,
-                    ),
-                  ),
-                ),
               ),
               const SizedBox(height: AppSpacing.sm),
               PrimaryButton(

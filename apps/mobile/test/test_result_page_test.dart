@@ -12,7 +12,6 @@ import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_repository.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_relevance.dart';
 import 'package:zmen_mobile/features/doctor/domain/location_service.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/test/domain/test_flow_state.dart';
 import 'package:zmen_mobile/features/test/presentation/test_result_page.dart';
@@ -526,46 +525,32 @@ void main() {
     });
   });
 
-  group('Call a Doctor carries the screening context (ELE-83)', () {
-    // The fertility doctor is the nearer one, so only the context can put
-    // the urologist first.
-    const fertilityDoctor = Facility(
-      id: 'node/21',
-      name: 'Near Fertility Doctor',
-      type: FacilityType.doctor,
-      specialties: {Specialty.fertility},
-      lat: 14.6000,
-      lon: 120.9850,
-      distanceKm: 0,
-      phone: '+63 2 8000 0021',
-    );
-    const urologyDoctor = Facility(
-      id: 'node/22',
-      name: 'Far Urology Doctor',
-      type: FacilityType.doctor,
-      specialties: {Specialty.urology},
-      lat: 14.6100,
-      lon: 120.9900,
-      distanceKm: 0,
-      phone: '+63 2 8000 0022',
-    );
+  group('Find Nearby carries the screening context (ELE-83)', () {
     final repo = FakeFacilityRepository(
-      facilities: const [fertilityDoctor, urologyDoctor],
+      facilities: const [
+        Facility(
+          id: 'node/21',
+          name: 'Near Fertility Doctor',
+          type: FacilityType.doctor,
+          specialties: {Specialty.fertility},
+          lat: 14.6000,
+          lon: 120.9850,
+          distanceKm: 0,
+          phone: '+63 2 8000 0021',
+        ),
+      ],
     );
 
-    Future<void> openCallADoctor(WidgetTester tester, Widget page) async {
+    Future<void> openFindNearby(WidgetTester tester, Widget page) async {
       await _load(tester, page);
       await tester.scrollUntilVisible(
-        find.text('Call a Doctor'),
+        find.text('Find Nearby Urologists & Clinics'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.text('Call a Doctor'));
+      await tester.tap(find.text('Find Nearby Urologists & Clinics'));
       await tester.pumpAndSettle();
     }
-
-    double rowTop(WidgetTester tester, String id) =>
-        tester.getTopLeft(find.byKey(Key('doctor-row-$id'))).dy;
 
     String selectedChip(WidgetTester tester) => tester
         .widgetList<AppChip>(find.byType(AppChip))
@@ -573,12 +558,12 @@ void main() {
         .label;
 
     testWidgets('a BPH result passes its context to the page', (tester) async {
-      await openCallADoctor(
+      await openFindNearby(
         tester,
         _page(ph: 6.8, concentration: 12, result: 'BPH', repo: repo),
       );
       final ctx = tester
-          .widget<CallDoctorPage>(find.byType(CallDoctorPage))
+          .widget<FindHospitalPage>(find.byType(FindHospitalPage))
           .screeningContext;
       expect(ctx, isNotNull);
       expect(ctx!.risk, RiskLevel.high);
@@ -586,73 +571,42 @@ void main() {
       expect(ctx.concentrationAbnormal, isTrue);
     });
 
-    testWidgets('a BPH result lists the urologist before a nearer fertility '
-        'doctor', (tester) async {
-      await openCallADoctor(
-        tester,
-        _page(ph: 6.8, concentration: 12, result: 'BPH', repo: repo),
-      );
-      expect(rowTop(tester, 'node/22'), lessThan(rowTop(tester, 'node/21')));
-    });
-
     testWidgets('a BPH result opens the hospital list on Urology', (
       tester,
     ) async {
-      await openCallADoctor(
+      await openFindNearby(
         tester,
         _page(ph: 6.8, concentration: 12, result: 'BPH', repo: repo),
       );
-      await tester.tap(find.byKey(const Key('hospital-row')));
-      await tester.pumpAndSettle();
       expect(find.byType(FindHospitalPage), findsOneWidget);
       expect(selectedChip(tester), 'Urology');
       expect(find.byIcon(Icons.check), findsOneWidget);
     });
 
-    testWidgets('a low-risk result with low concentration lists the fertility '
-        'doctor first and opens the list on Fertility', (tester) async {
-      // Urology doctor made nearer here, so only the context can reorder.
-      final flipped = FakeFacilityRepository(
-        facilities: const [
-          Facility(
-            id: 'node/22',
-            name: 'Near Urology Doctor',
-            type: FacilityType.doctor,
-            specialties: {Specialty.urology},
-            lat: 14.6000,
-            lon: 120.9850,
-            distanceKm: 0,
-            phone: '+63 2 8000 0022',
-          ),
-          Facility(
-            id: 'node/21',
-            name: 'Far Fertility Doctor',
-            type: FacilityType.doctor,
-            specialties: {Specialty.fertility},
-            lat: 14.6100,
-            lon: 120.9900,
-            distanceKm: 0,
-            phone: '+63 2 8000 0021',
-          ),
-        ],
-      );
-      await openCallADoctor(
+    testWidgets('a low-risk result with low concentration opens the list on '
+        'Fertility', (tester) async {
+      await openFindNearby(
         tester,
-        _page(ph: 7.4, concentration: 12, result: 'Normal', repo: flipped),
+        _page(ph: 7.4, concentration: 12, result: 'Normal', repo: repo),
       );
-      expect(rowTop(tester, 'node/21'), lessThan(rowTop(tester, 'node/22')));
-      await tester.tap(find.byKey(const Key('hospital-row')));
-      await tester.pumpAndSettle();
       expect(selectedChip(tester), 'Fertility');
+    });
+
+    testWidgets('the pushed page keeps its back arrow', (tester) async {
+      await openFindNearby(
+        tester,
+        _page(ph: 6.8, concentration: 12, result: 'BPH', repo: repo),
+      );
+      expect(find.byTooltip('Back'), findsOneWidget);
     });
   });
 
   group('navigation and states', () {
-    testWidgets('Call a Doctor and the close button are still there', (
+    testWidgets('Call a Doctor is gone and the close button is still there', (
       tester,
     ) async {
       await _load(tester, _page());
-      expect(find.text('Call a Doctor', skipOffstage: false), findsOneWidget);
+      expect(find.text('Call a Doctor', skipOffstage: false), findsNothing);
       expect(find.text('Back to Home', skipOffstage: false), findsOneWidget);
     });
 

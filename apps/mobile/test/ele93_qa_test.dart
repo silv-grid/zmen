@@ -11,7 +11,6 @@ import 'package:zmen_mobile/features/auth/presentation/login_page.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility.dart';
 import 'package:zmen_mobile/features/doctor/domain/facility_repository.dart';
 import 'package:zmen_mobile/features/doctor/domain/location_service.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/fetch_state_cards.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
 import 'package:zmen_mobile/features/doctor/presentation/location_gate.dart';
@@ -227,35 +226,6 @@ void main() {
       expect(d.label, 'Retry, loading');
       expect(d.flagsCollection.isEnabled, Tristate.isFalse);
       expect(find.bySemanticsLabel(RegExp('Retry Retry')), findsNothing);
-      h.dispose();
-    });
-
-    testWidgets('Call a Doctor busy Retry reads "Retry, loading"', (t) async {
-      final h = t.ensureSemantics();
-      final slow = Completer<List<Facility>>();
-      t.view.physicalSize = const Size(393, 1400);
-      t.view.devicePixelRatio = 1;
-      addTearDown(t.view.reset);
-      await t.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: CallDoctorPage(
-            facilityRepository: _FailThenSlow(slow),
-            locationService: FakeLocationService(),
-            tileProvider: StubTileProvider(),
-          ),
-        ),
-      );
-      await t.pumpAndSettle();
-      final card = find.byKey(const Key('facility-error-card'));
-      expect(_buttonData(t, card).label, 'Retry');
-      await t.tap(find.text('Retry'));
-      await t.pump();
-      final d = _buttonData(t, card);
-      expect(d.label, 'Retry, loading');
-      expect(d.flagsCollection.isEnabled, Tristate.isFalse);
-      slow.complete(const []);
-      await t.pumpAndSettle();
       h.dispose();
     });
 
