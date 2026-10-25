@@ -183,11 +183,11 @@ Confirmed 2026-10-10: relevance means related to the user's condition (picks the
 - The screening result is used on-device only, to pick the default chip. It is never sent to Overpass.
 - The privacy copy must say that location is sent to OpenStreetMap's Overpass service to find facilities.
 
-## 8. Doctors (Call a Doctor, D4)
+## 8. Doctors (D4)
 
 Decided 2026-10-10: **region Philippines, source OpenStreetMap via Overpass** (option a). No named-doctor list is scraped or bundled.
 
-- The Call a Doctor screen lists `type == doctor` facilities (`amenity=doctors` / `healthcare=doctor`) from the same `findNearby` result, using the same relevance chip logic (§5). No second query.
-- Each row shows only what OSM has: name, specialty, distance, phone. Never "on call", response times, photos or ratings.
-- If no doctor facilities are found, the screen offers the hospital list and the phone dialer.
+- The separate Call a Doctor screen was retired on 2026-10-25 by user decision (ELE-109). The Care tab is Find a Hospital.
+- `type == doctor` facilities (`amenity=doctors` / `healthcare=doctor`) come from the same `findNearby` result and appear in Find a Hospital like any other facility, labeled "Doctor", under the same relevance chips (§5). No second query.
+- Each card shows only what OSM has: name, type, distance, phone. Never "on call", response times, photos or ratings.
 - Overpass coverage in the Philippines is densest in Metro Manila and Cebu; QA checks a provincial location too (P5-8).
