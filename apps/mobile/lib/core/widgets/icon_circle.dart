@@ -16,7 +16,7 @@ enum IconCircleTone {
   /// `tertiaryContainer` with `tertiary`: Testing Kit, hospital.
   tertiary,
 
-  /// `tertiaryContainerSoft` with `tertiary`: Call a Doctor.
+  /// `tertiaryContainerSoft` with `tertiary`: Testing Kit Instructions.
   tertiarySoft,
 
   /// `secondaryContainer` with `secondary`: video visit, plus icon.

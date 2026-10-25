@@ -109,8 +109,7 @@ Screens with no PNG keep their current layout and get the new tokens only: `Logi
 ### Navigation
 
 The bottom bar becomes **Home · History · [Test FAB] · Care · Settings** (Care replaces Maps).
-Care opens `CallDoctorPage`; "Find Nearby Clinics & Hospitals" pushes `FindHospitalPage`.
-Settings → "Find a Hospital & Clinics" and Reports → "Find Nearby Urologists & Clinics" also push `FindHospitalPage`.
+Care is `FindHospitalPage` itself (ELE-109). Settings → "Find a Hospital & Clinics" and Reports → "Find Nearby Urologists & Clinics" select the Care tab (ELE-110) instead of pushing a second copy.
 
 ## 3. Components
 

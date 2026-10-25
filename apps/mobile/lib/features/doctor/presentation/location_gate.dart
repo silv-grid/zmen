@@ -33,8 +33,7 @@ class LocationGate extends StatefulWidget {
   /// button is hidden when this is null.
   final VoidCallback? onBrowseWithoutLocation;
 
-  /// Extra content at the bottom of the panel (Call a Doctor keeps its dialer
-  /// button there).
+  /// Extra content at the bottom of the panel.
   final Widget? panelFooter;
 
   /// The placeholder shown during the first check; defaults to the map card
