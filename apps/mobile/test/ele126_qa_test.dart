@@ -218,7 +218,7 @@ void main() {
 
   // Android allows up to 200% font size. D13: text never breaks inside a word
   // on any phone. Found by QA: "Testing" splits at x2.0 beside the icon.
-  for (final width in [320.0, 360.0, 393.0]) {
+  for (final width in [320.0, 360.0, 393.0, 412.0]) {
     testWidgets('${width.toInt()} x2.0: titles break only between words', (
       tester,
     ) async {
@@ -261,4 +261,98 @@ void main() {
     );
     expect(buy.onTap, isNull);
   });
+
+  group('ELE-126 QA: stack rule (F-15)', _stackRule);
+}
+
+/// F-15 re-verify: the tiles stack exactly when a title word is wider than the
+/// room beside the icon in a half-width tile, measured here on its own from
+/// the drawn title style. Stacked or not: whole words, full size, 48 px
+/// target, icon beside and level, text inside the tile, and a dropped subtitle
+/// only when the title or subtitle does not fit on one line.
+void _stackRule() {
+  for (final width in [320.0, 360.0, 393.0, 412.0]) {
+    for (final scale in [1.0, 1.5, 2.0]) {
+      testWidgets('${width.toInt()} x$scale: stacked only when a title word '
+          'cannot fit beside the icon in half width', (tester) async {
+        await _home(tester, width, scale);
+        expect(tester.takeException(), isNull);
+        final content = width - 2 * AppSpacing.pageGutter;
+        final half = (content - AppSpacing.sm) / 2;
+        double roomIn(double tileWidth) =>
+            tileWidth - 2 * AppSpacing.xs - 24 - AppSpacing.xxs;
+        final halfRoom = roomIn(half);
+        final wordsFit = _tiles.every(
+          (tile) => tile.$1
+              .split(' ')
+              .every(
+                (w) =>
+                    _oneLine(tester, find.text(tile.$1), w, scale) <= halfRoom,
+              ),
+        );
+        final a = _tile(tester, 'Test Now');
+        final b = _tile(tester, 'Buy Testing Kit');
+        final why = '${width.toInt()} x$scale (word fits half: $wordsFit)';
+        if (wordsFit) {
+          expect(a.top, closeTo(b.top, 0.5), reason: '$why not side by side');
+          expect(a.width, closeTo(half, 0.5), reason: why);
+          expect(b.left - a.right, closeTo(AppSpacing.sm, 0.5), reason: why);
+        } else {
+          expect(a.width, closeTo(content, 0.5), reason: '$why not stacked');
+          expect(b.width, closeTo(content, 0.5), reason: why);
+          expect(b.top, closeTo(a.bottom + AppSpacing.sm, 0.5), reason: why);
+        }
+        for (final (title, sub) in _tiles) {
+          final tile = _tile(tester, title);
+          final icon = _icon(tester, title);
+          final t = find.text(title);
+          final tr = tester.getRect(t);
+          final s = find.text(sub);
+          final w = '$title $why';
+          expect(tile.height, greaterThanOrEqualTo(48), reason: w);
+          expect(tile.width, greaterThanOrEqualTo(48), reason: w);
+          expect(icon.right, lessThanOrEqualTo(tr.left + 0.5), reason: w);
+          final block = s.evaluate().isEmpty
+              ? tr
+              : tr.expandToInclude(tester.getRect(s));
+          expect(icon.center.dy, closeTo(block.center.dy, 2), reason: w);
+          expect(tile.contains(tr.topLeft), isTrue, reason: w);
+          expect(tile.contains(tr.bottomRight), isTrue, reason: w);
+          expect(wordsAreWhole(tester, t), isTrue, reason: w);
+          expect(
+            effectiveTextSize(tester, t, baseSize: 15, scale: scale),
+            greaterThanOrEqualTo(15 * scale - 0.01),
+            reason: w,
+          );
+          final room = roomIn(tile.width);
+          final titleFits = _oneLine(tester, t, title, scale) <= room;
+          if (s.evaluate().isNotEmpty) {
+            expect(wordsAreWhole(tester, s), isTrue, reason: w);
+            expect(lineCount(tester.renderObject(s)), 1, reason: w);
+            final sr = tester.getRect(s);
+            expect(tile.contains(sr.bottomRight), isTrue, reason: w);
+          } else {
+            final p = TextPainter(
+              text: TextSpan(
+                text: sub,
+                style: DefaultTextStyle.of(
+                  tester.element(t),
+                ).style.merge(AppTypography.caption.copyWith(fontSize: 11)),
+              ),
+              textDirection: TextDirection.ltr,
+              textScaler: TextScaler.linear(scale),
+              maxLines: 1,
+            )..layout();
+            final subFits = p.width <= room;
+            p.dispose();
+            expect(
+              titleFits && subFits,
+              isFalse,
+              reason: '$w subtitle dropped although both fit in $room',
+            );
+          }
+        }
+      });
+    }
+  }
 }
