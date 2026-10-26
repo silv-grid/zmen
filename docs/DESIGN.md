@@ -86,6 +86,22 @@ The PNGs are 402-461 px wide with an outer frame margin of about 8 px, so the de
 
 Material Symbols, **outlined**, 20-24 px, tinted with the role colors above. The Test FAB uses a flask icon.
 
+### 1.5 Logo and app icon (ELE-137)
+
+The mark is concept A from the user's logo concepts (chosen 2026-10-26): a white "Z" whose bottom stroke waves off to the right, with a `primaryContainer` (`#9AF3E3`) oval head.
+It sits on a square tile with a linear gradient from `#14907F` (top left) to `primary` `#005E55` (bottom right).
+Source: `zmen-mark.svg`, 108 unit viewBox.
+
+- **In-app lockup** (`ZmenLogo`, `lib/core/widgets/zmen_logo.dart`): the mark tile (`ZmenMark`, drawn with a `CustomPainter`, no image asset) beside an upright "ZMEN" in Plus Jakarta Sans ExtraBold (800), `primary`.
+  Proportions follow the concepts' lockup: tile 48/46 of the word size, corner radius a quarter of the tile, gap 16/46, letter-spacing 2/46.
+  The tile grows with the system text size, and the lockup scales down instead of overflowing on a narrow phone.
+  Login and Sign Up use it at 34.
+  It replaces the italic wordmark with an underline.
+- **Launcher icon**: the app name is "ZMEN".
+  The legacy `mipmap-*/ic_launcher.png` files (48-192 px) are the exported PNGs.
+  Android 8+ uses the adaptive icon `mipmap-anydpi-v26/ic_launcher.xml`: a gradient background vector, the mark as the foreground vector scaled 0.8 about the centre so it stays inside the 66 dp safe zone, and a one-colour monochrome layer for themed icons.
+  The 512 px Play Store icon is not an app resource.
+
 ## 2. Screen inventory (P1-2)
 
 | PNG | Route / widget | Change |
