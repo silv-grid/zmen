@@ -39,6 +39,12 @@ When the behavior is changed on purpose, update the test in the same change.
 | F-12 | Facility.fromOverpassElement | An element with out-of-range coordinates (for example `lat: 91` or `lon: 500`) is accepted. Contract §2 only drops missing coordinates, so `distanceKm` and the marker position are garbage. Lead decision 2026-10-10: such elements must be dropped like missing ones. Contract §2 and a Backend issue to follow; the regression test comes with that fix (no known-failure test added). | Code read: `facility.dart` only checks `lat is num`, `lon is num` | Backend (Lead updates contract §2) |
 | F-13 | OverpassFacilityRepository | Tie-break "by name" uses case-sensitive code-unit order (`Zeta` sorts before `alpha`), and ids compare as strings (`node/10` sorts before `node/9`). The contract does not say. Low priority. ELE-47 tests only unambiguous ties (same case, same-length ids). | Code read: `_byDistanceNameId` | Backend / Lead (clarify contract §3) |
 
+## ELE-125: trend chart point labels
+
+| # | Area | Finding | Evidence | Owner to decide |
+|---|---|---|---|---|
+| F-14 | TrendChart label placement | The first or last label (the latest result) is dropped on ordinary Home data, not only in the reported 11-out-of-range case. Example: concentration 67, 78, 69, 32 at 393 x1.0 shows no "32M/mL" label. When the last segment falls steeply, the line blocks the spots above the point, and the WHO line or the chart floor sits less than one label height plus 8-17 px below it. The right edge stops any shift to the right, and no candidate jumps past the reference line or sits level beside the point. Random Home-sized series (2-5 whole values) lose the first or last label in about 1.6% of charts, and 1-12 point series with one decimal in about 9%. D11 says the first and last are placed first. | `ele125_qa_test.dart` group "first and last kept on Home-sized data" (5 cases, red at 97ed87c). Screenshot of the repro at 393 x1.0 shows the unlabelled latest point | Frontend |
+
 ## Test tooling notes
 
 - `fakeAsync` is not exported by `flutter_test` and `fake_async` is not a dependency. Time-based tests use `testWidgets` with `tester.pump(duration)`.
