@@ -62,6 +62,12 @@ When the behavior is changed on purpose, update the test in the same change.
 | F-20 | Verify Email to Home, Firestore rules | Risk, not verified (needs a device or the emulator). The rules read `request.auth.token.email_verified`. `User.reload()` refreshes the user, but the cached ID token can keep `email_verified: false` until it refreshes (up to 1 h) unless `getIdToken(true)` is called. With ELE-130 the user lands in Home right after verifying, so the first assessment or history write may be denied. Nothing in `lib/` calls `getIdToken(true)`. It was the same with the old "I've verified" button. | Code read: `reloadAndCheckVerified` only calls `user.reload()`; `firestore.rules` line 15 | Backend (force a token refresh once verified) / Lead (emulator or device check) |
 | F-21 | VerifyEmailScreen Resend | **RESOLVED (ELE-134, e514849, verified by QA): `_resend` has try/catch/finally; any error shows "Could not resend. Try again later.", the spinner stops and Resend works again. `ele134_qa_test.dart` green at be21d0e.** Original finding: Not caused by ELE-130. `_resend` does not catch errors: if `sendEmailVerification` throws (for example `too-many-requests` after a few taps), the Resend spinner stays on, the button stays disabled, and the error is uncaught. | Code read: `_resend` awaits `resendVerificationEmail()` without try/finally | Frontend |
 
+## ELE-134 to 138: sign-up errors, Verify Email, Home tiles, logo, Help & Testing Guide
+
+| # | Area | Finding | Evidence | Owner to decide |
+|---|---|---|---|---|
+| F-22 | HelpPage, "The semen sample photo" step 3 | Minor content gap (ELE-138 rule: every step repeats existing app text). "If no estimate comes back, retake the photo." has no source sentence: `SemenTestPage` only says "Could not estimate a concentration from that image." and then offers a Retake Photo button. It is a procedural inference, not medical advice. Every other step of the seven topics traces to `start_test_page.dart`, `ph_test_page.dart`, `semen_test_page.dart`, `viscosity_test_page.dart`, `test_result_page.dart`, `find_hospital_page.dart`, `hospital_card.dart`, `history_page.dart` or `docs/SCORING.md`. | Phrase-by-phrase grep of `HelpPage.topics` against `lib/` and `docs/` at be21d0e | Lead (accept, or ask Frontend to trim to the app's wording) |
+
 ## Test tooling notes
 
 - `fakeAsync` is not exported by `flutter_test` and `fake_async` is not a dependency. Time-based tests use `testWidgets` with `tester.pump(duration)`.
