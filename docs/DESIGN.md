@@ -115,12 +115,13 @@ Source: `zmen-mark.svg`, 108 unit viewBox.
 | `ui/others/Call a Doctor.png` | (removed) | **Retired by user decision (2026-10-25, ELE-109).** The page and its Nearby Doctors strip no longer exist. The **Care** tab is Find a Hospital itself, with no back arrow |
 | `ui/others/Find a Hospital.png` | `FindHospitalPage` | **Changed**: search, filter chips, embedded map, Verified Centers list, info note |
 | `ui/others/Privacy and Terms.png` | **New** `PrivacyTermsPage` | **Replaces** `PrivacyPage` + `TermsPage` (Settings now has one "Privacy & Terms" row) |
+| `ui/others/Verify Email.png` | `VerifyEmailScreen` | **Changed** (ELE-135): centred, upper third: a 128 px `primarySoft` circle (104 px below 720 px of height) with a filled envelope in `primaryAction` at 55% and a 22 px `calendarPast` badge with a white "1", then "Verify your email" (`heading`, `onSurface`), the body in `onSurfaceVariant`, the "Waiting for verification" hint, a full-width `primaryAction` "Open my email app" pill and a `primary` "Resend email" text button. **Deviations:** colours and type from the tokens, not the PNG's pink and light title; sentence case, not capitals; the app's pill button, not the PNG's rounded rectangle; the body keeps the ELE-130 meaning and shows the address ("Open the link in the email we sent to <email>. This page continues on its own."); the waiting hint stays (ELE-130); "Use a different email? Sign out" is a quiet caption line at the bottom (user decision). Open my email app launches the default email app (`MainActivity` channel `zmen/email_app`); with none, a notice says "No email app found. Open your email in a browser." |
 | `ui/test/Reminders.png` | `StartTestPage` | **Changed**: four reminder cards with chips, confirmation checkbox, "I'm Ready to Start" |
 | `ui/test/Phase 1.png` | `PhTestPage` | **Changed**: 3-segment progress, instruction card, camera viewport, Capture, Card Guide Help |
 | `ui/test/Phase 2.png` | `SemenTestPage` | **Changed**, same layout. The PNG copy is placeholder text; keep the current copy |
 | `ui/test/Phase 3.png` | `ViscosityTestPage` | **Conflict**: the PNG shows a camera capture; the app uses a manual slider (no viscosity model exists). See §7 |
 
-Screens with no PNG keep their current layout and get the new tokens only: `LoginPage`, `SignUpPage`, `VerifyEmailScreen`, `FinishedTestPage`, `HelpPage`.
+Screens with no PNG keep their current layout and get the new tokens only: `LoginPage`, `SignUpPage`, `FinishedTestPage`, `HelpPage`.
 
 ### Navigation
 
