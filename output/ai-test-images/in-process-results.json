@@ -1,0 +1,72 @@
+{
+  "blank-control.png": {
+    "status": 200,
+    "response": {
+      "num_detections": 100,
+      "valid_detections": 0,
+      "confidence_threshold": 0.3,
+      "concentration": 100
+    }
+  },
+  "ph-6.png": {
+    "status": 200,
+    "response": {
+      "filename": "ph-6.png",
+      "bands": [
+        20.0,
+        20.0,
+        96.0,
+        0.0
+      ],
+      "ph_level": "6"
+    }
+  },
+  "ph-7.png": {
+    "status": 200,
+    "response": {
+      "filename": "ph-7.png",
+      "bands": [
+        20.0,
+        28.0,
+        96.0,
+        0.0
+      ],
+      "ph_level": "7"
+    }
+  },
+  "ph-8.png": {
+    "status": 200,
+    "response": {
+      "filename": "ph-8.png",
+      "bands": [
+        20.0,
+        45.0,
+        96.0,
+        0.0
+      ],
+      "ph_level": "8"
+    }
+  },
+  "ph-unknown.png": {
+    "status": 200,
+    "response": {
+      "filename": "ph-unknown.png",
+      "bands": [
+        60.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ph_level": "Unknown, Please refer to manual checking"
+    }
+  },
+  "synthetic-microscopy.png": {
+    "status": 200,
+    "response": {
+      "num_detections": 93,
+      "valid_detections": 0,
+      "confidence_threshold": 0.3,
+      "concentration": 93
+    }
+  }
+}
