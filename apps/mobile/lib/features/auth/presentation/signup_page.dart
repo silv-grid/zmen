@@ -8,14 +8,17 @@ import '../../../data/repositories/auth_repository.dart';
 /// Matches `SignUpPage`: username, email, password, confirm password, then
 /// Sign Up above an "already have an account" prompt and a Log In button.
 class SignUpPage extends StatefulWidget {
-  const SignUpPage({super.key});
+  const SignUpPage({super.key, this.auth});
+
+  /// Injected in tests; the app uses the default repository.
+  final AuthRepository? auth;
 
   @override
   State<SignUpPage> createState() => _SignUpPageState();
 }
 
 class _SignUpPageState extends State<SignUpPage> {
-  final _repo = AuthRepository();
+  late final _repo = widget.auth ?? AuthRepository();
   final _username = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -66,6 +69,8 @@ class _SignUpPageState extends State<SignUpPage> {
         password: _password.text,
         displayName: _username.text.trim(),
       );
+      // AuthGate, the first route, now shows Verify Email under this page.
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
     } on FirebaseAuthException catch (e) {
       if (mounted) showAppNotice(context, e.message ?? 'Sign up failed.');
     } finally {

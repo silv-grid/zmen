@@ -21,19 +21,6 @@ Future<void> _showNotice(WidgetTester tester) async {
 
 Finder get _errorNotice => find.byKey(const Key('app-notice-error'));
 
-void _expectErrorNotice(WidgetTester tester, String text) {
-  expect(_errorNotice, findsOneWidget);
-  expect(
-    find.descendant(of: _errorNotice, matching: find.text(text)),
-    findsOneWidget,
-  );
-  expect(
-    tester.widget<SnackBar>(_errorNotice).backgroundColor,
-    AppTheme.light.colorScheme.errorContainer,
-  );
-  expect(find.byType(InfoNote), findsNothing);
-}
-
 void main() {
   testWidgets('login shows a failed sign-in as a notice and keeps the fields', (
     tester,
@@ -111,19 +98,23 @@ void main() {
     await _showNotice(tester);
 
     expect(_errorNotice, findsOneWidget);
+    expect(
+      tester.widget<SnackBar>(_errorNotice).backgroundColor,
+      AppTheme.light.colorScheme.errorContainer,
+    );
     expect(find.text('ada'), findsOneWidget);
     expect(find.text('Passwords do not match.'), findsNothing);
   });
 
-  testWidgets('verify email shows "not verified yet" as a notice', (
-    tester,
-  ) async {
+  // ELE-130: the "I've verified" button and its "not verified yet" notice are
+  // gone; the screen checks on its own and stays quiet while waiting.
+  testWidgets('verify email shows no notice while waiting', (tester) async {
     await _pump(tester, const VerifyEmailScreen());
 
-    await tester.tap(find.text("I've verified"));
-    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 7));
     await _showNotice(tester);
 
-    _expectErrorNotice(tester, 'Not verified yet — check your inbox.');
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Waiting for verification'), findsOneWidget);
   });
 }

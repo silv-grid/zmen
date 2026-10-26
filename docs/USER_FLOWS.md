@@ -15,7 +15,7 @@ affordance own the chrome and a stray tab tap cannot abandon a half-finished
 test.
 
 ```text
-AuthGate  (listens to Firebase auth state)
+AuthGate  (listens to Firebase userChanges)
 ├── signed out            → LoginPage ⇄ SignUpPage
 ├── signed in, unverified → VerifyEmailScreen
 └── signed in, verified   → MainShell
@@ -85,14 +85,24 @@ commerce that does not exist in this repo.
 ## Flow 1 — Auth
 
 ```text
-Launch → authStateChanges()
+Launch → userChanges()
   ├── signed out                  → LoginPage ⇄ SignUpPage
   ├── signed in, unverified       → VerifyEmailScreen
   └── signed in, verified         → MainShell (Home tab)
 Sign up → createUserWithEmailAndPassword
         → send verification email
         → create /users/{uid}
+        → SignUpPage closes (pop to the first route) → VerifyEmailScreen
+VerifyEmailScreen → reloadAndCheckVerified() every 3 s in the foreground,
+                    and at once when the app resumes
+        → verified → MainShell (Home tab), no second log in
 ```
+
+The gate uses `userChanges()` rather than `authStateChanges()` because only the former emits after `User.reload()`.
+Verify Email does not rely on that emission alone: when its own check returns
+true it tells the gate, which re-reads `currentUser` and moves to Home.
+There is no "I've verified" button.
+Background checks are silent, never overlap, and stop once verified, on sign out, or when the screen goes away.
 
 Email verification is not cosmetic: the Firestore rules require
 `email_verified == true` before any assessment or history write succeeds.
