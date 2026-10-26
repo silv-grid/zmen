@@ -71,8 +71,21 @@ class _SignUpPageState extends State<SignUpPage> {
       );
       // AuthGate, the first route, now shows Verify Email under this page.
       if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
-    } on FirebaseAuthException catch (e) {
-      if (mounted) showAppNotice(context, e.message ?? 'Sign up failed.');
+    } catch (e) {
+      if (!mounted) return;
+      // A later step (name, email, profile write) failed after the account
+      // was created: the account exists, so continue to Verify Email rather
+      // than let a second tap fail with "email already in use".
+      if (_repo.currentUser != null) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        return;
+      }
+      showAppNotice(
+        context,
+        e is FirebaseAuthException && e.message != null
+            ? e.message!
+            : 'Sign up failed. Try again.',
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }

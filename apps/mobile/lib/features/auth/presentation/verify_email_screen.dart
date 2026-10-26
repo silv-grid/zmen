@@ -87,14 +87,20 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen>
   Future<void> _resend() async {
     hideAppNotice(context);
     setState(() => _sending = true);
-    await _repo.resendVerificationEmail();
-    if (mounted) {
-      setState(() => _sending = false);
-      showAppNotice(
-        context,
-        'Verification email sent.',
-        kind: AppNoticeKind.info,
-      );
+    try {
+      await _repo.resendVerificationEmail();
+      if (mounted) {
+        showAppNotice(
+          context,
+          'Verification email sent.',
+          kind: AppNoticeKind.info,
+        );
+      }
+    } catch (_) {
+      // For example too-many-requests after a few taps.
+      if (mounted) showAppNotice(context, 'Could not resend. Try again later.');
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
