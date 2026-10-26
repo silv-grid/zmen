@@ -77,6 +77,8 @@ void main() {
           expect(size, greaterThanOrEqualTo(_titleSize * scale - 0.01));
         }
         for (final subtitle in ['Guided analysis', 'Coming soon']) {
+          // ELE-126: the subtitle is dropped when it does not fit.
+          if (find.text(subtitle).evaluate().isEmpty) continue;
           final size = effectiveTextSize(
             tester,
             find.text(subtitle),

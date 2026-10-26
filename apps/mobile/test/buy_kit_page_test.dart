@@ -6,6 +6,7 @@ import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 import 'package:zmen_mobile/features/kit/presentation/buy_kit_page.dart';
 
+import 'helpers/bundled_fonts.dart';
 import 'helpers/effective_text_size.dart';
 import 'helpers/fake_app_services.dart';
 
@@ -30,6 +31,9 @@ Future<void> _pumpHome(WidgetTester tester) async {
 }
 
 void main() {
+  // ELE-126: the subtitle only shows when it fits; Ahem is too wide for that.
+  setUpAll(loadBundledFonts);
+
   // ELE-101 supersedes ELE-94: the Home tile is disabled, so the Coming Soon
   // page is no longer reachable from Home.
   testWidgets('tapping Buy Testing Kit does nothing', (tester) async {
