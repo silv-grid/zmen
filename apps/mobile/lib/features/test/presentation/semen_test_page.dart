@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:image_picker/image_picker.dart';
 
+import '../../help/presentation/help_page.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../data/services/ai_client.dart';
@@ -132,9 +133,9 @@ class _SemenTestPageState extends State<SemenTestPage> {
           style: AppTypography.body,
         ),
         SizedBox(height: AppSpacing.sm),
-        Text(
-          'Watch the ZMEN image processing tutorial here',
-          style: AppTypography.body,
+        HelpTopicLink(
+          topic: HelpTopic.samplePhoto,
+          label: 'Read the sample photo guide',
         ),
       ],
       viewportContent: _viewportContent(),

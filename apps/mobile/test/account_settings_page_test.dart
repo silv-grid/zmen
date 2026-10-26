@@ -240,8 +240,7 @@ void main() {
       }
       for (final title in [
         'Find a Hospital & Clinics',
-        'Help & Guides',
-        'Testing Kit Instructions',
+        'Help & Testing Guide',
         'Privacy & Terms',
       ]) {
         expect(
@@ -321,15 +320,10 @@ void main() {
         },
       );
 
-      testWidgets('Help & Guides opens HelpPage', (tester) async {
+      // ELE-138: one row replaces Help & Guides and Testing Kit Instructions.
+      testWidgets('Help & Testing Guide opens HelpPage', (tester) async {
         await _pump(tester);
-        await _tapRow(tester, 'Help & Guides');
-        expect(find.byType(HelpPage), findsOneWidget);
-      });
-
-      testWidgets('Testing Kit Instructions opens HelpPage', (tester) async {
-        await _pump(tester);
-        await _tapRow(tester, 'Testing Kit Instructions');
+        await _tapRow(tester, 'Help & Testing Guide');
         expect(find.byType(HelpPage), findsOneWidget);
       });
 

@@ -86,7 +86,7 @@ void main() {
       await _pumpShell(tester);
 
       await _tapTab(tester, 'Settings');
-      await tester.tap(find.text('Help & Guides'));
+      await tester.tap(find.text('Help & Testing Guide'));
       await tester.pump();
       await tester.pump();
       expect(find.byType(HelpPage), findsOneWidget);
@@ -103,7 +103,7 @@ void main() {
       await _pumpShell(tester);
 
       await _tapTab(tester, 'Settings');
-      await tester.tap(find.text('Help & Guides'));
+      await tester.tap(find.text('Help & Testing Guide'));
       await tester.pump();
       await tester.pump();
 
@@ -122,7 +122,7 @@ void main() {
       await _pumpShell(tester);
 
       await _tapTab(tester, 'Settings');
-      await tester.tap(find.text('Help & Guides'));
+      await tester.tap(find.text('Help & Testing Guide'));
       await tester.pump();
       await tester.pump();
       expect(find.byType(HelpPage), findsOneWidget);

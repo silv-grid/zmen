@@ -151,7 +151,7 @@ void main() {
     expect(find.byTooltip('Flash'), findsNothing);
   });
 
-  testWidgets('Card Guide Help keeps the notes and the tutorial label', (
+  testWidgets('Card Guide Help keeps the notes and the guide link', (
     tester,
   ) async {
     await _pump(tester, _client());
@@ -165,10 +165,8 @@ void main() {
       find.textContaining('Attach your USB Digital Microscope'),
       findsOneWidget,
     );
-    expect(
-      find.text('Watch the ZMEN image processing tutorial here'),
-      findsOneWidget,
-    );
+    // ELE-138: a link to the Help & Testing Guide replaces the video line.
+    expect(find.text('Read the sample photo guide'), findsOneWidget);
     // The pH card guide copy does not belong on this phase.
     expect(find.textContaining('calibration card'), findsNothing);
   });

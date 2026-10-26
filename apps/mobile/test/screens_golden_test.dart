@@ -230,7 +230,15 @@ void main() {
       ),
     ),
   );
-  testWidgets('help', (t) => _shoot(t, 'help', const HelpPage()));
+  // One topic open (ELE-138).
+  testWidgets(
+    'help',
+    (t) => _shoot(
+      t,
+      'help',
+      const HelpPage(initialTopic: HelpTopic.beforeYouBegin),
+    ),
+  );
   testWidgets(
     'account',
     (t) => _shoot(

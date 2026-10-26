@@ -95,17 +95,11 @@ class AccountSettingsPage extends StatelessWidget {
               const SectionHeader(label: 'Resources & Support'),
               _SettingsGroup(
                 children: [
+                  // One entry for help and kit instructions (ELE-138, D14).
                   SettingsRow(
                     icon: Icons.menu_book_outlined,
-                    title: 'Help & Guides',
-                    subtitle: 'Using your testing kit and the app',
-                    onTap: () => _open(context, const HelpPage()),
-                  ),
-                  SettingsRow(
-                    icon: Icons.science_outlined,
-                    title: 'Testing Kit Instructions',
-                    subtitle: 'Sample collection guidance',
-                    tone: IconCircleTone.tertiarySoft,
+                    title: HelpPage.title,
+                    subtitle: 'How to test and read your results',
                     onTap: () => _open(context, const HelpPage()),
                   ),
                 ],
