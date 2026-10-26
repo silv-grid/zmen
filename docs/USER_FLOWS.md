@@ -34,7 +34,7 @@ AuthGate  (listens to Firebase userChanges)
           ├── Edit Profile         → EditProfilePage
           ├── Privacy              → PrivacyPage
           ├── Terms and Conditions → TermsPage
-          ├── Help & Guides        → HelpPage
+          ├── Help & Testing Guide → HelpPage
           └── Log Out
 ```
 
@@ -69,7 +69,7 @@ Settings pass none.
 | `EditProfilePage` | `EditProfile_Page` | Username, age, address |
 | `CallDoctorPage` | `CallDoctorPage` | The Care tab. Nearby doctors from OpenStreetMap, phone dialer, link to Find a Hospital |
 | `FindHospitalPage` | `Maps_Page` | Pushed page (no tab). Embedded map, GPS + live Overpass query |
-| `HelpPage` | `HelpPage` | Featured video + tutorial list |
+| `HelpPage` | `HelpPage` | Seven expandable text topics (ELE-138); Phase 2/3 guide links open a topic |
 | `PrivacyPage` | `Privacy_Page` | |
 | `TermsPage` | `TermsConditions_Page` | |
 
