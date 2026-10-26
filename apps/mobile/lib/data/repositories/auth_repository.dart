@@ -33,9 +33,16 @@ class AuthRepository {
   Stream<User?> get userChanges =>
       _available ? _auth.userChanges() : Stream.value(null);
 
+  /// Uids whose ID token was force-refreshed after they showed as verified.
+  final Set<String> _verifiedTokenUids = {};
+
   /// Reloads the current user and returns its emailVerified. Returns false
   /// when signed out, without Firebase, or when the reload fails (offline,
   /// FirebaseAuthException); never throws.
+  ///
+  /// The first time a user shows as verified, the ID token is refreshed so
+  /// its email_verified claim (checked by firestore.rules) is true for the
+  /// next write. A failed refresh still returns true and retries next check.
   Future<bool> reloadAndCheckVerified() async {
     if (!_available) return false;
     final user = _auth.currentUser;
@@ -45,7 +52,15 @@ class AuthRepository {
     } catch (_) {
       return false;
     }
-    return _auth.currentUser?.emailVerified ?? false;
+    final current = _auth.currentUser;
+    if (current == null || !current.emailVerified) return false;
+    if (!_verifiedTokenUids.contains(current.uid)) {
+      try {
+        await current.getIdToken(true);
+        _verifiedTokenUids.add(current.uid);
+      } catch (_) {}
+    }
+    return true;
   }
 
   User? get currentUser => _available ? _auth.currentUser : null;

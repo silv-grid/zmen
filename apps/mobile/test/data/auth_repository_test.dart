@@ -7,13 +7,20 @@ import 'package:zmen_mobile/data/repositories/auth_repository.dart';
 /// A signed-in user whose [reload] flips [emailVerified] (or throws), and
 /// pushes itself on the auth's userChanges stream like FlutterFire does.
 class _FakeUser implements User {
-  _FakeUser(this._auth, {this.verifyOnReload = false, this.reloadError});
+  _FakeUser(
+    this._auth, {
+    this.verifyOnReload = false,
+    this.reloadError,
+    this.tokenError,
+  });
 
   final _FakeAuth _auth;
   final bool verifyOnReload;
   final Object? reloadError;
+  final Object? tokenError;
   bool _verified = false;
   int reloads = 0;
+  int forcedTokenRefreshes = 0;
 
   @override
   bool get emailVerified => _verified;
@@ -27,6 +34,13 @@ class _FakeUser implements User {
     if (reloadError != null) throw reloadError!;
     if (verifyOnReload) _verified = true;
     _auth.userController.add(this);
+  }
+
+  @override
+  Future<String?> getIdToken([bool forceRefresh = false]) async {
+    if (forceRefresh) forcedTokenRefreshes++;
+    if (tokenError != null) throw tokenError!;
+    return 'token';
   }
 
   @override
@@ -114,6 +128,40 @@ void main() {
     test('any other error on reload returns false', () async {
       auth.currentUser = _FakeUser(auth, reloadError: StateError('offline'));
       expect(await repo.reloadAndCheckVerified(), isFalse);
+    });
+
+    // ELE-133: firestore.rules checks the ID token's email_verified claim,
+    // which stays false in the cached token until it is refreshed.
+    test('unverified user: no forced token refresh', () async {
+      final user = _FakeUser(auth);
+      auth.currentUser = user;
+      await repo.reloadAndCheckVerified();
+      await repo.reloadAndCheckVerified();
+      expect(user.forcedTokenRefreshes, 0);
+    });
+
+    test('verifying forces exactly one token refresh, not on later checks',
+        () async {
+      final user = _FakeUser(auth, verifyOnReload: true);
+      auth.currentUser = user;
+
+      expect(await repo.reloadAndCheckVerified(), isTrue);
+      expect(user.forcedTokenRefreshes, 1);
+
+      expect(await repo.reloadAndCheckVerified(), isTrue);
+      expect(await repo.reloadAndCheckVerified(), isTrue);
+      expect(user.forcedTokenRefreshes, 1);
+    });
+
+    test('a failing token refresh still returns true', () async {
+      final user = _FakeUser(
+        auth,
+        verifyOnReload: true,
+        tokenError: FirebaseAuthException(code: 'network-request-failed'),
+      );
+      auth.currentUser = user;
+      expect(await repo.reloadAndCheckVerified(), isTrue);
+      expect(user.forcedTokenRefreshes, 1);
     });
 
     test('authStateChanges is unchanged', () async {
