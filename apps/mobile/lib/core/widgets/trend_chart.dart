@@ -252,8 +252,9 @@ class TrendChartPainter extends CustomPainter {
   /// Puts each label above or below its point, on whichever side (and, failing
   /// that, shifted sideways) keeps it off the line, every marker, the
   /// reference line and the labels already placed. The last and first points
-  /// go first, then out-of-range ones, then the rest; a label with no clear spot
-  /// is dropped, so the important ones win.
+  /// go first, then out-of-range ones, then the rest. Those three kinds fall
+  /// back to the nearest clear spot farther out; any other label with no clear
+  /// spot near its point is dropped, so the important ones win.
   List<TrendLabel> _placeLabels(Size size, List<Offset> pts, Rect? band) {
     final bounds = Offset.zero & size;
     final obstacles = [
@@ -329,6 +330,7 @@ class TrendChartPainter extends CustomPainter {
             for (final dx in [0.0, -shift / 2, shift / 2, -shift, shift])
               (above, dx, lift),
       ];
+      Rect? spot;
       for (final (above, dx, lift) in tries) {
         final left = (c.dx + dx - box.width / 2)
             .clamp(0.0, math.max(0.0, size.width - box.width))
@@ -337,15 +339,60 @@ class TrendChartPainter extends CustomPainter {
         final top = above ? c.dy - gap - box.height : c.dy + gap;
         final rect = Rect.fromLTWH(left, top, box.width, box.height);
         if (clear(rect, placed)) {
-          placed.add(rect);
-          labels.add(
-            TrendLabel(index: i, text: text, rect: rect, style: style),
-          );
+          spot = rect;
           break;
         }
       }
+      // First, last and out-of-range labels are never dropped for want of a
+      // near spot: they take the closest clear one in the point's column,
+      // beside the point or farther up or down. The strips reserved above and
+      // below the plot hold no line, marker or reference line, so the first
+      // two labels always find one there.
+      if (spot == null && rank(i) <= 2) {
+        spot = _nearestClear(size, c, box, (r) => clear(r, placed));
+      }
+      if (spot != null) {
+        placed.add(spot);
+        labels.add(TrendLabel(index: i, text: text, rect: spot, style: style));
+      }
     }
     return labels..sort((a, b) => a.index - b.index);
+  }
+
+  /// The clear spot closest to [c] for a [box]-sized label that ends at most
+  /// [_labelGap] to either side of [c], or null if there is none.
+  static Rect? _nearestClear(
+    Size size,
+    Offset c,
+    Size box,
+    bool Function(Rect) clear,
+  ) {
+    const step = 2.0;
+    final maxLeft = math.max(0.0, size.width - box.width);
+    final maxTop = math.max(0.0, size.height - box.height);
+    final lefts = {
+      for (
+        var l = c.dx - box.width - _labelGap;
+        l <= c.dx + _labelGap;
+        l += step
+      )
+        l.clamp(0.0, maxLeft).toDouble(),
+    };
+    final tops = [for (var t = 0.0; t < maxTop; t += step) t, maxTop];
+    double distance(Rect r) {
+      final dx = math.max(math.max(r.left - c.dx, c.dx - r.right), 0.0);
+      final dy = math.max(math.max(r.top - c.dy, c.dy - r.bottom), 0.0);
+      return dx * dx + dy * dy;
+    }
+
+    final candidates = [
+      for (final l in lefts)
+        for (final t in tops) Rect.fromLTWH(l, t, box.width, box.height),
+    ]..sort((a, b) => distance(a).compareTo(distance(b)));
+    for (final r in candidates) {
+      if (clear(r)) return r;
+    }
+    return null;
   }
 
   Size _measure(String text, TextStyle style) {
