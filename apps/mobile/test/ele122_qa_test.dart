@@ -73,10 +73,17 @@ void main() {
         expect(tester.takeException(), isNull);
         final a = _tile(tester, 'Test Now');
         final b = _tile(tester, 'Buy Testing Kit');
-        expect(a.top, closeTo(b.top, 0.5));
+        // ELE-126 F-15: at 320 x2.0 "Testing" cannot fit beside the icon in a
+        // half-width tile, so the tiles stack instead of breaking the word.
+        if (width == 320 && scale == 2.0) {
+          expect(b.top, closeTo(a.bottom + AppSpacing.sm, 0.5));
+          expect(a.width, closeTo(width - 2 * AppSpacing.pageGutter, 0.5));
+        } else {
+          expect(a.top, closeTo(b.top, 0.5));
+          expect(a.right, lessThan(b.left));
+        }
         expect(a.height, greaterThanOrEqualTo(48));
         expect(a.width, greaterThanOrEqualTo(48));
-        expect(a.right, lessThan(b.left));
         expect(b.right, lessThanOrEqualTo(width + 0.01));
         for (final (title, sub, tile) in [
           ('Test Now', 'Guided analysis', a),
@@ -89,6 +96,11 @@ void main() {
             expect(tile.contains(r.topLeft), isTrue, reason: t);
             expect(tile.contains(r.bottomRight), isTrue, reason: t);
           }
+          expect(
+            wordsAreWhole(tester, find.text(title)),
+            isTrue,
+            reason: title,
+          );
           // Title above its subtitle (when shown), both whole words.
           if (find.text(sub).evaluate().isNotEmpty) {
             expect(

@@ -84,8 +84,8 @@ void main() {
     );
   });
 
-  for (final width in [320.0, 393.0]) {
-    for (final scale in [1.0, 1.5]) {
+  for (final width in [320.0, 360.0, 393.0]) {
+    for (final scale in [1.0, 1.5, 2.0]) {
       testWidgets('$width x$scale: icon beside the title, text whole', (
         tester,
       ) async {
@@ -93,6 +93,8 @@ void main() {
         expect(tester.takeException(), isNull);
         for (final (title, sub) in _tiles) {
           final tile = _tile(tester, title);
+          expect(tile.height, greaterThanOrEqualTo(48), reason: title);
+          expect(tile.width, greaterThanOrEqualTo(48), reason: title);
           final icon = _icon(tester, title);
           final t = find.text(title);
           expect(icon.right, lessThanOrEqualTo(tester.getRect(t).left + 0.5));
@@ -156,6 +158,7 @@ void main() {
     );
     final a = _tile(tester, 'Test Now');
     expect(a.height, lessThan(_pngTileHeight * 1.5));
+    expect(a.height, greaterThanOrEqualTo(48));
   });
 
   testWidgets('320 x1.5: icon beside text, subtitle gone, title wraps', (
@@ -177,6 +180,21 @@ void main() {
       greaterThan(1),
     );
   });
+
+  // F-15: at x2.0 "Testing" is wider than the room beside the icon in a
+  // half-width tile, so the tiles stack and each takes the full width.
+  for (final width in [320.0, 360.0]) {
+    testWidgets('$width x2.0: tiles stack when a word cannot fit', (
+      tester,
+    ) async {
+      await _home(tester, width, 2.0);
+      final a = _tile(tester, 'Test Now');
+      final b = _tile(tester, 'Buy Testing Kit');
+      expect(a.width, closeTo(width - 2 * AppSpacing.pageGutter, 0.5));
+      expect(b.width, closeTo(a.width, 0.5));
+      expect(b.top, closeTo(a.bottom + AppSpacing.sm, 0.5));
+    });
+  }
 
   testWidgets('tiles do not grow to match each other', (tester) async {
     await _home(tester, 320, 1.5);

@@ -408,41 +408,63 @@ class _Actions extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final primaryAction = context.zmen.primaryAction;
 
+    final tiles = [
+      _ActionTile(
+        onTap: onTest,
+        icon: Icons.science_outlined,
+        title: 'Test Now',
+        subtitle: 'Guided analysis',
+        background: primaryAction,
+        foreground: Colors.white,
+        outline: null,
+        shadow: true,
+      ),
+      // Not available yet (ELE-101): neutral and inert, no route.
+      _ActionTile(
+        onTap: null,
+        icon: Icons.shopping_bag_outlined,
+        title: 'Buy Testing Kit',
+        subtitle: 'Coming soon',
+        semanticsLabel: 'Buy Testing Kit, coming soon, disabled',
+        // Material disabled convention: neutral grey container and
+        // 38% content, so it reads as muted next to Test Now.
+        background: scheme.onSurface.withValues(alpha: 0.12),
+        foreground: scheme.onSurface.withValues(alpha: 0.38),
+        outline: null,
+      ),
+    ];
+
     return Column(
       children: [
-        Row(
-          // Compact like Home.png: each tile is as tall as its own content.
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _ActionTile(
-                onTap: onTest,
-                icon: Icons.science_outlined,
-                title: 'Test Now',
-                subtitle: 'Guided analysis',
-                background: primaryAction,
-                foreground: Colors.white,
-                outline: null,
-                shadow: true,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              // Not available yet (ELE-101): neutral and inert, no route.
-              child: _ActionTile(
-                onTap: null,
-                icon: Icons.shopping_bag_outlined,
-                title: 'Buy Testing Kit',
-                subtitle: 'Coming soon',
-                semanticsLabel: 'Buy Testing Kit, coming soon, disabled',
-                // Material disabled convention: neutral grey container and
-                // 38% content, so it reads as muted next to Test Now.
-                background: scheme.onSurface.withValues(alpha: 0.12),
-                foreground: scheme.onSurface.withValues(alpha: 0.38),
-                outline: null,
-              ),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final halfWidth = (constraints.maxWidth - AppSpacing.sm) / 2;
+            final sideBySide = tiles.every(
+              (tile) => tile.wordsFit(context, halfWidth),
+            );
+            if (!sideBySide) {
+              // A title word is wider than the room beside the icon in a
+              // half-width tile (large text scale): stack the tiles so each
+              // gets the full width and no word breaks inside.
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  tiles[0],
+                  const SizedBox(height: AppSpacing.sm),
+                  tiles[1],
+                ],
+              );
+            }
+            return Row(
+              // Compact like Home.png: each tile is as tall as its own content.
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: tiles[0]),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(child: tiles[1]),
+              ],
+            );
+          },
         ),
         const SizedBox(height: AppSpacing.sm),
         Semantics(
@@ -556,8 +578,9 @@ class _ActionTile extends StatelessWidget {
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final available =
-                    constraints.maxWidth - _iconSize - AppSpacing.xxs;
+                final available = _textRoom(
+                  constraints.maxWidth + 2 * AppSpacing.xs,
+                );
                 final showSubtitle =
                     _fits(context, title, _titleStyle(foreground), available) &&
                     _fits(
@@ -602,6 +625,18 @@ class _ActionTile extends StatelessWidget {
 
   static const double _iconSize = 24;
   static const double _minTapTarget = 48;
+
+  /// Width left for the text beside the icon in a tile [tileWidth] wide.
+  static double _textRoom(double tileWidth) =>
+      tileWidth - 2 * AppSpacing.xs - _iconSize - AppSpacing.xxs;
+
+  /// True when every word of the title fits on one line beside the icon in a
+  /// tile [tileWidth] wide, so the title can wrap between words only.
+  bool wordsFit(BuildContext context, double tileWidth) {
+    final room = _textRoom(tileWidth);
+    final style = _titleStyle(foreground);
+    return title.split(' ').every((word) => _fits(context, word, style, room));
+  }
 
   static TextStyle _titleStyle(Color foreground) =>
       AppTypography.button.copyWith(
