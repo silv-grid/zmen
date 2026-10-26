@@ -54,7 +54,16 @@ When the behavior is changed on purpose, update the test in the same change.
 | F-17 | Home week strip | Not caused by ELE-126. At x2.0 the week strip's date circles clip two-digit dates to one digit: 27, 28, 29, 30 show as "2 2 2 3", at 320 and 393 px wide. Today's circle also sits higher than the others. | Rendered Home at 2d8009e, 320 x2.0 and 393 x2.0 (clock Sep 30, tests Sep 26-30) | Lead (files it separately) |
 | F-18 | Home trend card legend | Not caused by ELE-125/126. At 320 x2.0 the concentration legend "WHO Lower Reference: ≥ 16 M/mL" wraps inside the unit as "16 M/" and "mL". | Rendered Home at 2d8009e, 320 x2.0 | Lead (new issue if in scope) |
 
+## ELE-130: sign-up to Verify Email to Home
+
+| # | Area | Finding | Evidence | Owner to decide |
+|---|---|---|---|---|
+| F-19 | SignUpPage / AuthRepository.signUp | Not caused by ELE-130, but it gives the same symptom as the user's report. `signUp` creates the account first, then updates the name, sends the email and writes `/users/{uid}`. If a later step throws something other than `FirebaseAuthException` (for example a Firestore `FirebaseException` when the database or rules are missing in a new project, or when offline), `_submit` does not catch it. The page stays on top with no notice, the error is uncaught, and a second tap gives "email already in use". Expected: the account exists, so the page closes to Verify Email (or at least shows a notice). | Scratch repro on 22d95eb (fake repo: user emitted, then `FirebaseException(permission-denied)`): SignUpPage still on top, no SnackBar, test fails on the uncaught exception. Not committed as a red test | Frontend (catch in `_submit`) / Backend (should a failed profile write fail sign-up?) |
+| F-20 | Verify Email to Home, Firestore rules | Risk, not verified (needs a device or the emulator). The rules read `request.auth.token.email_verified`. `User.reload()` refreshes the user, but the cached ID token can keep `email_verified: false` until it refreshes (up to 1 h) unless `getIdToken(true)` is called. With ELE-130 the user lands in Home right after verifying, so the first assessment or history write may be denied. Nothing in `lib/` calls `getIdToken(true)`. It was the same with the old "I've verified" button. | Code read: `reloadAndCheckVerified` only calls `user.reload()`; `firestore.rules` line 15 | Backend (force a token refresh once verified) / Lead (emulator or device check) |
+| F-21 | VerifyEmailScreen Resend | Not caused by ELE-130. `_resend` does not catch errors: if `sendEmailVerification` throws (for example `too-many-requests` after a few taps), the Resend spinner stays on, the button stays disabled, and the error is uncaught. | Code read: `_resend` awaits `resendVerificationEmail()` without try/finally | Frontend |
+
 ## Test tooling notes
 
 - `fakeAsync` is not exported by `flutter_test` and `fake_async` is not a dependency. Time-based tests use `testWidgets` with `tester.pump(duration)`.
+- Layout checks at x1.5 need `setUpAll(loadBundledFonts)`: with the default test font, Verify Email at 320x700 x1.5 overflows by 139 px, while with the app's fonts it fits (ELE-130).
 - `XFile.fromData` has no filename, so named-upload tests write a real temp file.
