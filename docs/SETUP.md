@@ -35,6 +35,7 @@ flutterfire configure --platforms=android
 
 This writes `android/app/google-services.json` (gitignored; you can also just
 place the file there). Every teammate generates their own.
+To run a debug or profile build on a phone against the dev project `zmen-live` (never production), follow [Real Firebase on a phone](REAL_FIREBASE.md).
 
 `flutter pub get`, `flutter analyze` and `flutter test` need nothing from this
 step. Building or running on a device or emulator does: the
@@ -242,8 +243,16 @@ npm run dev
 `npm run dev` (`firebase/scripts/dev.js`) starts the Auth and Firestore
 emulators for `demo-zmen` with the JVM heap capped, seeds the tester once they
 answer, and stays in the foreground.
-Ctrl+C (or SIGTERM) stops everything.
-Emulator data lives in memory, so the next `npm run dev` seeds again.
+Ctrl+C (or SIGTERM) stops everything and saves the emulator data to
+`firebase/emulator-data/` (gitignored); the next `npm run dev` imports it, so
+profile edits (name, age, address, avatar), new accounts and new reports
+survive a restart.
+Stop it with Ctrl+C. Closing the terminal or killing the process hard skips the
+save, and the changes since the last clean stop are lost.
+The first start (no saved data) seeds the tester; later starts never overwrite
+an existing tester or profile.
+To start empty again, run `npm run dev -- --fresh` (deletes
+`firebase/emulator-data/` first) or delete that folder.
 It refuses to start when port 9099, 8080 or 4000 is already in use, and it
 never seeds an emulator it did not start.
 From a non-interactive shell use `bash -ic 'cd firebase && npm run dev'`.
@@ -261,7 +270,9 @@ matching `pro_assessments`. Documents use fixed IDs and are created through
 the user's own ID token, so `firestore.rules` apply. Running it again is safe:
 existing documents are never overwritten ("0 created, 13 already present").
 The script refuses any host that is not localhost and any project other than
-`demo-zmen`. To start over, clear the emulator data (Emulator UI, or restart).
+`demo-zmen`. If the tester and its profile already exist, the script changes
+nothing (a renamed profile keeps its name). To start over, run
+`npm run dev -- --fresh`, or clear the emulator data (Emulator UI).
 Fixtures are in `firebase/seed/fixtures.js`.
 
 ### Pointing the app at the emulator
