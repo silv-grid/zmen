@@ -115,6 +115,7 @@ void main() {
     await _showNotice(tester);
 
     expect(find.byType(SnackBar), findsNothing);
-    expect(find.text('Waiting for verification'), findsOneWidget);
+    // ELE-141: no waiting hint either.
+    expect(find.text('Waiting for verification'), findsNothing);
   });
 }

@@ -83,7 +83,7 @@ void main() {
   setUpAll(loadBundledFonts);
 
   group('content', () {
-    testWidgets('title, body with the address, hint and actions', (
+    testWidgets('title, body with the address and actions, no hint', (
       tester,
     ) async {
       await _pump(tester);
@@ -96,7 +96,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Waiting for verification'), findsOneWidget);
+      // ELE-141: the waiting hint is gone.
+      expect(find.text('Waiting for verification'), findsNothing);
       expect(find.text('Open my email app'), findsOneWidget);
       expect(find.text('Resend email'), findsOneWidget);
       expect(find.text('Use a different email?'), findsOneWidget);
@@ -115,20 +116,13 @@ void main() {
   });
 
   group('layout', () {
-    testWidgets('title, body, hint and buttons are centred', (tester) async {
+    testWidgets('title, body and buttons are centred', (tester) async {
       await _pump(tester);
       const centre = 393 / 2;
 
       for (final finder in [
         find.byKey(const Key('verify-email-illustration')),
         find.text('Verify your email'),
-        // The hint row: spinner and text together.
-        find
-            .ancestor(
-              of: find.text('Waiting for verification'),
-              matching: find.byType(Row),
-            )
-            .first,
         find.widgetWithText(PrimaryButton, 'Open my email app'),
         find.text('Resend email'),
       ]) {
@@ -142,6 +136,9 @@ void main() {
         find.textContaining('This page continues on its own.'),
       );
       expect(body.textAlign, TextAlign.center);
+      // ELE-141: no hint row or spinner.
+      expect(find.text('Waiting for verification'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
     testWidgets('the illustration sits in the upper third', (tester) async {

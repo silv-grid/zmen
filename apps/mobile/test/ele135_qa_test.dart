@@ -111,31 +111,18 @@ void main() {
           reason: '$text centred',
         );
       }
-      // The hint is centred as a group: spinner, gap, text.
-      final spinner = find.descendant(
-        of: find
-            .ancestor(
-              of: find.text('Waiting for verification'),
-              matching: find.byType(Row),
-            )
-            .first,
-        matching: find.byType(CircularProgressIndicator),
-      );
-      final hintLeft = tester.getTopLeft(spinner).dx;
-      final hintRight = tester
-          .getTopRight(find.text('Waiting for verification'))
-          .dx;
-      expect((hintLeft + hintRight) / 2, closeTo(centreX, 1));
+      // ELE-141: the waiting hint and its spinner are gone.
+      expect(find.text('Waiting for verification'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(
         tester.getCenter(find.byKey(const Key('verify-email-illustration'))).dx,
         closeTo(centreX, 0.5),
       );
-      // Order: illustration, title, body, hint, main button, Resend.
+      // Order: illustration, title, body, main button, Resend.
       final ys = [
         tester.getTopLeft(find.byKey(const Key('verify-email-illustration'))).dy,
         tester.getTopLeft(find.text('Verify your email')).dy,
         tester.getTopLeft(find.textContaining('Open the link')).dy,
-        tester.getTopLeft(find.text('Waiting for verification')).dy,
         tester.getTopLeft(find.text('Open my email app')).dy,
         tester.getTopLeft(find.text('Resend email')).dy,
       ];

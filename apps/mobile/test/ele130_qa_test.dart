@@ -413,15 +413,14 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
 
         expect(tester.takeException(), isNull);
-        final hint = tester.getRect(find.text('Waiting for verification'));
-        final spinner = tester.getRect(find.byType(CircularProgressIndicator));
+        // ELE-141: no waiting hint or spinner.
+        expect(find.text('Waiting for verification'), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        final body = tester.getRect(find.textContaining('Open the link'));
         final resend = tester.getRect(find.text('Resend email'));
         final signOut = tester.getRect(find.text('Sign out'));
-        // Spinner beside the hint, vertically centred on it.
-        expect(spinner.right, lessThan(hint.left));
-        expect((spinner.center.dy - hint.center.dy).abs(), lessThan(2));
-        // Hint above both buttons, all on screen.
-        expect(hint.bottom, lessThan(resend.top));
+        // Body above both buttons, all on screen.
+        expect(body.bottom, lessThan(resend.top));
         expect(resend.bottom, lessThan(signOut.top));
         expect(signOut.bottom, lessThanOrEqualTo(size.height));
         // Both buttons keep a 48 px tap target. ELE-135 made them text

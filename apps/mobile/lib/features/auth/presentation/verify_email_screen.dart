@@ -189,31 +189,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen>
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.primary,
-                        // A faint track so the ring reads at any frame.
-                        backgroundColor: AppColors.primary.withValues(
-                          alpha: 0.15,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Flexible(
-                      child: Text(
-                        'Waiting for verification',
-                        style: AppTypography.caption,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xl),
+                // No waiting hint (ELE-141, user decision): the body already
+                // says the page continues on its own.
+                SizedBox(height: compact ? AppSpacing.xl : AppSpacing.xxxl),
                 PrimaryButton(
                   label: 'Open my email app',
                   tone: PrimaryButtonTone.action,
