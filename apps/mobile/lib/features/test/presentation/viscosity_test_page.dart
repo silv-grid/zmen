@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../help/presentation/help_page.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/services/ai_client.dart';
@@ -92,9 +93,9 @@ class _ViscosityTestPageState extends State<ViscosityTestPage> {
           style: AppTypography.body,
         ),
         SizedBox(height: AppSpacing.sm),
-        Text(
-          'Watch the ZMEN Viscosity Test tutorial here',
-          style: AppTypography.body,
+        HelpTopicLink(
+          topic: HelpTopic.viscosity,
+          label: 'Read the viscosity guide',
         ),
       ],
       viewport: _SliderViewport(

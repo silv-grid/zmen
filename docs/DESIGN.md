@@ -51,7 +51,7 @@ Contrast check before sign-off: `#0E796D` with white text is about 5.3:1 (passes
 
 | Style | Size / weight (est.) | Example |
 |---|---|---|
-| Display | 64 / 800 | Home "4" (Last Check) |
+| Display | 64 / 800 | Home "4" (Last Check). "Today" in its place uses the same family and weight at 40 (user decision 2026-10-26, ELE-136), still on one line and never broken inside the word |
 | Headline L | 26 / 700 | "Before You Begin", "Direct Clinical Consultation" |
 | Headline M | 22 / 600 | "Normal Screening Result", "Privacy Policy & Terms of Service" |
 | Title (app bar) | 20 / 600 | "Find A Hospital", "Reports" |
@@ -86,6 +86,22 @@ The PNGs are 402-461 px wide with an outer frame margin of about 8 px, so the de
 
 Material Symbols, **outlined**, 20-24 px, tinted with the role colors above. The Test FAB uses a flask icon.
 
+### 1.5 Logo and app icon (ELE-137)
+
+The mark is concept A from the user's logo concepts (chosen 2026-10-26): a white "Z" whose bottom stroke waves off to the right, with a `primaryContainer` (`#9AF3E3`) oval head.
+It sits on a square tile with a linear gradient from `#14907F` (top left) to `primary` `#005E55` (bottom right).
+Source: `zmen-mark.svg`, 108 unit viewBox.
+
+- **In-app lockup** (`ZmenLogo`, `lib/core/widgets/zmen_logo.dart`): the mark tile (`ZmenMark`, drawn with a `CustomPainter`, no image asset) beside an upright "ZMEN" in Plus Jakarta Sans ExtraBold (800), `primary`.
+  Proportions follow the concepts' lockup: tile 48/46 of the word size, corner radius a quarter of the tile, gap 16/46, letter-spacing 2/46.
+  The tile grows with the system text size, and the lockup scales down instead of overflowing on a narrow phone.
+  Login and Sign Up use it at 34.
+  It replaces the italic wordmark with an underline.
+- **Launcher icon**: the app name is "ZMEN".
+  The legacy `mipmap-*/ic_launcher.png` files (48-192 px) are the exported PNGs.
+  Android 8+ uses the adaptive icon `mipmap-anydpi-v26/ic_launcher.xml`: a gradient background vector, the mark as the foreground vector scaled 0.8 about the centre so it stays inside the 66 dp safe zone, and a one-colour monochrome layer for themed icons.
+  The 512 px Play Store icon is not an app resource.
+
 ## 2. Screen inventory (P1-2)
 
 | PNG | Route / widget | Change |
@@ -99,12 +115,13 @@ Material Symbols, **outlined**, 20-24 px, tinted with the role colors above. The
 | `ui/others/Call a Doctor.png` | (removed) | **Retired by user decision (2026-10-25, ELE-109).** The page and its Nearby Doctors strip no longer exist. The **Care** tab is Find a Hospital itself, with no back arrow |
 | `ui/others/Find a Hospital.png` | `FindHospitalPage` | **Changed**: search, filter chips, embedded map, Verified Centers list, info note |
 | `ui/others/Privacy and Terms.png` | **New** `PrivacyTermsPage` | **Replaces** `PrivacyPage` + `TermsPage` (Settings now has one "Privacy & Terms" row) |
+| `ui/others/Verify Email.png` | `VerifyEmailScreen` | **Changed** (ELE-135): centred, upper third: a 128 px `primarySoft` circle (104 px below 720 px of height) with a filled envelope in `primaryAction` at 55% and a 22 px `calendarPast` badge with a white "1", then "Verify your email" (`heading`, `onSurface`), the body in `onSurfaceVariant`, the "Waiting for verification" hint, a full-width `primaryAction` "Open my email app" pill and a `primary` "Resend email" text button. **Deviations:** colours and type from the tokens, not the PNG's pink and light title; sentence case, not capitals; the app's pill button, not the PNG's rounded rectangle; the body keeps the ELE-130 meaning and shows the address ("Open the link in the email we sent to <email>. This page continues on its own."); the waiting hint stays (ELE-130); "Use a different email? Sign out" is a quiet caption line at the bottom (user decision). Open my email app launches the default email app (`MainActivity` channel `zmen/email_app`); with none, a notice says "No email app found. Open your email in a browser." |
 | `ui/test/Reminders.png` | `StartTestPage` | **Changed**: four reminder cards with chips, confirmation checkbox, "I'm Ready to Start" |
 | `ui/test/Phase 1.png` | `PhTestPage` | **Changed**: 3-segment progress, instruction card, camera viewport, Capture, Card Guide Help |
 | `ui/test/Phase 2.png` | `SemenTestPage` | **Changed**, same layout. The PNG copy is placeholder text; keep the current copy |
 | `ui/test/Phase 3.png` | `ViscosityTestPage` | **Conflict**: the PNG shows a camera capture; the app uses a manual slider (no viscosity model exists). See §7 |
 
-Screens with no PNG keep their current layout and get the new tokens only: `LoginPage`, `SignUpPage`, `VerifyEmailScreen`, `FinishedTestPage`, `HelpPage`.
+Screens with no PNG keep their current layout and get the new tokens only: `LoginPage`, `SignUpPage`, `FinishedTestPage`, `HelpPage`.
 
 ### Navigation
 
@@ -200,7 +217,8 @@ Rule from the product owner: **follow `SCORING.md` and show only what is present
 | D10 | Distances in miles | km (region: Philippines) |
 | D11 | Home trend charts label points (dates under the first and middle point, values on the last and out-of-range points) | **Decision reversed 2026-10-26 (ELE-125), superseding ELE-113:** a label on every point again, and no left value axis. Each label is real text at the 393 x1.0 size (11 px, scaled with the system text size) placed above or below its point, whichever side is clear, then shifted sideways or lifted a few px if both are blocked. A label never touches the line, any marker, the WHO reference line or another label, and stays inside the chart box (room is reserved above and below the plot). If labels still collide, the least important are dropped: the last and first points are placed first, then out-of-range points, then the rest. A first, last or out-of-range label with no clear spot near its point is not dropped but takes the closest clear spot in its column (beside the point, or farther above or below, at worst in the room reserved above or below the plot), so the first and last labels are always shown (F-14). The first and middle points show their date when in range; the others show their value |
 | D12 | Home "Sperm Concentration" trend card: title, value and status pill on one row, about 54 px between title and value | **User decision 2026-10-26 (ELE-123):** the design type is about 20% smaller than ours, so at full size the row cannot hold the gap. When the title fits on one line but would sit under 30 px from the value, the status pill drops below the value, right-aligned. The pH card keeps its one-row layout |
-| D13 | Home Test Now / Buy Testing Kit tiles: about 52 px tall in Home.png, icon beside the title | **User decision 2026-10-26 (ELE-126):** compact like the design (about 50 px at 393, 48 px minimum tap target). The icon stays beside the text on every phone and the two tiles do not grow to match each other. When the text does not fit, the subtitle is dropped first, then the title wraps between words. Text never shrinks and never breaks inside a word. If a title word is wider than the room beside the icon in a half-width tile (for example "Testing" at x2.0 on 320 and 360 px phones), the two tiles stack, each full width, icon still beside the text. This replaces the ELE-122 stacked icon and equal-height tiles |
+| D13 | Home Test Now / Buy Testing Kit tiles: about 52 px tall in Home.png, icon beside the title | **User decision 2026-10-26 (ELE-126):** compact like the design (48 px minimum tap target). **User decision 2026-10-26 (ELE-136):** 13 px padding above and below the text (8 px at the sides), so a tile is about 60 px tall at 393 x1.0 instead of about 50; only the padding changed. The icon stays beside the text on every phone and the two tiles do not grow to match each other. When the text does not fit, the subtitle is dropped first, then the title wraps between words. Text never shrinks and never breaks inside a word. If a title word is wider than the room beside the icon in a half-width tile (for example "Testing" at x2.0 on 320 and 360 px phones), the two tiles stack, each full width, icon still beside the text. This replaces the ELE-122 stacked icon and equal-height tiles |
+| D14 | Account Settings: separate "Help & Guides" and "Testing Kit Instructions" rows; a Help page of video tutorials | **User decision 2026-10-26 (ELE-138):** one row, "Help & Testing Guide" ("How to test and read your results"), opens `HelpPage`, titled the same. No videos: seven text topics that expand in place with numbered steps (Before you begin, Testing pH, The semen sample photo, Viscosity, Reading your results, Tips for clear photos, Finding a hospital or doctor), then the not-a-diagnosis note. Every step repeats copy the app already shows (pre-test protocol, phase pages and guides, report, `SCORING.md`); no new medical advice. Steps wrap between words at any text size; when a topic title word would not fit beside the icon ("Viscosity" at 320 x2.0), all topic icons drop together. The Phase 2 and 3 Card Guides link to their topic (`HelpPage(initialTopic:)`) instead of "Watch the ... tutorial here" |
 
 ## 8. Estimated values
 

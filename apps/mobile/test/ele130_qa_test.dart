@@ -424,11 +424,12 @@ void main() {
         expect(hint.bottom, lessThan(resend.top));
         expect(resend.bottom, lessThan(signOut.top));
         expect(signOut.bottom, lessThanOrEqualTo(size.height));
-        // Both buttons keep a 48 px tap target.
+        // Both buttons keep a 48 px tap target. ELE-135 made them text
+        // buttons (they were outlined PrimaryButtons).
         for (final label in ['Resend email', 'Sign out']) {
           final button = find.ancestor(
             of: find.text(label),
-            matching: find.byType(PrimaryButton),
+            matching: find.byType(TextButton),
           );
           expect(tester.getSize(button.first).height, greaterThanOrEqualTo(48));
         }

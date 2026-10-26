@@ -118,7 +118,7 @@ void main() {
     expect(texts.where((t) => RegExp(r'\bcm\b').hasMatch(t)), isEmpty);
   });
 
-  testWidgets('Card Guide Help keeps the optional-step note and tutorial', (
+  testWidgets('Card Guide Help keeps the optional-step note and the guide link', (
     tester,
   ) async {
     await _pump(tester, _client());
@@ -129,10 +129,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('This step is optional'), findsOneWidget);
-    expect(
-      find.text('Watch the ZMEN Viscosity Test tutorial here'),
-      findsOneWidget,
-    );
+    // ELE-138: a link to the Help & Testing Guide replaces the video line.
+    expect(find.text('Read the viscosity guide'), findsOneWidget);
   });
 
   testWidgets('close asks before exiting and Keep testing stays', (

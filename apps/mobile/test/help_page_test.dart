@@ -24,40 +24,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AppTopBar), findsOneWidget);
-    expect(find.text('Help & Guides'), findsOneWidget);
+    expect(find.text('Help & Testing Guide'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.byType(HelpPage), findsNothing);
   });
 
-  testWidgets('a tutorial row shows the not-bundled notice', (tester) async {
+  // ELE-138: the video tutorials and their "not bundled" notice are gone;
+  // tapping a topic expands its text in place.
+  testWidgets('a topic expands in place and shows no notice', (tester) async {
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.light, home: const HelpPage()),
     );
-    await tester.tap(find.text('ZMEN pH Testing'));
-    await tester.pump();
+    await tester.tap(find.text('Testing pH'));
+    await tester.pumpAndSettle();
 
     expect(
-      find.text('Tutorial videos are not bundled with this build yet.'),
+      find.textContaining('Dip the pH strip into the specimen'),
       findsOneWidget,
     );
-    expect(find.byKey(const Key('app-notice-info')), findsOneWidget);
-  });
-
-  testWidgets('tapping tutorials again shows one notice, not a stack', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const HelpPage()),
-    );
-    await tester.tap(find.text('ZMEN pH Testing'));
-    await tester.pump();
-    await tester.tap(find.text('Watch Now'));
-    await tester.pump();
-    expect(
-      find.text('Tutorial videos are not bundled with this build yet.'),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('app-notice-info')), findsNothing);
+    expect(find.text('Watch Now'), findsNothing);
   });
 }

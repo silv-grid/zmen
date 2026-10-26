@@ -15,8 +15,8 @@ import 'helpers/text_lines.dart';
 /// subtitle goes first, then the title wraps between words. Text never shrinks.
 ///
 /// Home.png is 402 px wide and its Test Now tile is 52 px tall (rows 359..410),
-/// so at 393 the target is 52 * 393 / 402 = 50.8 px.
-const _pngTileHeight = 52.0 * 393 / 402;
+/// 50.8 px at 393. ELE-136 (user decision) made the tiles about 60 px.
+const _pngTileHeight = 60.0;
 
 Future<void> _home(WidgetTester tester, double width, double scale) async {
   tester.view.physicalSize = Size(width, 2400);
