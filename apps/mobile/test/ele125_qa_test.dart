@@ -349,7 +349,7 @@ void main() {
   // of charts lose their first or last label. A steep last segment blocks the
   // spot above the point and the WHO line or the chart floor blocks the spot
   // below, and the right edge stops the sideways shift.
-  group('ELE-125 QA: first and last kept on Home-sized data', () {
+  group('ELE-125 QA: first, last and out-of-range kept (F-14)', () {
     final cases = <(String, double, double, List<double>?, List<double>?, int)>[
       ('conc 67 78 69 32', 393, 1.0, null, [67, 78, 69, 32], 3),
       ('conc 23 78 33', 393, 1.5, null, [23, 78, 33], 2),
@@ -362,6 +362,41 @@ void main() {
         [7.4, 8.2, 7.6, 7.2, 8.0],
         null,
         0,
+      ),
+      // Out-of-range labels on 11-12 points that have no near spot and are
+      // kept only by the fallback (found by QA in the F-14 re-verify: with the
+      // fallback limited to first and last, these labels are dropped).
+      (
+        'conc 11 points, 3M (out of range)',
+        320,
+        1.5,
+        null,
+        [73, 83, 107, 88, 18, 111, 63, 3, 78, 3, 20],
+        9,
+      ),
+      (
+        'pH 12 points, 6.5 (out of range)',
+        393,
+        1.5,
+        [6.4, 6.5, 6.0, 6.1, 6.7, 6.9, 6.7, 6.6, 8.0, 8.5, 7.1, 6.3],
+        null,
+        1,
+      ),
+      (
+        'pH 12 points, 6.5 (out of range)',
+        360,
+        1.0,
+        [6.8, 6.6, 6.2, 8.3, 5.9, 8.6, 5.9, 7.1, 5.8, 6.4, 6.5, 6.3],
+        null,
+        10,
+      ),
+      (
+        'conc 12 points, 13M (out of range)',
+        412,
+        1.5,
+        null,
+        [109, 25, 103, 83, 78, 44, 104, 57, 119, 118, 13, 33],
+        10,
       ),
     ];
     for (final (name, width, scale, ph, conc, index) in cases) {
@@ -421,4 +456,59 @@ void main() {
       });
     }
   });
+
+  group('ELE-125 QA: fuzz, QA seeds (F-14 re-verify)', _fuzz);
+}
+
+// F-14 re-verify with QA's own seeds and ranges (wider than the Frontend
+// fuzz: pH 5.8-9.2, concentration 0-120, 1-12 points, four phone widths),
+// rendered in the real cards. First and last labels are always kept, every
+// label is clear of everything drawn and unclipped, out-of-range labels are
+// kept on Home-sized data (1-5 points), and a label that took the fallback
+// spot still reads as its point's: it overlaps the point's column (within the
+// label gap) and sits at most 36 px from the point. At the first QA re-run
+// (2d8009e) 14 labels in 800 charts used the fallback, the farthest 29.9 px
+// away, and no out-of-range label was dropped at any size.
+void _fuzz() {
+  for (final width in [320.0, 360.0, 393.0, 412.0]) {
+    for (final scale in [1.0, 1.5]) {
+      testWidgets('QA seeds ${width.toInt()} x$scale', (tester) async {
+        final rng = math.Random(9125 + width.toInt() * 3 + (scale * 7).toInt());
+        for (var run = 0; run < 50; run++) {
+          final n = run % 3 != 0 ? 1 + rng.nextInt(5) : 1 + rng.nextInt(12);
+          final ph = [for (var i = 0; i < n; i++) (58 + rng.nextInt(35)) / 10];
+          final conc = [
+            for (var i = 0; i < n; i++) rng.nextInt(121).toDouble(),
+          ];
+          final why = 'pH $ph conc $conc ${width.toInt()} x$scale';
+          await _cards(tester, width: width, scale: scale, ph: ph, conc: conc);
+          await _expectAllClear(tester, n, scale, why);
+          for (final (k, c) in _charts(tester).indexed) {
+            final values = k == 0 ? ph : conc;
+            final lo = k == 0 ? 7.2 : 16.0;
+            if (n <= 5) {
+              for (var i = 0; i < n; i++) {
+                if (values[i] < lo) {
+                  expect(c.kept, contains(i), reason: '$why out-of-range $i');
+                }
+              }
+            }
+            for (final l in c.layout.labels) {
+              final p = c.layout.points[l.index];
+              expect(
+                _distToRect(l.rect, p),
+                lessThanOrEqualTo(36),
+                reason: '$why label ${l.index} far from its point',
+              );
+              expect(
+                p.dx >= l.rect.left - 8 && p.dx <= l.rect.right + 8,
+                isTrue,
+                reason: '$why label ${l.index} out of its column',
+              );
+            }
+          }
+        }
+      });
+    }
+  }
 }
