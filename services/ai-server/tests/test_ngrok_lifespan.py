@@ -25,7 +25,7 @@ class FakeListener:
         return URL
 
 
-def fake_ngrok(fail: bool = False) -> types.ModuleType:
+def fake_ngrok(fail: bool = False, fail_disconnect: bool = False) -> types.ModuleType:
     module = types.ModuleType("ngrok")
     module.calls = []
 
@@ -36,6 +36,8 @@ def fake_ngrok(fail: bool = False) -> types.ModuleType:
 
     async def _disconnect(url):
         module.calls.append(("disconnect", url))
+        if fail_disconnect:
+            raise RuntimeError(f"session closed for token {TOKEN}")
 
     def forward(addr=None, proto=None, **options):
         module.calls.append(("forward", addr))
@@ -117,6 +119,21 @@ def test_shutdown_disconnects_the_opened_tunnel_once(monkeypatch, logs):
     assert [call for call in ngrok.calls if call[0] == "disconnect"] == [
         ("disconnect", URL)
     ]
+
+
+def test_disconnect_failure_is_logged_without_the_token_and_shutdown_completes(
+    monkeypatch, logs
+):
+    ngrok = fake_ngrok(fail_disconnect=True)
+    monkeypatch.setitem(sys.modules, "ngrok", ngrok)
+    use_settings(monkeypatch, enable_ngrok=True, ngrok_auth_token=TOKEN)
+
+    run_lifespan()
+
+    text = "".join(logs)
+    assert ("disconnect", URL) in ngrok.calls
+    assert "ngrok disconnect failed (RuntimeError: session closed" in text
+    assert TOKEN not in text
 
 
 @pytest.mark.parametrize(

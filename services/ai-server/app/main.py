@@ -59,8 +59,9 @@ async def lifespan(app: FastAPI):
             try:
                 await ngrok.disconnect(tunnel_url)
             except Exception as exc:
+                reason = str(exc).replace(settings.ngrok_auth_token, "<redacted>")
                 logger.warning(
-                    f"ngrok disconnect failed ({type(exc).__name__}: {exc})"
+                    f"ngrok disconnect failed ({type(exc).__name__}: {reason})"
                 )
 
 
