@@ -44,7 +44,13 @@ class TrendCard extends StatelessWidget {
         referenceLow: phMinimum,
         referenceIsMinimum: true,
         semanticLabel: 'pH level trend, latest ${values.last}',
-        points: [for (final v in values) TrendPoint(value: v)],
+        points: [
+          for (var i = 0; i < entries.length; i++)
+            TrendPoint(
+              value: values[i],
+              label: _phLabel(entries, i, values[i]),
+            ),
+        ],
       ),
     );
   }
@@ -73,13 +79,48 @@ class TrendCard extends StatelessWidget {
         referenceLow: concentrationMinimum,
         referenceIsMinimum: true,
         semanticLabel: 'Sperm concentration trend, latest ${_num(values.last)}',
-        points: [for (final v in values) TrendPoint(value: v)],
+        points: [
+          for (var i = 0; i < values.length; i++)
+            TrendPoint(
+              value: values[i],
+              label: i == values.length - 1
+                  ? '${_num(values[i])}M/mL'
+                  : '${_num(values[i])}M',
+            ),
+        ],
       ),
     );
   }
 
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
   static String _num(double v) =>
       v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
+  /// Dates under the first and middle points (when the entry has one); every
+  /// other point shows its value.
+  static String _phLabel(List<HistoryEntry> entries, int i, double v) {
+    if (i == 0 || i == entries.length ~/ 2) {
+      final at = entries[i].createdAt;
+      if (at != null && i != entries.length - 1 && v >= phMinimum) {
+        return '${_months[at.month - 1]} ${at.day}';
+      }
+    }
+    return v.toStringAsFixed(1);
+  }
 
   final String title;
   final Color color;

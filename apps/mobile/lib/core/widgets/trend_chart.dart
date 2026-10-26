@@ -7,20 +7,32 @@ import '../theme/theme.dart';
 /// One reading on a [TrendChart].
 @immutable
 class TrendPoint {
-  const TrendPoint({required this.value});
+  const TrendPoint({required this.value, this.label});
 
   final double value;
+
+  /// Text shown next to the point (a date or the value itself). No label, no
+  /// text.
+  final String? label;
 }
 
-/// One label on the left value axis.
-class TrendTick {
-  const TrendTick({required this.value, required this.label, required this.y});
+/// A [TrendPoint.label] with the box [TrendChartPainter.layout] gave it.
+class TrendLabel {
+  const TrendLabel({
+    required this.index,
+    required this.text,
+    required this.rect,
+    required this.style,
+  });
 
-  final double value;
-  final String label;
+  /// Index into the chart's points.
+  final int index;
+  final String text;
 
-  /// Vertical position of the tick inside the chart.
-  final double y;
+  /// Inside the chart box, clear of the line, every marker, the reference line
+  /// and every other label.
+  final Rect rect;
+  final TextStyle style;
 }
 
 /// Where the painter puts things for a given size; also what tests read.
@@ -28,21 +40,22 @@ class TrendChartLayout {
   const TrendChartLayout({
     required this.points,
     this.band,
-    this.ticks = const [],
-    this.axisWidth = 0,
+    this.labels = const [],
+    this.plotBottom = 0,
   });
 
   final List<Offset> points;
   final Rect? band;
-  final List<TrendTick> ticks;
+  final List<TrendLabel> labels;
 
-  /// Width of the left gutter the tick labels sit in.
-  final double axisWidth;
+  /// Lowest y a point can take; the area fill stops here.
+  final double plotBottom;
 }
 
-/// Line chart with an optional reference band, a left value axis and an
-/// outlier colour, drawn with `CustomPainter` (no chart dependency). The axis
-/// labels are `Text` widgets; the reference value is always one of them.
+/// Line chart with an optional reference band, a label beside each point and
+/// an outlier colour, drawn with `CustomPainter` (no chart dependency). The
+/// labels are `Text` widgets placed above or below their point, whichever side
+/// is clear of the line.
 class TrendChart extends StatelessWidget {
   const TrendChart({
     super.key,
@@ -94,9 +107,13 @@ class TrendChart extends StatelessWidget {
       referenceIsMinimum: referenceIsMinimum,
       lineColor: color,
       outlierColor: zmen.chartOutlier,
-      labelStyle: AppTypography.caption.copyWith(
-        fontSize: 11,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      // Resolved against the ambient style so the painter measures exactly
+      // what the `Text` widgets draw.
+      labelStyle: DefaultTextStyle.of(context).style.merge(
+        AppTypography.caption.copyWith(
+          fontSize: 11,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
       textScaler: MediaQuery.textScalerOf(context),
       outliers: [
@@ -114,22 +131,19 @@ class TrendChart extends StatelessWidget {
         width: double.infinity,
         child: LayoutBuilder(
           builder: (context, box) {
-            final ticks = painter.layout(Size(box.maxWidth, height)).ticks;
+            final labels = painter.layout(Size(box.maxWidth, height)).labels;
             return Stack(
               children: [
                 Positioned.fill(child: CustomPaint(painter: painter)),
-                for (final t in ticks)
+                for (final l in labels)
                   Positioned(
-                    left: 0,
-                    top: t.y,
-                    child: FractionalTranslation(
-                      translation: const Offset(0, -0.5),
-                      child: Text(
-                        t.label,
-                        style: painter.labelStyle,
-                        maxLines: 1,
-                        softWrap: false,
-                      ),
+                    left: l.rect.left,
+                    top: l.rect.top,
+                    child: Text(
+                      l.text,
+                      style: l.style,
+                      maxLines: 1,
+                      softWrap: false,
                     ),
                   ),
               ],
@@ -167,10 +181,15 @@ class TrendChartPainter extends CustomPainter {
   final List<int> outliers;
 
   static const _padX = 16.0;
-  static const _padTop = 12.0;
-  static const _padBottom = 12.0;
-  static const _axisGap = 8.0;
-  static const _maxTicks = 4;
+  static const _pad = 12.0;
+
+  /// Distance from a point's centre to the near edge of its label.
+  static const _labelGap = 8.0;
+
+  /// Extra clearance kept between a label and the line, markers, reference
+  /// line and other labels.
+  static const _labelMargin = 2.0;
+  static const _markerRadius = 5.0;
 
   /// Pure layout, separate from painting so it can be checked directly.
   TrendChartLayout layout(Size size) {
@@ -183,81 +202,209 @@ class TrendChartPainter extends CustomPainter {
     ];
     if (values.isEmpty) return const TrendChartLayout(points: []);
 
-    final axis = _Axis.fit(values.reduce(math.min), values.reduce(math.max));
-    final lo = axis.min;
-    final hi = axis.max;
+    var lo = values.reduce(math.min);
+    var hi = values.reduce(math.max);
+    if (hi == lo) {
+      lo -= 1;
+      hi += 1;
+    }
 
-    final plotTop = _padTop;
-    final plotHeight = math.max(0.0, size.height - _padTop - _padBottom);
+    // Room above and below the plot for a label on its outermost points.
+    final hasLabels = points.any((p) => p.label != null);
+    final labelHeight = _measure('0', labelStyle).height;
+    final pad = hasLabels ? labelHeight + _labelGap + _labelMargin : _pad;
+
+    final plotTop = pad;
+    final plotBottom = size.height - pad;
+    final plotHeight = math.max(0.0, plotBottom - plotTop);
+    final plotWidth = math.max(0.0, size.width - 2 * _padX);
+
     double y(double v) => plotTop + (1 - (v - lo) / (hi - lo)) * plotHeight;
-
-    final decimals = math.max(axis.decimals, _decimals(referenceLow));
-    final labelHeight = _measure('0').height;
-    final mid = (axis.min + axis.max) / 2;
-    final candidates = <double>[
-      ?referenceLow,
-      ?referenceHigh,
-      axis.max,
-      axis.min,
-      // Grid values in between, the one nearest the middle first.
-      ...(<double>[
-        for (
-          var v = axis.min + axis.step;
-          v < axis.max - axis.step / 2;
-          v += axis.step
-        )
-          v,
-      ]..sort((a, b) => (a - mid).abs().compareTo((b - mid).abs()))),
-    ];
-    final ticks = <TrendTick>[];
-    for (final v in candidates) {
-      final ty = y(v);
-      if (ticks.length == _maxTicks) break;
-      if (ticks.any((t) => (t.y - ty).abs() < labelHeight + 2)) continue;
-      ticks.add(TrendTick(value: v, label: v.toStringAsFixed(decimals), y: ty));
-    }
-    ticks.sort((a, b) => a.y.compareTo(b.y));
-    var axisWidth = 0.0;
-    for (final t in ticks) {
-      axisWidth = math.max(axisWidth, _measure(t.label).width);
-    }
-
-    final plotLeft = axisWidth + _axisGap + _padX / 2;
-    final plotWidth = math.max(0.0, size.width - plotLeft - _padX);
     double x(int i) => points.length == 1
-        ? plotLeft + plotWidth / 2
-        : plotLeft + plotWidth * i / (points.length - 1);
+        ? size.width / 2
+        : _padX + plotWidth * i / (points.length - 1);
+
+    final pts = [
+      for (var i = 0; i < points.length; i++) Offset(x(i), y(points[i].value)),
+    ];
+    final band = hasBand
+        ? Rect.fromLTRB(0, y(referenceHigh!), size.width, y(referenceLow!))
+        : hasMinimum
+        ? Rect.fromLTRB(0, plotTop, size.width, y(referenceLow!))
+        : null;
 
     return TrendChartLayout(
-      points: [
-        for (var i = 0; i < points.length; i++)
-          Offset(x(i), y(points[i].value)),
-      ],
-      band: hasBand
-          ? Rect.fromLTRB(0, y(referenceHigh!), size.width, y(referenceLow!))
-          : hasMinimum
-          ? Rect.fromLTRB(0, plotTop, size.width, y(referenceLow!))
-          : null,
-      ticks: ticks,
-      axisWidth: axisWidth,
+      points: pts,
+      band: band,
+      labels: hasLabels ? _placeLabels(size, pts, band) : const [],
+      plotBottom: plotBottom,
     );
   }
 
-  Size _measure(String text) {
+  TextStyle _styleOf(int i) {
+    final emphasised = outliers.contains(i) || i == points.length - 1;
+    return labelStyle.copyWith(
+      fontWeight: emphasised ? FontWeight.w700 : FontWeight.w400,
+      color: outliers.contains(i) ? outlierColor : labelStyle.color,
+    );
+  }
+
+  /// Puts each label above or below its point, on whichever side (and, failing
+  /// that, shifted sideways) keeps it off the line, every marker, the
+  /// reference line and the labels already placed. The last and first points
+  /// go first, then out-of-range ones, then the rest. Those three kinds fall
+  /// back to the nearest clear spot farther out; any other label with no clear
+  /// spot near its point is dropped, so the important ones win.
+  List<TrendLabel> _placeLabels(Size size, List<Offset> pts, Rect? band) {
+    final bounds = Offset.zero & size;
+    final obstacles = [
+      for (final p in pts)
+        Rect.fromCircle(center: p, radius: _markerRadius + 1),
+    ];
+    final lineSamples = <Offset>[
+      for (var i = 0; i + 1 < pts.length; i++)
+        for (
+          var k = 0, n = math.max(1, (pts[i + 1] - pts[i]).distance.ceil());
+          k <= n;
+          k++
+        )
+          Offset.lerp(pts[i], pts[i + 1], k / n)!,
+    ];
+    final referenceYs = <double>[
+      if (band != null) band.bottom,
+      if (band != null && !referenceIsMinimum) band.top,
+    ];
+
+    bool clear(Rect r, List<Rect> placed) {
+      if (r.left < bounds.left ||
+          r.right > bounds.right ||
+          r.top < bounds.top ||
+          r.bottom > bounds.bottom) {
+        return false;
+      }
+      final padded = r.inflate(_labelMargin);
+      if (obstacles.any(padded.overlaps)) return false;
+      if (placed.any(padded.overlaps)) return false;
+      if (referenceYs.any(
+        (ry) => r.top - _labelMargin < ry && r.bottom + _labelMargin > ry,
+      )) {
+        return false;
+      }
+      return !lineSamples.any(padded.contains);
+    }
+
+    int rank(int i) {
+      if (i == pts.length - 1) return 0;
+      if (i == 0) return 1;
+      if (outliers.contains(i)) return 2;
+      return 3;
+    }
+
+    final order = [
+      for (var i = 0; i < pts.length; i++)
+        if (points[i].label != null) i,
+    ]..sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : a - b);
+
+    final placed = <Rect>[];
+    final labels = <TrendLabel>[];
+    for (final i in order) {
+      final style = _styleOf(i);
+      final text = points[i].label!;
+      final box = _measure(text, style);
+      final c = pts[i];
+
+      // A peak takes its label above, a trough below.
+      final neighbours = [
+        if (i > 0) pts[i - 1].dy,
+        if (i + 1 < pts.length) pts[i + 1].dy,
+      ];
+      final peak =
+          neighbours.isEmpty ||
+          neighbours.reduce((a, b) => a + b) / neighbours.length >= c.dy;
+      final shift = box.width / 2 + 3;
+      // Closest first: straight above or below, then sideways, then a little
+      // farther out.
+      final tries = <(bool, double, double)>[
+        for (final lift in const [0.0, 3.0, 6.0, 9.0])
+          for (final above in [peak, !peak])
+            for (final dx in [0.0, -shift / 2, shift / 2, -shift, shift])
+              (above, dx, lift),
+      ];
+      Rect? spot;
+      for (final (above, dx, lift) in tries) {
+        final left = (c.dx + dx - box.width / 2)
+            .clamp(0.0, math.max(0.0, size.width - box.width))
+            .toDouble();
+        final gap = _labelGap + lift;
+        final top = above ? c.dy - gap - box.height : c.dy + gap;
+        final rect = Rect.fromLTWH(left, top, box.width, box.height);
+        if (clear(rect, placed)) {
+          spot = rect;
+          break;
+        }
+      }
+      // First, last and out-of-range labels are never dropped for want of a
+      // near spot: they take the closest clear one in the point's column,
+      // beside the point or farther up or down. The strips reserved above and
+      // below the plot hold no line, marker or reference line, so the first
+      // two labels always find one there.
+      if (spot == null && rank(i) <= 2) {
+        spot = _nearestClear(size, c, box, (r) => clear(r, placed));
+      }
+      if (spot != null) {
+        placed.add(spot);
+        labels.add(TrendLabel(index: i, text: text, rect: spot, style: style));
+      }
+    }
+    return labels..sort((a, b) => a.index - b.index);
+  }
+
+  /// The clear spot closest to [c] for a [box]-sized label that ends at most
+  /// [_labelGap] to either side of [c], or null if there is none.
+  static Rect? _nearestClear(
+    Size size,
+    Offset c,
+    Size box,
+    bool Function(Rect) clear,
+  ) {
+    const step = 2.0;
+    final maxLeft = math.max(0.0, size.width - box.width);
+    final maxTop = math.max(0.0, size.height - box.height);
+    final lefts = {
+      for (
+        var l = c.dx - box.width - _labelGap;
+        l <= c.dx + _labelGap;
+        l += step
+      )
+        l.clamp(0.0, maxLeft).toDouble(),
+    };
+    final tops = [for (var t = 0.0; t < maxTop; t += step) t, maxTop];
+    double distance(Rect r) {
+      final dx = math.max(math.max(r.left - c.dx, c.dx - r.right), 0.0);
+      final dy = math.max(math.max(r.top - c.dy, c.dy - r.bottom), 0.0);
+      return dx * dx + dy * dy;
+    }
+
+    final candidates = [
+      for (final l in lefts)
+        for (final t in tops) Rect.fromLTWH(l, t, box.width, box.height),
+    ]..sort((a, b) => distance(a).compareTo(distance(b)));
+    for (final r in candidates) {
+      if (clear(r)) return r;
+    }
+    return null;
+  }
+
+  Size _measure(String text, TextStyle style) {
     final tp = TextPainter(
-      text: TextSpan(text: text, style: labelStyle),
+      text: TextSpan(text: text, style: style),
       textScaler: textScaler,
       textDirection: TextDirection.ltr,
       maxLines: 1,
     )..layout();
-    return tp.size;
-  }
-
-  static int _decimals(double? v) {
-    if (v == null || v == v.roundToDouble()) return 0;
-    final s = v.toString();
-    final dot = s.indexOf('.');
-    return dot < 0 ? 0 : math.min(2, s.length - dot - 1);
+    final size = tp.size;
+    tp.dispose();
+    return size;
   }
 
   @override
@@ -286,8 +433,8 @@ class TrendChartPainter extends CustomPainter {
         line.lineTo(p.dx, p.dy);
       }
       final area = Path.from(line)
-        ..lineTo(l.points.last.dx, size.height - _padBottom)
-        ..lineTo(l.points.first.dx, size.height - _padBottom)
+        ..lineTo(l.points.last.dx, l.plotBottom)
+        ..lineTo(l.points.first.dx, l.plotBottom)
         ..close();
       canvas.drawPath(
         area,
@@ -363,35 +510,5 @@ class TrendChartPainter extends CustomPainter {
       if (a[i] != b[i]) return false;
     }
     return true;
-  }
-}
-
-/// Round value-axis bounds: a step of 1, 2 or 5 times a power of ten, no larger
-/// than half the range.
-class _Axis {
-  const _Axis(this.min, this.max, this.step, this.decimals);
-
-  final double min;
-  final double max;
-  final double step;
-  final int decimals;
-
-  factory _Axis.fit(double lo, double hi) {
-    if (hi == lo) {
-      final pad = lo == 0 ? 1.0 : lo.abs() * 0.1;
-      lo -= pad;
-      hi += pad;
-    }
-    final raw = (hi - lo) / 2;
-    final power = (math.log(raw) / math.ln10).floor();
-    final base = math.pow(10, power).toDouble();
-    var step = base;
-    for (final m in const [2, 5]) {
-      if (base * m <= raw * (1 + 1e-9)) step = base * m;
-    }
-    double snap(double v) => (v * 1e6).roundToDouble() / 1e6;
-    final min = snap((lo / step + 1e-9).floorToDouble() * step);
-    final count = ((hi - min) / step - 1e-9).ceil();
-    return _Axis(min, snap(min + count * step), step, math.max(0, -power));
   }
 }

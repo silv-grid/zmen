@@ -6,7 +6,8 @@ import '../services/firebase_status.dart';
 /// Wraps Firebase Auth plus the `/users/{uid}` profile document created at
 /// signup (docs/FIRESTORE_SCHEMA.md).
 ///
-/// When Firebase is not configured, [authStateChanges] emits a single null so
+/// When Firebase is not configured, [authStateChanges] and [userChanges] emit
+/// a single null so
 /// `AuthGate` settles on the login screen instead of hanging on a spinner
 /// forever, and the write methods throw a message the UI can show.
 class AuthRepository {
@@ -26,6 +27,26 @@ class AuthRepository {
 
   Stream<User?> get authStateChanges =>
       _available ? _auth.authStateChanges() : Stream.value(null);
+
+  /// Like [authStateChanges], but also emits after [User.reload] and profile
+  /// changes, so a gate can leave Verify Email once the user has verified.
+  Stream<User?> get userChanges =>
+      _available ? _auth.userChanges() : Stream.value(null);
+
+  /// Reloads the current user and returns its emailVerified. Returns false
+  /// when signed out, without Firebase, or when the reload fails (offline,
+  /// FirebaseAuthException); never throws.
+  Future<bool> reloadAndCheckVerified() async {
+    if (!_available) return false;
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    try {
+      await user.reload();
+    } catch (_) {
+      return false;
+    }
+    return _auth.currentUser?.emailVerified ?? false;
+  }
 
   User? get currentUser => _available ? _auth.currentUser : null;
 

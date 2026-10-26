@@ -43,22 +43,24 @@ void main() {
     expect(find.textContaining('Not verified yet'), findsNothing);
   });
 
+  // ELE-130: there is no "I've verified" button to raise "Not verified yet"
+  // any more; Resend while the automatic checks run shows only the info note.
   testWidgets(
-    'Resend after "Not verified yet" swaps the error for the notice',
+    'Resend while waiting for verification shows only the info notice',
     (tester) async {
       await _pump(tester, const VerifyEmailScreen());
 
-      await tester.tap(find.text("I've verified"));
-      await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      await tester.pump(const Duration(milliseconds: 800));
-      expect(find.byKey(const Key('app-notice-error')), findsOneWidget);
-      expect(find.textContaining('Not verified yet'), findsOneWidget);
+      // A few automatic checks pass without any notice.
+      await tester.pump(const Duration(seconds: 7));
+      expect(find.byType(SnackBar), findsNothing);
 
       await tester.tap(find.text('Resend email'));
-      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await tester.pump();
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 800));
 
       expect(find.textContaining('Not verified yet'), findsNothing);
+      expect(find.byKey(const Key('app-notice-error')), findsNothing);
       expect(find.byKey(const Key('app-notice-info')), findsOneWidget);
       expect(find.text('Verification email sent.'), findsOneWidget);
     },

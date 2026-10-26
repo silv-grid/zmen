@@ -19,13 +19,6 @@ Widget _host(Widget child, {double width = 393, double scale = 1}) =>
       ),
     );
 
-Finder get _ticks =>
-    find.descendant(of: find.byType(TrendChart), matching: find.byType(Text));
-
-List<String> _tickTexts(WidgetTester tester) => [
-  for (final t in tester.widgetList<Text>(_ticks)) t.data!,
-];
-
 TrendChart _ph(List<double> values) => TrendChart(
   points: [for (final v in values) TrendPoint(value: v)],
   referenceLow: 7.2,
@@ -34,67 +27,8 @@ TrendChart _ph(List<double> values) => TrendChart(
 );
 
 void main() {
-  group('TrendChart left value axis', () {
-    testWidgets('draws a few tick labels and none per point', (tester) async {
-      await tester.pumpWidget(_host(_ph([7.4, 7.0, 8.1, 7.6, 7.3, 7.9])));
-      final texts = _tickTexts(tester);
-      expect(texts.length, inInclusiveRange(2, 4));
-      // Six points, but no label for any individual reading.
-      expect(texts.contains('7.6'), isFalse);
-      expect(texts.contains('7.9'), isFalse);
-    });
-
-    testWidgets('pH axis shows the WHO reference value', (tester) async {
-      await tester.pumpWidget(_host(_ph([7.4, 7.0, 8.1])));
-      expect(_tickTexts(tester), contains('7.2'));
-    });
-
-    testWidgets('concentration axis shows the WHO reference value', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(
-          const TrendChart(
-            points: [
-              TrendPoint(value: 22),
-              TrendPoint(value: 15),
-              TrendPoint(value: 34),
-            ],
-            referenceLow: 16,
-            referenceIsMinimum: true,
-          ),
-        ),
-      );
-      expect(_tickTexts(tester), contains('16'));
-    });
-
-    testWidgets('ticks are round and stable for small data changes', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(
-          const TrendChart(
-            points: [TrendPoint(value: 21), TrendPoint(value: 34)],
-          ),
-        ),
-      );
-      final before = _tickTexts(tester);
-      await tester.pumpWidget(
-        _host(
-          const TrendChart(
-            points: [TrendPoint(value: 21.3), TrendPoint(value: 34.2)],
-          ),
-        ),
-      );
-      expect(_tickTexts(tester), before);
-      for (final t in before) {
-        expect(double.parse(t) % 5, 0);
-      }
-    });
-
-    testWidgets('a flat series gets distinct ticks around its value', (
-      tester,
-    ) async {
+  group('TrendChart without an axis', () {
+    testWidgets('a flat series renders without errors', (tester) async {
       await tester.pumpWidget(
         _host(
           const TrendChart(
@@ -103,20 +37,11 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull);
-      final texts = _tickTexts(tester);
-      expect(texts.length, greaterThanOrEqualTo(2));
-      expect(texts.toSet().length, texts.length);
-      final values = texts.map(double.parse).toList()..sort();
-      expect(values.first, lessThan(7.4));
-      expect(values.last, greaterThan(7.4));
     });
 
-    testWidgets('a single point has an axis and sits inside the plot', (
-      tester,
-    ) async {
+    testWidgets('a single point sits inside the plot', (tester) async {
       await tester.pumpWidget(_host(_ph([7.4])));
       expect(tester.takeException(), isNull);
-      expect(_tickTexts(tester), contains('7.2'));
       final painter =
           tester
                   .widget<CustomPaint>(
@@ -141,7 +66,20 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull);
-      expect(_tickTexts(tester), contains('7.2'));
+    });
+
+    testWidgets('no value axis: the reference value is not drawn as text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_ph([7.4, 7.0, 8.1])));
+      expect(
+        find.descendant(
+          of: find.byType(TrendChart),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+        reason: 'points without a label draw no text',
+      );
     });
 
     testWidgets('the semantics label stays on the chart', (tester) async {

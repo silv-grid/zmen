@@ -300,7 +300,13 @@ void main() {
   );
   testWidgets(
     'verify_email',
-    (t) => _shoot(t, 'verify_email', const VerifyEmailScreen()),
+    (t) => _shoot(
+      t,
+      'verify_email',
+      const VerifyEmailScreen(),
+      // The waiting spinner never settles (ELE-130).
+      settle: false,
+    ),
   );
   testWidgets(
     'ph_test',
