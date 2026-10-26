@@ -244,14 +244,15 @@ void main() {
   });
 
   group('verify email auto-check', () {
-    testWidgets('has no "I\'ve verified" button and shows the waiting hint', (
+    testWidgets('has no "I\'ve verified" button and no waiting hint', (
       tester,
     ) async {
       final repo = _FakeAuthRepository()..user = _FakeUser();
       await _pumpVerify(tester, repo);
 
       expect(find.text("I've verified"), findsNothing);
-      expect(find.text('Waiting for verification'), findsOneWidget);
+      // ELE-141: the waiting hint is gone.
+      expect(find.text('Waiting for verification'), findsNothing);
       expect(find.text('Resend email'), findsOneWidget);
       expect(find.text('Sign out'), findsOneWidget);
       expect(

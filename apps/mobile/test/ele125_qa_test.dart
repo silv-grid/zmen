@@ -239,6 +239,16 @@ Future<void> _expectAllClear(
   String why,
 ) async {
   expect(tester.takeException(), isNull);
+  // ELE-140 (D15): one result shows the first-result note, not a chart.
+  if (n == 1) {
+    expect(find.byType(TrendChart), findsNothing, reason: why);
+    expect(
+      find.text('Your trend appears after your next test.'),
+      findsNWidgets(2),
+      reason: why,
+    );
+    return;
+  }
   final charts = _charts(tester);
   expect(charts, hasLength(2));
   for (final (k, c) in charts.indexed) {

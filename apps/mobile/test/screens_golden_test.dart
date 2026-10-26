@@ -312,7 +312,7 @@ void main() {
       t,
       'verify_email',
       const VerifyEmailScreen(),
-      // The waiting spinner never settles (ELE-130).
+      // Shot unsettled as before; ELE-141 removed the waiting spinner.
       settle: false,
     ),
   );

@@ -11,7 +11,8 @@ const double phMinimum = 7.2;
 const double concentrationMinimum = 16;
 
 /// One metric card: coloured dot and title, latest value with its status
-/// pill, the WHO reference legend, then the trend chart.
+/// pill, the WHO reference legend, then the trend chart. With a single result
+/// a short note takes the chart's place (D15): one dot is not a trend.
 class TrendCard extends StatelessWidget {
   const TrendCard({
     super.key,
@@ -38,19 +39,22 @@ class TrendCard extends StatelessWidget {
         label: isLow ? 'Low' : 'Normal',
       ),
       legend: 'WHO Lower Reference: ≥ $phMinimum',
-      chart: TrendChart(
-        height: 130,
-        lineColor: color,
-        referenceLow: phMinimum,
-        referenceIsMinimum: true,
-        semanticLabel: 'pH level trend, latest ${values.last}',
-        points: [
-          for (var i = 0; i < entries.length; i++)
-            TrendPoint(
-              value: values[i],
-              label: _phLabel(entries, i, values[i]),
-            ),
-        ],
+      chart: _chartOrNote(
+        entries,
+        TrendChart(
+          height: 130,
+          lineColor: color,
+          referenceLow: phMinimum,
+          referenceIsMinimum: true,
+          semanticLabel: 'pH level trend, latest ${values.last}',
+          points: [
+            for (var i = 0; i < entries.length; i++)
+              TrendPoint(
+                value: values[i],
+                label: _phLabel(entries, i, values[i]),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -73,21 +77,25 @@ class TrendCard extends StatelessWidget {
         label: isLow ? 'Low' : 'Optimal',
       ),
       legend: 'WHO Lower Reference: ≥ ${_num(concentrationMinimum)} M/mL',
-      chart: TrendChart(
-        height: 130,
-        lineColor: color,
-        referenceLow: concentrationMinimum,
-        referenceIsMinimum: true,
-        semanticLabel: 'Sperm concentration trend, latest ${_num(values.last)}',
-        points: [
-          for (var i = 0; i < values.length; i++)
-            TrendPoint(
-              value: values[i],
-              label: i == values.length - 1
-                  ? '${_num(values[i])}M/mL'
-                  : '${_num(values[i])}M',
-            ),
-        ],
+      chart: _chartOrNote(
+        entries,
+        TrendChart(
+          height: 130,
+          lineColor: color,
+          referenceLow: concentrationMinimum,
+          referenceIsMinimum: true,
+          semanticLabel:
+              'Sperm concentration trend, latest ${_num(values.last)}',
+          points: [
+            for (var i = 0; i < values.length; i++)
+              TrendPoint(
+                value: values[i],
+                label: i == values.length - 1
+                    ? '${_num(values[i])}M/mL'
+                    : '${_num(values[i])}M',
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -107,6 +115,15 @@ class TrendCard extends StatelessWidget {
     'Dec',
   ];
 
+  /// [chart] for two or more results; the first-result note for exactly one.
+  static Widget _chartOrNote(List<HistoryEntry> entries, Widget chart) =>
+      entries.length == 1
+      ? _FirstResultNote(at: entries.single.createdAt)
+      : chart;
+
+  /// "Oct 1", the format the chart's date labels use.
+  static String _date(DateTime at) => '${_months[at.month - 1]} ${at.day}';
+
   static String _num(double v) =>
       v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
@@ -116,7 +133,7 @@ class TrendCard extends StatelessWidget {
     if (i == 0 || i == entries.length ~/ 2) {
       final at = entries[i].createdAt;
       if (at != null && i != entries.length - 1 && v >= phMinimum) {
-        return '${_months[at.month - 1]} ${at.day}';
+        return _date(at);
       }
     }
     return v.toStringAsFixed(1);
@@ -274,6 +291,57 @@ class TrendCard extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Stands in for the chart when a card has one result: a trend icon, what
+/// happens next, and the date of that result (when it has one). The text wraps
+/// between words at any text size and never shrinks.
+class _FirstResultNote extends StatelessWidget {
+  const _FirstResultNote({required this.at});
+
+  final DateTime? at;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.show_chart, size: 20, color: scheme.primary),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Your trend appears after your next test.',
+                  style: AppTypography.body.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    height: 1.4,
+                  ),
+                ),
+                if (at != null)
+                  Text(
+                    'First result: ${TrendCard._date(at!)}',
+                    style: AppTypography.caption,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
