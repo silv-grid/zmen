@@ -372,6 +372,8 @@ class _LastCheck extends StatelessWidget {
     );
     // Tight leading: the 64 px numeral otherwise floats between its labels.
     final display = AppTypography.display.copyWith(height: 1.1);
+    // "Today" is smaller than the numeral (ELE-136, user decision).
+    final today = display.copyWith(fontSize: 40);
     return Center(
       child: Column(
         children: [
@@ -384,7 +386,7 @@ class _LastCheck extends StatelessWidget {
               // enlarged screen.
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text('Today', style: display, maxLines: 1),
+                child: Text('Today', style: today, maxLines: 1),
               ),
             )
           else ...[
@@ -574,7 +576,7 @@ class _ActionTile extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.xs,
-              vertical: AppSpacing.xs,
+              vertical: _verticalPadding,
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -592,7 +594,7 @@ class _ActionTile extends StatelessWidget {
                 // 48 dp tap target when the subtitle is dropped.
                 return ConstrainedBox(
                   constraints: const BoxConstraints(
-                    minHeight: _minTapTarget - 2 * AppSpacing.xs,
+                    minHeight: _minTapTarget - 2 * _verticalPadding,
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -625,6 +627,9 @@ class _ActionTile extends StatelessWidget {
 
   static const double _iconSize = 24;
   static const double _minTapTarget = 48;
+
+  /// About 60 px tall at 393 x1.0 with the subtitle (ELE-136, user decision).
+  static const double _verticalPadding = 13;
 
   /// Width left for the text beside the icon in a tile [tileWidth] wide.
   static double _textRoom(double tileWidth) =>

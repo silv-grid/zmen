@@ -15,7 +15,8 @@ import 'helpers/text_lines.dart';
 /// match each other; the subtitle goes only when the text does not fit, and
 /// before the title wraps; the title wraps between words; text never shrinks;
 /// every tile keeps a 48 px tap target. Home.png: 52 px of 402 -> 50.8 at 393.
-const _pngTileHeight = 52.0 * 393 / 402;
+// ELE-136 (user decision): about 60 px, taller than Home.png's 50.8 px.
+const _pngTileHeight = 60.0;
 
 const _tiles = [
   ('Test Now', 'Guided analysis'),
@@ -183,11 +184,11 @@ void main() {
             matching: find.byType(Row),
           );
           final rowHeight = tester.getSize(content.first).height;
-          // Tile = its own content (or the 48 px floor) + 8 px padding each
-          // side, never stretched by the neighbour.
+          // Tile = its own content (or the 48 px floor) + 13 px padding each
+          // side (ELE-136), never stretched by the neighbour.
           expect(
             tile.height,
-            closeTo((rowHeight < 32 ? 32 : rowHeight) + 2 * AppSpacing.xs, 0.6),
+            closeTo((rowHeight < 22 ? 22 : rowHeight) + 2 * 13, 0.6),
             reason: '$title at $width x$scale sized by its neighbour',
           );
         }
@@ -195,7 +196,7 @@ void main() {
     }
   }
 
-  testWidgets('393 x1.0 matches Home.png: about 50.8 px, both subtitles', (
+  testWidgets('393 x1.0: about 60 px (ELE-136), both subtitles', (
     tester,
   ) async {
     await _home(tester, 393, 1.0);

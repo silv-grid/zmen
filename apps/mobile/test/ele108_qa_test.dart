@@ -11,8 +11,8 @@ import 'helpers/fake_app_services.dart';
 import 'helpers/text_lines.dart';
 
 /// ELE-108 (QA): the "Today" headline shrinks only when it must, and never
-/// below what a default-size user sees (64 px).
-const _displaySize = 64.0;
+/// below what a default-size user sees (40 px since ELE-136, was 64).
+const _displaySize = 40.0;
 
 HistoryEntry _entry() => HistoryEntry(
   id: 'a',
@@ -59,7 +59,7 @@ Future<void> _home(
 void main() {
   setUpAll(loadBundledFonts);
 
-  testWidgets('320x700 x1.5: one line, effective size is not below 64 px', (
+  testWidgets('320x700 x1.5: one line, effective size is not below 40 px', (
     tester,
   ) async {
     await _home(tester, width: 320, height: 700, scale: 1.5);
@@ -83,7 +83,7 @@ void main() {
     expect(fitRatio(tester, find.text('Today').last), closeTo(1, 0.001));
   });
 
-  testWidgets('393x852 x1.0: unchanged, 64 px and centred', (tester) async {
+  testWidgets('393x852 x1.0: unchanged, 40 px and centred', (tester) async {
     await _home(tester, width: 393, height: 852, scale: 1.0);
     final today = find.text('Today').last;
     expect(tester.widget<Text>(today).style!.fontSize, _displaySize);
