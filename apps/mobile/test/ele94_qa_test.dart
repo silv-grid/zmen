@@ -4,6 +4,7 @@ import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/features/home/presentation/home_page.dart';
 import 'package:zmen_mobile/features/kit/presentation/buy_kit_page.dart';
 
+import 'helpers/bundled_fonts.dart';
 import 'helpers/fake_app_services.dart';
 
 Widget _app(Widget home, {double textScale = 1.0}) => MaterialApp(
@@ -45,10 +46,12 @@ Future<void> _openKit(WidgetTester tester) async {
 }
 
 void main() {
+  // Real fonts: under the default Ahem font the compact tile (ELE-126) has no
+  // room for the "Coming soon" subtitle.
+  setUpAll(loadBundledFonts);
+
   group('ELE-94 Buy Testing Kit placeholder', () {
-    testWidgets('card says "Coming soon" and is not tappable', (
-      tester,
-    ) async {
+    testWidgets('card says "Coming soon" and is not tappable', (tester) async {
       await _pumpHome(tester);
       expect(find.text('Coming soon'), findsOneWidget);
       await tester.tap(find.text('Coming soon'));
