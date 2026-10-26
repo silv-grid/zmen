@@ -345,7 +345,9 @@ void main() {
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(_charts(tester)[0].points.length, 1);
+      // One result left, so the cards show the first-result note (ELE-140).
+      expect(find.byType(TrendChart), findsNothing);
+      expect(find.text('First result: Sep 27'), findsNWidgets(2));
       // The calendar and Last Check still use both entries.
       expect(find.text('Last Check:'), findsOneWidget);
     });

@@ -367,6 +367,15 @@ void main() {
               ),
             );
             final charts = find.byType(TrendChart);
+            // ELE-140 (D15): one result shows the first-result note instead.
+            if (n == 1) {
+              expect(charts, findsNothing);
+              expect(
+                find.text('Your trend appears after your next test.'),
+                findsNWidgets(2),
+              );
+              continue;
+            }
             for (var c = 0; c < 2; c++) {
               final why = '${c == 0 ? 'pH $ph' : 'conc $conc'} '
                   '${width.toInt()} x$scale';
