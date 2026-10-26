@@ -6,6 +6,8 @@
 **/GoogleService-Info.plist
 *.keystore
 *.jks
+# Real-Firebase phone dart-defines (AI server key); copy the .example file
+apps/mobile/config/phone-real.json
 
 # Python
 .venv/

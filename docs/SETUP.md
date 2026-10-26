@@ -35,6 +35,7 @@ flutterfire configure --platforms=android
 
 This writes `android/app/google-services.json` (gitignored; you can also just
 place the file there). Every teammate generates their own.
+To run a debug or profile build on a phone against the dev project `zmen-live` (never production), follow [Real Firebase on a phone](REAL_FIREBASE.md).
 
 `flutter pub get`, `flutter analyze` and `flutter test` need nothing from this
 step. Building or running on a device or emulator does: the
