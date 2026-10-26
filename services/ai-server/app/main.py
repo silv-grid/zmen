@@ -23,20 +23,46 @@ async def lifespan(app: FastAPI):
         else:
             logger.warning(f"{name}: {state}")
 
-    if settings.enable_ngrok and settings.ngrok_auth_token:
+    if not (settings.enable_ngrok and settings.ngrok_auth_token):
+        yield
+        return
+
+    # Inside a running event loop ngrok 1.4.0 returns pending Tasks from
+    # `forward` and `disconnect`, so both must be awaited to get the URL and
+    # to see a failure at all.
+    tunnel_url = None
+    try:
         import ngrok
 
         logger.info("Opening ngrok tunnel")
         ngrok.set_auth_token(settings.ngrok_auth_token)
-        tunnel = ngrok.connect(
+        listener = await ngrok.forward(
             addr=settings.port, domain=settings.ngrok_domain, proto="http"
         )
-        logger.info(f"ngrok tunnel live at {tunnel}")
+        tunnel_url = listener.url()
+        logger.info(f"ngrok tunnel live at {tunnel_url}")
+    except Exception as exc:
+        # A bad token or unreserved domain must not stop the server: it keeps
+        # serving on the local port. The token is scrubbed in case the error
+        # message echoes it.
+        reason = str(exc).replace(settings.ngrok_auth_token, "<redacted>")
+        logger.error(
+            f"ngrok tunnel failed ({type(exc).__name__}: {reason}); "
+            "serving locally only"
+        )
+
+    try:
         yield
-        logger.info("Closing ngrok tunnel")
-        ngrok.disconnect()
-    else:
-        yield
+    finally:
+        if tunnel_url:
+            logger.info("Closing ngrok tunnel")
+            try:
+                await ngrok.disconnect(tunnel_url)
+            except Exception as exc:
+                reason = str(exc).replace(settings.ngrok_auth_token, "<redacted>")
+                logger.warning(
+                    f"ngrok disconnect failed ({type(exc).__name__}: {reason})"
+                )
 
 
 app = FastAPI(

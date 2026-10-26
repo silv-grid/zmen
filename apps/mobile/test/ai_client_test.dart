@@ -508,4 +508,46 @@ void main() {
       );
     }
   });
+
+  group('baseUrl normalisation (ELE-132)', () {
+    // AI_SERVER_URL is user-supplied; "https://host/" used to build
+    // "https://host//health", which the server does not route.
+    const forms = [_base, '$_base/', '$_base//', '  $_base/  ', '$_base/\n'];
+
+    Future<List<String>> requestedUris(String baseUrl) async {
+      final rec = _Recorder(() => _json({'ok': true}));
+      final ai = AiClient(baseUrl: baseUrl, apiKey: '', httpClient: rec.client);
+      final uris = <String>[];
+
+      await ai.ping();
+      uris.add(rec.request.url.toString());
+      await ai.predict(spermConcentration: 1, viscosity: 1, phLevel: 7);
+      uris.add(rec.request.url.toString());
+      await ai.detectPh(_image());
+      uris.add(rec.request.url.toString());
+      await ai.spermCount(_image());
+      uris.add(rec.request.url.toString());
+      return uris;
+    }
+
+    for (final form in forms) {
+      test('${jsonEncode(form)} requests the same URIs as "$_base"', () async {
+        expect(await requestedUris(form), [
+          '$_base/health',
+          '$_base/zmen-pro/predict/',
+          '$_base/zmen-pro/detect-ph/',
+          '$_base/zmen-pro/sperm-count/',
+        ]);
+      });
+    }
+
+    test('an empty base URL builds the same relative URIs as before', () async {
+      expect(await requestedUris(''), [
+        '/health',
+        '/zmen-pro/predict/',
+        '/zmen-pro/detect-ph/',
+        '/zmen-pro/sperm-count/',
+      ]);
+    });
+  });
 }
