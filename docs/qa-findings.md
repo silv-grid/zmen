@@ -45,6 +45,13 @@ When the behavior is changed on purpose, update the test in the same change.
 |---|---|---|---|---|
 | F-14 | TrendChart label placement | The first or last label (the latest result) is dropped on ordinary Home data, not only in the reported 11-out-of-range case. Example: concentration 67, 78, 69, 32 at 393 x1.0 shows no "32M/mL" label. When the last segment falls steeply, the line blocks the spots above the point, and the WHO line or the chart floor sits less than one label height plus 8-17 px below it. The right edge stops any shift to the right, and no candidate jumps past the reference line or sits level beside the point. Random Home-sized series (2-5 whole values) lose the first or last label in about 1.6% of charts, and 1-12 point series with one decimal in about 9%. D11 says the first and last are placed first. | `ele125_qa_test.dart` group "first and last kept on Home-sized data" (5 cases, red at 97ed87c). Screenshot of the repro at 393 x1.0 shows the unlabelled latest point | Frontend |
 
+## ELE-126: Home action tiles
+
+| # | Area | Finding | Evidence | Owner to decide |
+|---|---|---|---|---|
+| F-15 | Home action tiles | At Android's 200% font size, "Buy Testing Kit" breaks inside "Testing" at 320 and 360 px wide (D13: never inside a word, on every phone). At 360 x2.0 this is new with ELE-126: the stacked icon of ELE-122 left the word whole. At 320 x2.0 it already broke before. 393 x2.0 is fine. Outside the 1.0/1.5 acceptance sizes. | `ele126_qa_test.dart` "320 x2.0" and "360 x2.0: titles break only between words" (red at 97ed87c). Probe on 75909b1: 360 x2.0 whole, 320 x2.0 split | Frontend / Lead (in or out of scope) |
+| F-16 | Tests | `ele94_qa_test.dart` "card says \"Coming soon\" and is not tappable" fails at 97ed87c. The file renders Home with Ahem (no `loadBundledFonts`), and with Ahem the "Coming soon" subtitle no longer fits, so ELE-126 drops it. ELE-126 added `loadBundledFonts` to `ele101_qa_test.dart` and `buy_kit_page_test.dart` for the same reason but missed this file. It is a test-environment failure, not an app bug: with the real fonts the subtitle shows at 393 x1.0. | Full suite at 97ed87c: +1920 ~1 -1. `flutter test test/ele94_qa_test.dart`: +8 -1, `Found 0 widgets with text "Coming soon"` | Frontend (add `setUpAll(loadBundledFonts)` to the file) |
+
 ## Test tooling notes
 
 - `fakeAsync` is not exported by `flutter_test` and `fake_async` is not a dependency. Time-based tests use `testWidgets` with `tester.pump(duration)`.
