@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/core/widgets/trend_chart.dart';
+import 'package:zmen_mobile/data/models/history_entry.dart';
+import 'package:zmen_mobile/features/home/presentation/trend_card.dart';
+
+import 'helpers/bundled_fonts.dart';
 
 /// ELE-125: a label on every point, no axis, and no label ever over the line,
 /// a marker, the WHO line or another label.
@@ -294,4 +298,136 @@ void main() {
       expect(find.bySemanticsLabel('pH trend'), findsOneWidget);
     });
   });
+
+  // F-14: with the phone's fonts, random Home data lost its first or last
+  // label in about 2% of charts.
+  group('Home cards keep first and last labels (F-14)', () {
+    setUpAll(loadBundledFonts);
+
+    HistoryEntry entry(int i, {double? ph, double? conc}) => HistoryEntry(
+      id: 'e$i',
+      title: 'Assessment',
+      result: 'Normal',
+      resultBadge: 'normal',
+      sourceId: 'e$i',
+      createdAt: DateTime(2026, 9, 1 + i, 8),
+      phLevel: ph,
+      spermConcentration: conc,
+    );
+
+    for (final width in [393.0, 320.0]) {
+      for (final scale in [1.0, 1.5]) {
+        testWidgets('seeded random series at ${width.toInt()} x$scale', (
+          tester,
+        ) async {
+          tester.view.physicalSize = Size(width, 1000);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+          final rng = math.Random(125 + width.toInt() + (scale * 10).toInt());
+          for (var run = 0; run < 120; run++) {
+            // Half Home-sized (2-5 whole values), half 1-12 with one decimal.
+            final whole = run.isEven;
+            final n = whole ? 2 + rng.nextInt(4) : 1 + rng.nextInt(12);
+            double pick(double lo, double hi) {
+              final v = lo + rng.nextDouble() * (hi - lo);
+              return whole ? v.roundToDouble() : (v * 10).round() / 10;
+            }
+
+            final ph = [for (var i = 0; i < n; i++) pick(6.5, 8.5)];
+            final conc = [for (var i = 0; i < n; i++) pick(5, 80)];
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: AppTheme.light,
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
+                ),
+                home: Scaffold(
+                  body: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.pageGutter,
+                    ),
+                    child: Builder(
+                      builder: (context) => Column(
+                        children: [
+                          TrendCard.ph(context, [
+                            for (var i = 0; i < n; i++) entry(i, ph: ph[i]),
+                          ]),
+                          TrendCard.concentration(context, [
+                            for (var i = 0; i < n; i++)
+                              entry(i, conc: conc[i]),
+                          ]),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            final charts = find.byType(TrendChart);
+            for (var c = 0; c < 2; c++) {
+              final why = '${c == 0 ? 'pH $ph' : 'conc $conc'} '
+                  '${width.toInt()} x$scale';
+              final chart = charts.at(c);
+              final painter =
+                  tester
+                          .widget<CustomPaint>(
+                            find.descendant(
+                              of: chart,
+                              matching: find.byType(CustomPaint),
+                            ),
+                          )
+                          .painter!
+                      as TrendChartPainter;
+              final size = tester.getSize(chart);
+              final layout = painter.layout(size);
+              final kept = {for (final l in layout.labels) l.index};
+              expect(kept, containsAll({0, n - 1}), reason: why);
+              _expectLayoutClear(layout, size, why);
+            }
+          }
+        });
+      }
+    }
+  });
+}
+
+/// [_expectClear] on the painter's layout alone, for charts that share a tree.
+void _expectLayoutClear(TrendChartLayout layout, Size size, String why) {
+  final bounds = Offset.zero & size;
+  final rects = [for (final l in layout.labels) l.rect];
+  for (var i = 0; i < rects.length; i++) {
+    final r = rects[i];
+    expect(
+      r.left >= 0 &&
+          r.top >= 0 &&
+          r.right <= bounds.right + 0.01 &&
+          r.bottom <= bounds.bottom + 0.01,
+      isTrue,
+      reason: '$why label $i $r outside $bounds',
+    );
+    for (var j = i + 1; j < rects.length; j++) {
+      expect(r.overlaps(rects[j]), isFalse, reason: '$why labels $i, $j');
+    }
+    for (final p in layout.points) {
+      expect(
+        r.overlaps(Rect.fromCircle(center: p, radius: 6)),
+        isFalse,
+        reason: '$why label $i covers a marker',
+      );
+    }
+    for (final s in _lineSamples(layout.points)) {
+      expect(r.contains(s), isFalse, reason: '$why label $i on the line');
+    }
+    final band = layout.band;
+    if (band != null) {
+      expect(
+        r.top < band.bottom && r.bottom > band.bottom,
+        isFalse,
+        reason: '$why label $i crosses the WHO line',
+      );
+    }
+  }
 }
