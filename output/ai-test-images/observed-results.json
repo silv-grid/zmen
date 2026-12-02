@@ -1,0 +1,32 @@
+{
+  "blank-control.png": {
+    "status": 500,
+    "response": {
+      "detail": "API_KEY is not configured on the server"
+    }
+  },
+  "ph-6.png": {
+    "status": 500,
+    "response": {
+      "detail": "API_KEY is not configured on the server"
+    }
+  },
+  "ph-7.png": {
+    "status": 500,
+    "response": {
+      "detail": "API_KEY is not configured on the server"
+    }
+  },
+  "ph-8.png": {
+    "status": 500,
+    "response": {
+      "detail": "API_KEY is not configured on the server"
+    }
+  },
+  "ph-unknown.png": {
+    "status": 500,
+    "response": {
+      "detail": "API_KEY is not configured on the server"
+    }
+  }
+}

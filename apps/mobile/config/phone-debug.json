@@ -1,0 +1,5 @@
+{
+  "USE_FIREBASE_EMULATOR": "true",
+  "FIREBASE_EMULATOR_HOST": "127.0.0.1",
+  "AI_SERVER_URL": "http://127.0.0.1:8000"
+}

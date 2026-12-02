@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
+import 'helpers/fake_app_services.dart';
 import 'package:zmen_mobile/core/widgets/widgets.dart';
 import 'package:zmen_mobile/features/test/domain/test_flow_state.dart';
 import 'package:zmen_mobile/features/test/presentation/test_result_page.dart';
 
 Widget _host(Widget child, {bool reduceMotion = false}) => MaterialApp(
   theme: AppTheme.light,
+  builder: fakeServicesBuilder,
   home: MediaQuery(
     data: MediaQueryData(disableAnimations: reduceMotion),
     child: child,
@@ -18,9 +20,9 @@ Widget _report() => TestResultPage(
   classificationResult: 'Normal',
 );
 
-/// "Normal" also appears as a WHO metric status, so the verdict block is
-/// located by its unique label instead.
-final _verdict = find.text('Possible Diagnosis:');
+/// "Normal" also appears as a biomarker status, so the verdict block is
+/// located by its unique title instead.
+final _verdict = find.text('Normal Screening Result');
 
 double _verdictOpacity(WidgetTester tester) {
   final opacities = tester.widgetList<Opacity>(

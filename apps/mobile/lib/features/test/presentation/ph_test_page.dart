@@ -1,19 +1,24 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/theme.dart';
-import '../../../core/widgets/widgets.dart';
+import '../../../core/widgets/app_notice.dart';
 import '../../../data/services/ai_client.dart';
 import '../../../data/services/image_source_policy.dart';
 import '../domain/test_flow_state.dart';
-import 'phase_scaffold.dart';
+import 'camera_denied_panel.dart';
+import 'capture_phase_layout.dart';
 import 'semen_test_page.dart';
 
-/// Phase one — pH testing. Matches `B_PhTestPage`.
+/// Phase one: pH strip scan. Matches `ui/test/Phase 1.png`.
 class PhTestPage extends StatefulWidget {
-  const PhTestPage({super.key});
+  const PhTestPage({super.key, this.client});
+
+  /// Overrides the AI client in tests.
+  final AiClient? client;
 
   @override
   State<PhTestPage> createState() => _PhTestPageState();
@@ -21,12 +26,13 @@ class PhTestPage extends StatefulWidget {
 
 class _PhTestPageState extends State<PhTestPage> {
   final _picker = ImagePicker();
-  final _client = AiClient();
+  late final AiClient _client = widget.client ?? AiClient();
 
   XFile? _image;
   Uint8List? _imageBytes;
   bool _loading = false;
-  String? _error;
+  bool _cameraDenied = false;
+  bool _picking = false;
 
   @override
   void initState() {
@@ -35,23 +41,43 @@ class _PhTestPageState extends State<PhTestPage> {
     _client.ping();
   }
 
-  Future<void> _capture() async {
-    setState(() => _error = null);
+  Future<void> _capture({ImageSource? source}) async {
+    hideAppNotice(context);
+    setState(() {
+      _cameraDenied = false;
+      _picking = true;
+    });
     try {
       final picked = await _picker.pickImage(
-        source: scanImageSource(),
+        source: source ?? scanImageSource(),
         maxWidth: 1600,
         imageQuality: 85,
       );
       if (picked == null) return;
 
       final bytes = await picked.readAsBytes();
+      if (!mounted) return;
       setState(() {
         _image = picked;
         _imageBytes = bytes;
       });
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      if (e.code == 'camera_access_denied') {
+        // Continue must never send a photo that is no longer shown.
+        setState(() {
+          _image = null;
+          _imageBytes = null;
+          _cameraDenied = true;
+        });
+      } else {
+        showAppNotice(context, 'Could not open the camera: $e');
+      }
     } catch (e) {
-      setState(() => _error = 'Could not open the camera: $e');
+      if (!mounted) return;
+      showAppNotice(context, 'Could not open the camera: $e');
+    } finally {
+      if (mounted) setState(() => _picking = false);
     }
   }
 
@@ -59,22 +85,21 @@ class _PhTestPageState extends State<PhTestPage> {
     final image = _image;
     if (image == null) return;
 
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    hideAppNotice(context);
+    setState(() => _loading = true);
 
     try {
       final result = await _client.detectPh(image);
       final phLevel = double.tryParse(result['ph_level']?.toString() ?? '');
 
       if (phLevel == null) {
-        setState(() {
-          _error =
-              'Could not read a pH value from that image. Retake it with '
-              'even lighting and the full strip visible.';
-          _loading = false;
-        });
+        if (mounted) {
+          showAppNotice(
+            context,
+            'Could not read a pH value from that image. Retake it with '
+            'even lighting and the full strip visible.',
+          );
+        }
         return;
       }
 
@@ -87,7 +112,7 @@ class _PhTestPageState extends State<PhTestPage> {
         ),
       );
     } on AiClientException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) showAppNotice(context, e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -95,45 +120,45 @@ class _PhTestPageState extends State<PhTestPage> {
 
   @override
   Widget build(BuildContext context) {
-    return PhaseScaffold(
-      progress: 1 / 3,
-      phaseLabel: 'Phase One',
-      title: 'pH Testing',
-      heroBytes: _imageBytes,
-      heroPlaceholderIcon: Icons.science_outlined,
-      notes: const [
-        'The prostate contributes alkaline fluid to semen, maintaining its '
-            'pH. Changes in pH may reflect prostate infections or '
-            'obstructions.',
-        'pH levels can be measured using any of the following inputs: litmus '
-            'paper, pH probe, or you can input manually if you already have '
-            'results.',
+    return CapturePhaseLayout(
+      progressDone: 1,
+      title: 'pH Strip Scan',
+      body:
+          'Dip the pH strip into the specimen for 1 second, tap off excess '
+          'liquid, and place it directly onto the calibration card under '
+          'bright, even lighting.',
+      icon: Icons.science_outlined,
+      guideChildren: const [
+        Text(
+          '1. Lay the calibration card flat in bright, even light.\n'
+          '2. Place the wet strip inside the scan area on the card.\n'
+          '3. Keep the whole card and strip inside the frame, with no '
+          'glare or shadow.',
+          style: AppTypography.body,
+        ),
       ],
-      tutorialLabel: 'Watch the ZMEN pH Testing tutorial here',
-      child: Column(
-        children: [
-          if (_error != null) ...[
-            Text(
-              _error!,
-              style: AppTypography.caption.copyWith(
-                color: AppColors.dangerOnLight,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          PrimaryButton(
-            label: _image == null ? 'Capture Litmus Paper' : 'Retake Photo',
-            variant: AppButtonVariant.secondary,
-            onPressed: _loading ? null : _capture,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          PrimaryButton(
-            label: 'Continue',
-            loading: _loading,
-            onPressed: _image == null ? null : _analyze,
-          ),
-        ],
-      ),
+      viewportContent: _viewportContent(context),
+      hasImage: _imageBytes != null,
+      loading: _loading,
+      onCapture: _capture,
+      onGallery: () => _capture(source: ImageSource.gallery),
+      picking: _picking,
+      onContinue: _analyze,
     );
+  }
+
+  Widget? _viewportContent(BuildContext context) {
+    final data = _imageBytes;
+    if (data != null) {
+      return Image.memory(data, fit: BoxFit.cover);
+    }
+    if (_cameraDenied) {
+      return CameraDeniedPanel(
+        message:
+            'Camera access is off. Allow it in your device settings, or '
+            'tap Gallery below to choose a photo of the strip.',
+      );
+    }
+    return null;
   }
 }

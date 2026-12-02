@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(git push)",
+      "Bash(firebase deploy:*)",
+      "Bash(firebase deploy)",
+      "Bash(npx firebase deploy:*)",
+      "Bash(npx firebase-tools deploy:*)"
+    ]
+  }
+}

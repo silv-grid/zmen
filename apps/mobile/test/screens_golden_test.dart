@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,14 +11,14 @@ import 'package:zmen_mobile/core/router/main_shell.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/features/auth/presentation/login_page.dart';
 import 'package:zmen_mobile/features/auth/presentation/signup_page.dart';
-import 'package:zmen_mobile/features/doctor/presentation/call_doctor_page.dart';
 import 'package:zmen_mobile/features/help/presentation/help_page.dart';
-import 'package:zmen_mobile/features/legal/presentation/privacy_page.dart';
+import 'package:zmen_mobile/features/legal/presentation/privacy_terms_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/account_settings_page.dart';
+import 'package:zmen_mobile/data/repositories/auth_repository.dart';
 import 'package:zmen_mobile/features/auth/presentation/verify_email_screen.dart';
 import 'package:zmen_mobile/features/doctor/presentation/find_hospital_page.dart';
+import 'package:zmen_mobile/data/models/history_entry.dart';
 import 'package:zmen_mobile/features/history/presentation/history_page.dart';
-import 'package:zmen_mobile/features/legal/presentation/terms_page.dart';
 import 'package:zmen_mobile/features/profile/presentation/edit_profile_page.dart';
 import 'package:zmen_mobile/features/test/presentation/ph_test_page.dart';
 import 'package:zmen_mobile/features/test/presentation/semen_test_page.dart';
@@ -25,6 +26,11 @@ import 'package:zmen_mobile/features/test/domain/test_flow_state.dart';
 import 'package:zmen_mobile/features/test/presentation/start_test_page.dart';
 import 'package:zmen_mobile/features/test/presentation/test_result_page.dart';
 import 'package:zmen_mobile/features/test/presentation/viscosity_test_page.dart';
+
+import 'helpers/bundled_fonts.dart';
+import 'helpers/sdk_fonts.dart';
+import 'helpers/stub_tile_provider.dart';
+import 'helpers/fake_app_services.dart';
 
 /// Renders each screen to a PNG so the layout can be reviewed without a
 /// device. Run with:
@@ -38,59 +44,17 @@ import 'package:zmen_mobile/features/test/presentation/viscosity_test_page.dart'
 ///
 /// `flutter test` ships no fonts, so text renders as filled boxes by default.
 /// Roboto and the Material icon font are taken from the Flutter SDK's own
-/// cache, located relative to the running Dart executable so this works on any
-/// machine rather than only where the SDK happens to live here.
+/// cache (see helpers/sdk_fonts.dart).
 Future<void> _loadFonts() async {
-  // `flutter test` ships no fonts, so text renders as filled boxes unless the
-  // families the app asks for are registered. Roboto and the Material icon
-  // font are taken from the Flutter SDK's own cache. The layout of that cache
-  // relative to the Dart executable differs between SDK installs, so several
-  // candidates are tried rather than assuming one.
-  final exe = Directory(File(Platform.resolvedExecutable).parent.path);
-  final candidates = <Directory>[
-    exe.parent.parent, // <flutter>/bin/cache  (dart-sdk/bin/dart)
-    exe.parent.parent.parent,
-    exe.parent,
-  ];
+  // The app's own fonts (PlusJakartaSans, Inter), straight from the asset
+  // bundle so the harness and the pubspec cannot drift apart. First, so the
+  // early return below for a missing SDK font cache cannot skip it.
+  await loadBundledFonts();
 
-  Directory? fonts;
-  for (final base in candidates) {
-    final dir = Directory('${base.path}/artifacts/material_fonts');
-    if (dir.existsSync()) {
-      fonts = dir;
-      break;
-    }
-  }
-
-  if (fonts == null) {
-    // Loud on purpose: silently falling back produces box-glyph screenshots
-    // that look like a rendering bug rather than a missing font.
-    // ignore: avoid_print
-    print('WARNING: material_fonts not found; text will render as boxes.');
-    return;
-  }
-
-  Future<void> load(String family, List<String> files) async {
-    final loader = FontLoader(family);
-    var added = 0;
-    for (final file in files) {
-      final f = File('${fonts!.path}/$file');
-      if (!f.existsSync()) continue;
-      // Synchronous read wrapped in a completed Future: testWidgets runs in
-      // a fake-async zone where real async I/O never settles.
-      loader.addFont(Future.value(ByteData.view(f.readAsBytesSync().buffer)));
-      added++;
-    }
-    if (added > 0) await loader.load();
-  }
-
-  await load('Roboto', [
-    'roboto-regular.ttf',
-    'roboto-medium.ttf',
-    'roboto-bold.ttf',
-    'roboto-black.ttf',
-  ]);
-  await load('MaterialIcons', ['materialicons-regular.otf']);
+  // Roboto and the Material icon font come from the Flutter SDK's own cache.
+  // Throws if they are missing: silent box-glyph screenshots look like a
+  // rendering bug rather than a missing font.
+  await loadSdkFonts();
 
   // Roboto carries no emoji glyphs, and the design uses a few (the greeting
   // wave, the result verdict). Registering the OS emoji font into the same
@@ -110,37 +74,113 @@ Future<void> _loadFonts() async {
   }
 }
 
+HistoryEntry _historyEntry(
+  DateTime? at,
+  double? ph,
+  double? concentration,
+  double? viscosity, {
+  bool high = false,
+}) => HistoryEntry(
+  id: '${at?.millisecondsSinceEpoch}',
+  title: 'Assessment',
+  result: high ? 'BPH' : 'Normal',
+  resultBadge: high ? 'high' : 'low',
+  sourceId: 'x',
+  createdAt: at,
+  phLevel: ph,
+  spermConcentration: concentration,
+  viscosity: viscosity,
+);
+
 Future<void> _shoot(
   WidgetTester tester,
   String name,
   Widget page, {
   Size size = const Size(393, 852), // the design's reference frame
   bool settle = true,
+  Future<void> Function()? beforeShot,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
-  await tester.pumpWidget(
-    MaterialApp(theme: AppTheme.light, home: page, debugShowCheckedModeBanner: false),
-  );
-  if (settle) {
-    // Settle rather than pump a fixed slice: the report's verdict arrives on a
-    // delayed curve, and a fixed pump captured it mid-fade — an empty gap in
-    // the screenshot that looked like missing content.
-    await tester.pumpAndSettle();
-  } else {
-    // Screens that kick off network or platform work on mount never settle in
-    // a test, so they are pumped a fixed number of frames instead.
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 250));
+  // flutter_test disables shadow blur, which draws every BoxShadow as a hard
+  // band. Turn it on for the capture. The reset must happen inside the test
+  // body: resetting in tearDown trips the "painting debug variable was
+  // changed" invariant check.
+  final shadowsWereDisabled = debugDisableShadows;
+  debugDisableShadows = false;
+  try {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        builder: fakeServicesBuilder,
+        home: page,
+        debugShowCheckedModeBanner: false,
+      ),
+    );
+    if (settle) {
+      // Settle rather than pump a fixed slice: the report's verdict arrives on a
+      // delayed curve, and a fixed pump captured it mid-fade — an empty gap in
+      // the screenshot that looked like missing content.
+      await tester.pumpAndSettle();
+    } else {
+      // Screens that kick off network or platform work on mount never settle in
+      // a test, so they are pumped a fixed number of frames instead.
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
     }
+
+    await beforeShot?.call();
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  } finally {
+    debugDisableShadows = shadowsWereDisabled;
+  }
+}
+
+/// The page is always pushed in the real app, so its back arrow (hidden when
+/// there is nothing to pop) only shows when it is pushed here too.
+class _Pushed extends StatefulWidget {
+  const _Pushed(this.page);
+
+  final Widget page;
+
+  @override
+  State<_Pushed> createState() => _PushedState();
+}
+
+class _PushedState extends State<_Pushed> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => widget.page));
+    });
   }
 
-  await expectLater(
-    find.byType(MaterialApp),
-    matchesGoldenFile('goldens/$name.png'),
-  );
+  @override
+  Widget build(BuildContext context) => const Scaffold();
+}
+
+class _FakeUser extends Fake implements User {
+  @override
+  String get uid => 'golden-user';
+  @override
+  String? get displayName => 'Username';
+  @override
+  String? get email => 'username@example.com';
+}
+
+class _FakeAuth extends Fake implements FirebaseAuth {
+  @override
+  User? get currentUser => _FakeUser();
 }
 
 void main() {
@@ -152,7 +192,7 @@ void main() {
   testWidgets('shell_home', (t) => _shoot(t, 'shell_home', const MainShell()));
   testWidgets(
     'start_test',
-    (t) => _shoot(t, 'start_test', const StartTestPage()),
+    (t) => _shoot(t, 'start_test', const _Pushed(StartTestPage())),
   );
   testWidgets(
     'viscosity',
@@ -190,25 +230,91 @@ void main() {
       ),
     ),
   );
+  // One topic open (ELE-138).
   testWidgets(
-    'call_doctor',
-    (t) => _shoot(t, 'call_doctor', const CallDoctorPage()),
+    'help',
+    (t) => _shoot(
+      t,
+      'help',
+      const HelpPage(initialTopic: HelpTopic.beforeYouBegin),
+    ),
   );
-  testWidgets('help', (t) => _shoot(t, 'help', const HelpPage()));
   testWidgets(
     'account',
-    (t) => _shoot(t, 'account', const AccountSettingsPage()),
+    (t) => _shoot(
+      t,
+      'account',
+      _Pushed(AccountSettingsPage(auth: AuthRepository(auth: _FakeAuth()))),
+    ),
   );
-  testWidgets('privacy', (t) => _shoot(t, 'privacy', const PrivacyPage()));
-  testWidgets('terms', (t) => _shoot(t, 'terms', const TermsPage()));
+  testWidgets(
+    'privacy_terms',
+    (t) => _shoot(t, 'privacy_terms', const _Pushed(PrivacyTermsPage())),
+  );
+  // The page scrolls; a tall frame shows every section for review against the
+  // full-length PNG.
+  testWidgets(
+    'privacy_terms_full',
+    (t) => _shoot(
+      t,
+      'privacy_terms_full',
+      const _Pushed(PrivacyTermsPage()),
+      size: const Size(393, 2600),
+    ),
+  );
   testWidgets(
     'edit_profile',
-    (t) => _shoot(t, 'edit_profile', const EditProfilePage()),
+    (t) => _shoot(
+      t,
+      'edit_profile',
+      _Pushed(
+        EditProfilePage(
+          loadProfile: () async => const EditProfileData(
+            name: 'Marcus Vance',
+            age: '35',
+            address: '742 Evergreen Terrace, Springfield, OR 97477',
+            email: 'marcus.vance@example.com',
+          ),
+        ),
+      ),
+    ),
   );
-  testWidgets('history', (t) => _shoot(t, 'history', const HistoryPage()));
+  testWidgets(
+    'history',
+    (t) => _shoot(
+      t,
+      'history',
+      _Pushed(
+        HistoryPage(
+          clock: () => DateTime(2026, 10, 1, 9, 30),
+          historyStream: () => Stream.value([
+            _historyEntry(DateTime(2026, 10, 1, 9, 14), 7.4, 42, null),
+            _historyEntry(
+              DateTime(2026, 9, 29, 20, 2),
+              8.1,
+              12,
+              40,
+              high: true,
+            ),
+            _historyEntry(DateTime(2026, 9, 12, 10, 30), 7.3, 28, 35),
+            // Predates the stored metrics: filled through the fallback.
+            _historyEntry(DateTime(2026, 8, 4, 14, 15), null, null, null),
+          ]),
+          fillMetrics: (e) async => _historyEntry(e.createdAt, 7.2, 22, null),
+        ),
+      ),
+      size: const Size(393, 1900),
+    ),
+  );
   testWidgets(
     'verify_email',
-    (t) => _shoot(t, 'verify_email', const VerifyEmailScreen()),
+    (t) => _shoot(
+      t,
+      'verify_email',
+      const VerifyEmailScreen(),
+      // Shot unsettled as before; ELE-141 removed the waiting spinner.
+      settle: false,
+    ),
   );
   testWidgets(
     'ph_test',
@@ -223,27 +329,40 @@ void main() {
       settle: false,
     ),
   );
-  testWidgets('maps', (t) async {
-    // The location plugin never answers in a test, so the screen would sit on
-    // a spinner forever. Answering "denied" captures the state a user
-    // actually meets when they decline the permission prompt.
-    const channel = MethodChannel('flutter.baseflow.com/geolocator');
+  testWidgets('semen_test_denied', (t) async {
+    // Camera permission denied: the picker throws, then Capture is tapped.
+    const channel = MethodChannel('plugins.flutter.io/image_picker');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          switch (call.method) {
-            case 'isLocationServiceEnabled':
-              return true;
-            case 'checkPermission':
-            case 'requestPermission':
-              return 0; // LocationPermission.denied
-          }
-          return null;
-        });
+        .setMockMethodCallHandler(
+          channel,
+          (_) async => throw PlatformException(code: 'camera_access_denied'),
+        );
     addTearDown(
       () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, null),
     );
-
-    await _shoot(t, 'maps', const FindHospitalPage(), settle: false);
+    await _shoot(
+      t,
+      'semen_test_denied',
+      SemenTestPage(flowState: TestFlowState(phLevel: 7.2)),
+      settle: false,
+      beforeShot: () async {
+        await t.runAsync(() async {
+          await t.tap(find.text('Capture'));
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        });
+        await t.pump();
+      },
+    );
+  });
+  testWidgets('maps', (t) async {
+    // Fakes and stub tiles: no plugin channel and no network. Tiles are
+    // transparent, so the map shows its background colour and the markers.
+    await _shoot(
+      t,
+      'maps',
+      _Pushed(FindHospitalPage(tileProvider: StubTileProvider())),
+      settle: true,
+    );
   });
 }

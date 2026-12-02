@@ -1,8 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
-import '../../../core/router/main_shell.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -23,7 +21,6 @@ class _LoginPageState extends State<LoginPage> {
   final _password = TextEditingController();
 
   bool _loading = false;
-  String? _error;
 
   @override
   void dispose() {
@@ -33,14 +30,12 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _submit() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    hideAppNotice(context);
+    setState(() => _loading = true);
     try {
       await _repo.signIn(email: _email.text.trim(), password: _password.text);
     } on FirebaseAuthException catch (e) {
-      setState(() => _error = e.message ?? 'Sign in failed.');
+      if (mounted) showAppNotice(context, e.message ?? 'Sign in failed.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -49,7 +44,6 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -76,16 +70,6 @@ class _LoginPageState extends State<LoginPage> {
                   enabled: !_loading,
                   onSubmitted: (_) => _submit(),
                 ),
-                if (_error != null) ...[
-                  Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.dangerOnLight,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                ],
                 const SizedBox(height: AppSpacing.md),
                 PrimaryButton(
                   label: 'Log In',
@@ -98,35 +82,14 @@ class _LoginPageState extends State<LoginPage> {
                   style: AppTypography.caption,
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                PrimaryButton(
+                PrimaryButton.outlined(
                   label: 'Sign Up',
-                  variant: AppButtonVariant.ghost,
                   onPressed: _loading
                       ? null
                       : () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const SignUpPage()),
                         ),
                 ),
-                if (kDebugMode) ...[
-                  const SizedBox(height: AppSpacing.xl),
-                  const Divider(),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'DEBUG ONLY — Firebase is not connected',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.warningOnLight,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  PrimaryButton(
-                    label: 'Preview UI (skip sign-in)',
-                    variant: AppButtonVariant.secondary,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const MainShell()),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),

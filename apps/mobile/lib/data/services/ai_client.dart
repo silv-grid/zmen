@@ -23,11 +23,18 @@ class AiClientException implements Exception {
 
 class AiClient {
   AiClient({String? baseUrl, String? apiKey, http.Client? httpClient})
-    : baseUrl = baseUrl ?? const String.fromEnvironment('AI_SERVER_URL'),
+    : baseUrl = _normalise(
+        baseUrl ?? const String.fromEnvironment('AI_SERVER_URL'),
+      ),
       _apiKey = apiKey ?? const String.fromEnvironment('AI_SERVER_API_KEY'),
       _http = httpClient ?? http.Client();
 
+  /// Trimmed, without trailing slashes, so "https://host/" does not build
+  /// "https://host//health" (ELE-132). Paths below always start with "/".
   final String baseUrl;
+
+  static String _normalise(String url) =>
+      url.trim().replaceFirst(RegExp(r'/+$'), '');
   final String _apiKey;
   final http.Client _http;
 
@@ -82,13 +89,15 @@ class AiClient {
         ),
       );
 
-    final streamed = await request.send().timeout(
-      const Duration(seconds: 60),
-      onTimeout: () => throw AiClientException(
-        'The AI server took too long to respond. It may be waking up from '
-        'sleep — try again in a moment.',
-      ),
-    );
+    final streamed = await _http
+        .send(request)
+        .timeout(
+          const Duration(seconds: 60),
+          onTimeout: () => throw AiClientException(
+            'The AI server took too long to respond. It may be waking up from '
+            'sleep — try again in a moment.',
+          ),
+        );
     final response = await http.Response.fromStream(streamed);
     return _decode(response);
   }

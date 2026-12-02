@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 /// it does not perform. Three moments earn animation — the progress bar
 /// advancing between test phases, a captured photo arriving, and the verdict
 /// on the report. Everything else uses the platform's own route transitions.
+/// A looping loading shimmer is also allowed; it stops under reduced motion.
 ///
 /// Every value here must be read through [scale] or [isReduced] so the
 /// system's "Remove animations" / "Reduce Motion" setting is honoured, which

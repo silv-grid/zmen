@@ -21,11 +21,26 @@ service cloud.firestore {
       return isOwner(uid) && isVerified();
     }
 
+    // Optional profile avatar (ELE-116): absent means the initials avatar.
+    // Clearing deletes the field; null is not a valid value.
+    function validAvatar(data) {
+      return !('avatarId' in data)
+             || (data.avatarId is string
+                 && data.avatarId in [
+                   'char-01', 'char-02', 'char-03', 'char-04',
+                   'char-05', 'char-06', 'char-07', 'char-08',
+                   'char-09', 'char-10', 'char-11', 'char-12'
+                 ]);
+    }
+
     match /users/{uid} {
       allow read: if isOwner(uid);
-      allow create: if isOwner(uid);
+      allow create: if isOwner(uid)
+                    && request.resource.data.uid == uid
+                    && validAvatar(request.resource.data);
       allow update: if isOwner(uid)
-                    && request.resource.data.uid == resource.data.uid;
+                    && request.resource.data.uid == resource.data.uid
+                    && validAvatar(request.resource.data);
       allow delete: if false;
 
       match /pro_assessments/{docId} {

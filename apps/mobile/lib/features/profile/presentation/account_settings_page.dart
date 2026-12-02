@@ -1,76 +1,127 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../data/models/user_profile.dart';
 import '../../../data/repositories/auth_repository.dart';
-import '../../../data/services/firebase_status.dart';
+import '../../../core/router/main_shell.dart';
 import '../../help/presentation/help_page.dart';
-import '../../legal/presentation/privacy_page.dart';
-import '../../legal/presentation/terms_page.dart';
+import '../../legal/presentation/privacy_terms_page.dart';
 import 'edit_profile_page.dart';
+import 'profile_avatar.dart';
+import 'profile_summary.dart';
 
-/// Matches `ProfilePage` ("Account Settings"): the profile card with the
-/// privacy reassurance, then the settings list beneath it.
+export 'profile_summary.dart' show profileInitials;
+
+/// Matches `ui/main/Account Settings.png`: profile card, three grouped
+/// sections, then Log Out. Photo (initials placeholder instead), Patient ID,
+/// Verified Patient and the App
+/// Settings section are left out because nothing backs them (DESIGN.md D5,
+/// D6).
+///
+/// The PNG cards are nearly flat, so this screen overrides AppCard's default
+/// shadow with a fainter one (AppCard itself is unchanged).
+final _softShadow = <BoxShadow>[
+  BoxShadow(
+    color: const Color(0xFF111C2D).withValues(alpha: 0.03),
+    offset: const Offset(0, 4),
+    blurRadius: 16,
+  ),
+];
+
+/// This page is the Settings tab root, so its back arrow only appears when it
+/// has been pushed.
 class AccountSettingsPage extends StatelessWidget {
-  const AccountSettingsPage({super.key});
+  const AccountSettingsPage({
+    super.key,
+    this.auth,
+    this.profileNameStream,
+    this.profileStream,
+  });
+
+  final Stream<String?>? profileNameStream;
+
+  /// Replaces the stored profile (name and avatar) in tests.
+  final Stream<UserProfile?>? profileStream;
+
+  /// Lets a test supply the signed-in user; defaults to the real repository.
+  final AuthRepository? auth;
+
+  void _open(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
-    final user = AuthRepository().currentUser;
-
     return Scaffold(
-      backgroundColor: AppColors.white,
+      // As the Settings tab root there is nothing to pop. Dropping the
+      // leading slot keeps the title on the page gutter instead of behind an
+      // empty 56 dp gap.
+      appBar: AppTopBar(
+        title: 'Account Settings',
+        leading: Navigator.of(context).canPop()
+            ? TopBarLeading.back
+            : TopBarLeading.none,
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
+            AppSpacing.pageGutter,
             AppSpacing.md,
-            AppSpacing.lg,
+            AppSpacing.pageGutter,
             AppSpacing.xxl,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              _ProfileCard(
+                auth: auth,
+                nameStream: profileNameStream,
+                profileStream: profileStream,
+                onEdit: () => _open(context, const EditProfilePage()),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const SectionHeader(label: 'Care & Services'),
+              _SettingsGroup(
                 children: [
-                  const PageBackButton(),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        'Account Settings',
-                        style: AppTypography.subheading,
-                      ),
-                    ),
+                  SettingsRow(
+                    icon: Icons.location_on_outlined,
+                    title: 'Find a Hospital & Clinics',
+                    subtitle: 'Search clinics and hospitals nearby',
+                    onTap: () => MainShell.openCare(),
                   ),
-                  const SizedBox(width: AppSpacing.lg),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const SectionHeader(label: 'Resources & Support'),
+              _SettingsGroup(
+                children: [
+                  // One entry for help and kit instructions (ELE-138, D14).
+                  SettingsRow(
+                    icon: Icons.menu_book_outlined,
+                    title: HelpPage.title,
+                    subtitle: 'How to test and read your results',
+                    onTap: () => _open(context, const HelpPage()),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const SectionHeader(label: 'Legal & Security'),
+              _SettingsGroup(
+                children: [
+                  SettingsRow(
+                    icon: Icons.shield_outlined,
+                    title: 'Privacy & Terms',
+                    subtitle: 'Scan photos are analyzed, not stored',
+                    tone: IconCircleTone.soft,
+                    onTap: () => _open(context, const PrivacyTermsPage()),
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
-              _ProfileCard(uid: user?.uid, fallbackName: user?.displayName),
-              const SizedBox(height: AppSpacing.xl),
-              _SettingsTile(
-                label: 'Privacy',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PrivacyPage()),
-                ),
-              ),
-              _SettingsTile(
-                label: 'Terms and Conditions',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const TermsPage()),
-                ),
-              ),
-              _SettingsTile(
-                label: 'Help & Guides',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const HelpPage()),
-                ),
-              ),
-              _SettingsTile(
+              DangerTonalButton(
                 label: 'Log Out',
-                color: AppColors.dangerOnLight,
-                onTap: () => AuthRepository().signOut(),
+                icon: Icons.logout,
+                onPressed: () => (auth ?? AuthRepository()).signOut(),
               ),
             ],
           ),
@@ -80,143 +131,144 @@ class AccountSettingsPage extends StatelessWidget {
   }
 }
 
-class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({required this.uid, required this.fallbackName});
+/// One white card holding a section's rows, separated by hairline dividers.
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.children});
 
-  final String? uid;
-  final String? fallbackName;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final id = uid;
+    final divider = Divider(
+      height: 1,
+      indent: AppSpacing.md,
+      endIndent: AppSpacing.md,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    );
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.xl,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.muted),
-      ),
+    return AppCard(
+      shadows: _softShadow,
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Column(
         children: [
-          const CircleAvatar(
-            radius: 44,
-            backgroundColor: Color(0xFFE4E4EC),
-            child: Icon(Icons.person, size: 48, color: Color(0xFF6E6E7A)),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                Icons.lock_outline,
-                size: 14,
-                color: AppColors.secondaryOnLight,
-              ),
-              const SizedBox(width: AppSpacing.xxs),
-              // Flexible so the sentence wraps instead of overflowing the
-              // card on a narrow phone.
-              Flexible(
-                child: Text(
-                  'Only you and your doctor can see your information',
-                  style: AppTypography.caption.copyWith(fontSize: 11),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (id == null)
-            _ProfileDetails(name: fallbackName ?? 'Username')
-          else if (!FirebaseStatus.isReady)
-            _ProfileDetails(name: fallbackName ?? 'Username')
-          else
-            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance
-                  .collection('users')
-                  .doc(id)
-                  .snapshots(),
-              builder: (context, snapshot) {
-                final data = snapshot.data?.data();
-                return _ProfileDetails(
-                  name:
-                      data?['displayName'] as String? ??
-                      fallbackName ??
-                      'Username',
-                  age: data?['age']?.toString(),
-                  address: data?['address'] as String?,
-                );
-              },
-            ),
-          const SizedBox(height: AppSpacing.md),
-          SizedBox(
-            width: 180,
-            child: PrimaryButton(
-              label: 'Edit Profile',
-              variant: AppButtonVariant.ghost,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const EditProfilePage()),
-              ),
-            ),
-          ),
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) divider,
+            children[i],
+          ],
         ],
       ),
     );
   }
 }
 
-class _ProfileDetails extends StatelessWidget {
-  const _ProfileDetails({required this.name, this.age, this.address});
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard({
+    required this.auth,
+    required this.nameStream,
+    required this.profileStream,
+    required this.onEdit,
+  });
 
-  final String name;
-  final String? age;
-  final String? address;
+  final AuthRepository? auth;
+  final Stream<String?>? nameStream;
+  final Stream<UserProfile?>? profileStream;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(name, style: AppTypography.heading.copyWith(fontSize: 22)),
-        const SizedBox(height: AppSpacing.xxs),
-        Text(age ?? 'Age', style: AppTypography.caption),
-        Text(address ?? 'Address', style: AppTypography.caption),
-      ],
+    return ProfileSummaryBuilder(
+      auth: auth,
+      nameStream: nameStream,
+      profileStream: profileStream,
+      builder: (context, summary) => ProfileCardContent(
+        name: summary.name,
+        email: summary.email,
+        avatarId: summary.avatarId,
+        onEdit: onEdit,
+      ),
     );
   }
 }
 
-class _SettingsTile extends StatelessWidget {
-  const _SettingsTile({required this.label, required this.onTap, this.color});
+/// The profile card body: avatar placeholder, name and email, then Edit
+/// Profile on the bottom row. Patient ID and Verified Patient are out of
+/// scope (DESIGN.md D5), and there is no presence dot because the app has no
+/// online status.
+@visibleForTesting
+class ProfileCardContent extends StatelessWidget {
+  const ProfileCardContent({
+    super.key,
+    required this.name,
+    required this.email,
+    required this.onEdit,
+    this.avatarId,
+  });
 
-  final String label;
-  final VoidCallback onTap;
-  final Color? color;
+  final String? name;
+  final String? email;
+  final String? avatarId;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.muted, width: 0.5)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              label,
-              style: AppTypography.body.copyWith(
-                color: color ?? AppColors.text,
+    final mail = blankToNull(email);
+    final main = blankToNull(name) ?? mail;
+    // With no username the email is already the main line.
+    final sub = blankToNull(name) == null ? null : mail;
+
+    return AppCard(
+      shadows: _softShadow,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ProfileAvatar(
+                initials: profileInitials(name, email),
+                avatarId: avatarId,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (main != null)
+                      Text(
+                        main,
+                        style: AppTypography.titleSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    if (sub != null) ...[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        sub,
+                        style: AppTypography.caption,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: onEdit,
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(Icons.chevron_right, size: 18),
+              label: const Text(
+                'Edit Profile',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-            Icon(Icons.chevron_right, color: color ?? AppColors.muted),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

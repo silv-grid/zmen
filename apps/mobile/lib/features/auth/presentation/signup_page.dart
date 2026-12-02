@@ -8,21 +8,45 @@ import '../../../data/repositories/auth_repository.dart';
 /// Matches `SignUpPage`: username, email, password, confirm password, then
 /// Sign Up above an "already have an account" prompt and a Log In button.
 class SignUpPage extends StatefulWidget {
-  const SignUpPage({super.key});
+  const SignUpPage({super.key, this.auth});
+
+  /// Injected in tests; the app uses the default repository.
+  final AuthRepository? auth;
 
   @override
   State<SignUpPage> createState() => _SignUpPageState();
 }
 
 class _SignUpPageState extends State<SignUpPage> {
-  final _repo = AuthRepository();
+  late final _repo = widget.auth ?? AuthRepository();
   final _username = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
 
   bool _loading = false;
-  String? _error;
+
+  /// Password checks are field validation: they show under their field once a
+  /// sign-up has been attempted, and clear as the user fixes them.
+  bool _attempted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_password, _confirm]) {
+      c.addListener(() {
+        if (_attempted && mounted) setState(() {});
+      });
+    }
+  }
+
+  String? get _passwordError => _attempted && _password.text.length < 6
+      ? 'Password must be at least 6 characters.'
+      : null;
+
+  String? get _confirmError => _attempted && _password.text != _confirm.text
+      ? 'Passwords do not match.'
+      : null;
 
   @override
   void dispose() {
@@ -34,27 +58,34 @@ class _SignUpPageState extends State<SignUpPage> {
   }
 
   Future<void> _submit() async {
-    if (_password.text != _confirm.text) {
-      setState(() => _error = 'Passwords do not match.');
-      return;
-    }
-    if (_password.text.length < 6) {
-      setState(() => _error = 'Password must be at least 6 characters.');
-      return;
-    }
+    hideAppNotice(context);
+    setState(() => _attempted = true);
+    if (_passwordError != null || _confirmError != null) return;
 
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() => _loading = true);
     try {
       await _repo.signUp(
         email: _email.text.trim(),
         password: _password.text,
         displayName: _username.text.trim(),
       );
-    } on FirebaseAuthException catch (e) {
-      setState(() => _error = e.message ?? 'Sign up failed.');
+      // AuthGate, the first route, now shows Verify Email under this page.
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (e) {
+      if (!mounted) return;
+      // A later step (name, email, profile write) failed after the account
+      // was created: the account exists, so continue to Verify Email rather
+      // than let a second tap fail with "email already in use".
+      if (_repo.currentUser != null) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        return;
+      }
+      showAppNotice(
+        context,
+        e is FirebaseAuthException && e.message != null
+            ? e.message!
+            : 'Sign up failed. Try again.',
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -63,7 +94,6 @@ class _SignUpPageState extends State<SignUpPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -93,6 +123,7 @@ class _SignUpPageState extends State<SignUpPage> {
                 AppInputField(
                   controller: _password,
                   placeholder: 'Password',
+                  errorText: _passwordError,
                   obscureText: true,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.newPassword],
@@ -101,21 +132,12 @@ class _SignUpPageState extends State<SignUpPage> {
                 AppInputField(
                   controller: _confirm,
                   placeholder: 'Confirm Password',
+                  errorText: _confirmError,
                   obscureText: true,
                   textInputAction: TextInputAction.done,
                   enabled: !_loading,
                   onSubmitted: (_) => _submit(),
                 ),
-                if (_error != null) ...[
-                  Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.dangerOnLight,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                ],
                 const SizedBox(height: AppSpacing.md),
                 PrimaryButton(
                   label: 'Sign Up',
@@ -125,10 +147,11 @@ class _SignUpPageState extends State<SignUpPage> {
                 const SizedBox(height: AppSpacing.md),
                 Text('Already have an account?', style: AppTypography.caption),
                 const SizedBox(height: AppSpacing.xs),
-                PrimaryButton(
+                PrimaryButton.outlined(
                   label: 'Log In',
-                  variant: AppButtonVariant.ghost,
-                  onPressed: _loading ? null : () => Navigator.of(context).pop(),
+                  onPressed: _loading
+                      ? null
+                      : () => Navigator.of(context).pop(),
                 ),
               ],
             ),

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
+import 'zmen_colors.dart';
 
 abstract final class AppTheme {
   /// System chrome that matches the app's white surfaces, so the status bar
@@ -12,127 +13,170 @@ abstract final class AppTheme {
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
-    systemNavigationBarColor: AppColors.white,
+    systemNavigationBarColor: AppColors.surface,
     systemNavigationBarIconBrightness: Brightness.dark,
   );
 
+  static const colorScheme = ColorScheme(
+    brightness: Brightness.light,
+    primary: AppColors.primary,
+    onPrimary: AppColors.onPrimary,
+    primaryContainer: AppColors.primaryContainer,
+    onPrimaryContainer: AppColors.onPrimaryContainer,
+    secondary: AppColors.secondary,
+    onSecondary: AppColors.onPrimary,
+    secondaryContainer: AppColors.secondaryContainer,
+    onSecondaryContainer: AppColors.secondary,
+    tertiary: AppColors.tertiary,
+    onTertiary: AppColors.onPrimary,
+    tertiaryContainer: AppColors.tertiaryContainer,
+    onTertiaryContainer: AppColors.tertiary,
+    error: AppColors.error,
+    onError: AppColors.onPrimary,
+    errorContainer: AppColors.errorContainer,
+    onErrorContainer: AppColors.onErrorContainer,
+    surface: AppColors.surface,
+    onSurface: AppColors.onSurface,
+    onSurfaceVariant: AppColors.onSurfaceVariant,
+    surfaceContainerLowest: AppColors.surfaceContainerLowest,
+    surfaceContainerLow: AppColors.surfaceContainerLow,
+    surfaceContainer: AppColors.surfaceContainer,
+    surfaceContainerHigh: AppColors.surfaceContainerHigh,
+    surfaceContainerHighest: AppColors.surfaceContainerHighest,
+    // Not sampled from the PNGs: borders reuse existing tokens.
+    outline: AppColors.navInactive,
+    outlineVariant: AppColors.surfaceContainerHighest,
+    shadow: AppColors.onSurface,
+    scrim: AppColors.onSurface,
+    surfaceTint: Colors.transparent,
+    inverseSurface: AppColors.onSurface,
+    onInverseSurface: AppColors.onPrimary,
+    inversePrimary: AppColors.primaryContainer,
+  );
+
   static ThemeData get light {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      primary: AppColors.primary,
-      secondary: AppColors.secondary,
-      surface: AppColors.white,
-      error: AppColors.dangerOnLight,
-    );
+    const scheme = colorScheme;
+    const pill = StadiumBorder();
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.white,
+      scaffoldBackgroundColor: scheme.surface,
+      extensions: const [ZmenColors.light],
       // The surfaces we did not draw still belong to the design: selection,
       // caret, focus ring, and ripple all ship with framework defaults
       // otherwise.
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: AppColors.primary,
-        selectionColor: AppColors.secondary.withValues(alpha: 0.35),
-        selectionHandleColor: AppColors.primary,
+        cursorColor: scheme.primary,
+        selectionColor: scheme.primary.withValues(alpha: 0.25),
+        selectionHandleColor: scheme.primary,
       ),
-      focusColor: AppColors.secondary.withValues(alpha: 0.20),
-      hoverColor: AppColors.secondary.withValues(alpha: 0.08),
-      splashColor: AppColors.secondary.withValues(alpha: 0.18),
-      highlightColor: AppColors.secondary.withValues(alpha: 0.10),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.muted,
-        thickness: 0.5,
+      focusColor: scheme.primary.withValues(alpha: 0.16),
+      hoverColor: scheme.primary.withValues(alpha: 0.08),
+      splashColor: scheme.primary.withValues(alpha: 0.14),
+      highlightColor: scheme.primary.withValues(alpha: 0.08),
+      dividerTheme: DividerThemeData(
+        color: scheme.surfaceContainerHighest,
+        thickness: 1,
         space: AppSpacing.lg,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.white,
-        foregroundColor: AppColors.text,
-        elevation: 0,
-        scrolledUnderElevation: 0,
+      appBarTheme: AppBarTheme(
+        backgroundColor: scheme.surface,
+        foregroundColor: scheme.onSurface,
+        // 1 px bottom shadow rather than a tinted scrolled-under surface.
+        elevation: 1,
+        scrolledUnderElevation: 1,
+        shadowColor: scheme.onSurface.withValues(alpha: 0.08),
+        surfaceTintColor: Colors.transparent,
         centerTitle: false,
         systemOverlayStyle: systemOverlay,
         titleTextStyle: AppTypography.subheading,
       ),
-      textTheme: const TextTheme(
-        displaySmall: AppTypography.display,
-        headlineSmall: AppTypography.heading,
-        titleLarge: AppTypography.subheading,
-        bodyLarge: AppTypography.body,
-        bodyMedium: AppTypography.body,
-        bodySmall: AppTypography.caption,
-        labelLarge: AppTypography.button,
-      ),
+      textTheme: AppTypography.textTheme,
       cardTheme: CardThemeData(
-        color: AppColors.white,
+        color: scheme.surfaceContainerLowest,
         elevation: 0,
         margin: EdgeInsets.zero,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.white,
-          disabledBackgroundColor: AppColors.muted,
-          disabledForegroundColor: AppColors.white,
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          disabledBackgroundColor: scheme.primary.withValues(alpha: 0.38),
+          disabledForegroundColor: scheme.onPrimary,
           minimumSize: const Size.fromHeight(52),
           textStyle: AppTypography.button,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          ),
+          shape: pill,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+        style: TextButton.styleFrom(
+          foregroundColor: scheme.primary,
+          textStyle: AppTypography.button,
+          shape: pill,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: scheme.surfaceContainer,
+        selectedColor: scheme.primary,
+        labelStyle: AppTypography.button.copyWith(color: scheme.onSurface),
+        secondaryLabelStyle: AppTypography.button.copyWith(
+          color: scheme.onPrimary,
+        ),
+        checkmarkColor: scheme.onPrimary,
+        side: BorderSide.none,
+        shape: pill,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.text,
-        contentTextStyle: AppTypography.body.copyWith(color: AppColors.white),
+        backgroundColor: scheme.onSurface,
+        contentTextStyle: AppTypography.body.copyWith(
+          color: scheme.onInverseSurface,
+        ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInner),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.white,
+        backgroundColor: scheme.surfaceContainerLowest,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
         ),
         titleTextStyle: AppTypography.subheading,
         contentTextStyle: AppTypography.body,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.primary,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: scheme.primary,
+        linearTrackColor: scheme.surfaceContainerHigh,
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: AppColors.primary,
-        inactiveTrackColor: AppColors.muted,
-        thumbColor: AppColors.primary,
-        overlayColor: AppColors.primary.withValues(alpha: 0.14),
+        activeTrackColor: scheme.primary,
+        inactiveTrackColor: scheme.surfaceContainerHighest,
+        thumbColor: scheme.primary,
+        overlayColor: scheme.primary.withValues(alpha: 0.14),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.white,
+        fillColor: scheme.surfaceContainerLowest,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
-        hintStyle: AppTypography.body.copyWith(
-          color: AppColors.textSecondary,
+        hintStyle: AppTypography.body.copyWith(color: scheme.onSurfaceVariant),
+        border: _fieldBorder(scheme.surfaceContainerHighest),
+        enabledBorder: _fieldBorder(scheme.surfaceContainerHighest),
+        focusedBorder: _fieldBorder(scheme.primary, width: 1.6),
+        errorBorder: _fieldBorder(scheme.error),
+        focusedErrorBorder: _fieldBorder(scheme.error, width: 1.6),
+        disabledBorder: _fieldBorder(
+          scheme.surfaceContainerHighest.withValues(alpha: 0.5),
         ),
-        border: _fieldBorder(AppColors.muted),
-        enabledBorder: _fieldBorder(AppColors.muted),
-        focusedBorder: _fieldBorder(AppColors.primary, width: 1.6),
-        errorBorder: _fieldBorder(AppColors.dangerOnLight),
-        focusedErrorBorder: _fieldBorder(AppColors.dangerOnLight, width: 1.6),
-        disabledBorder: _fieldBorder(AppColors.muted.withValues(alpha: 0.5)),
-        errorStyle: AppTypography.caption.copyWith(
-          color: AppColors.dangerOnLight,
-        ),
+        errorStyle: AppTypography.caption.copyWith(color: scheme.error),
       ),
     );
   }

@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zmen_mobile/core/theme/theme.dart';
 import 'package:zmen_mobile/core/widgets/primary_button.dart';
 
-Widget _host(Widget child) =>
-    MaterialApp(theme: AppTheme.light, home: Scaffold(body: child));
+Widget _host(Widget child) => MaterialApp(
+  theme: AppTheme.light,
+  home: Scaffold(body: child),
+);
 
 void main() {
   group('PrimaryButton', () {
@@ -66,44 +68,106 @@ void main() {
       expect(busy, idle);
     });
 
-    testWidgets('shows the press state on a normal tap', (tester) async {
+    Color? fill(WidgetTester tester) => tester
+        .widget<Material>(
+          find.descendant(
+            of: find.byType(FilledButton),
+            matching: find.byType(Material),
+          ),
+        )
+        .color;
+
+    testWidgets('pressed darkens the fill on a normal tap', (tester) async {
       await tester.pumpWidget(
         _host(PrimaryButton(label: 'Continue', onPressed: () {})),
       );
+      final idle = fill(tester)!;
 
-      double scaleOf() => tester
-          .widget<AnimatedScale>(find.byType(AnimatedScale))
-          .scale;
-
-      expect(scaleOf(), 1);
-
-      // Pointer down only — no long press. A tap recognizer here would lose
-      // the gesture arena to the button's own InkWell and never fire on a
+      // Pointer down only, no long press: the press state must show on a
       // quick tap, which is what this guards.
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(FilledButton)),
       );
-      await tester.pump();
-      expect(scaleOf(), lessThan(1));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        fill(tester)!.computeLuminance(),
+        lessThan(idle.computeLuminance()),
+      );
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(scaleOf(), 1);
+      expect(fill(tester), idle);
     });
 
-    testWidgets('a disabled button does not react to a press', (tester) async {
+    testWidgets('a disabled button does not darken on a press', (tester) async {
       await tester.pumpWidget(_host(const PrimaryButton(label: 'Continue')));
+      final idle = fill(tester);
 
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(FilledButton)),
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
-      expect(
-        tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale,
-        1,
-      );
+      expect(fill(tester), idle);
       await gesture.up();
+    });
+
+    testWidgets('disabled is dimmed to 38 percent', (tester) async {
+      await tester.pumpWidget(_host(const PrimaryButton(label: 'Continue')));
+      expect(tester.widget<Opacity>(find.byType(Opacity).first).opacity, 0.38);
+    });
+
+    testWidgets('tone action uses the primaryAction fill', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          PrimaryButton(
+            label: 'Capture',
+            tone: PrimaryButtonTone.action,
+            icon: Icons.photo_camera_outlined,
+            onPressed: () {},
+          ),
+        ),
+      );
+      expect(fill(tester), AppColors.primaryAction);
+      expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+    });
+
+    testWidgets('default tone uses the primary fill and is a pill', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(PrimaryButton(label: 'Continue', onPressed: () {})),
+      );
+      expect(fill(tester), AppColors.primary);
+      expect(
+        tester
+            .widget<FilledButton>(find.byType(FilledButton))
+            .style
+            ?.shape
+            ?.resolve({}),
+        isA<StadiumBorder>(),
+      );
+    });
+
+    testWidgets('outlined is a white pill with a primary outline', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(PrimaryButton.outlined(label: 'Buy', onPressed: () {})),
+      );
+      expect(fill(tester), AppColors.surfaceContainerLowest);
+      final shape =
+          tester
+                  .widget<FilledButton>(find.byType(FilledButton))
+                  .style!
+                  .shape!
+                  .resolve({})
+              as StadiumBorder;
+      expect(shape.side.color, AppColors.primary);
+      expect(
+        tester.widget<Text>(find.text('Buy')).style?.color,
+        AppColors.primary,
+      );
     });
 
     testWidgets('every variant is reachable to a screen reader', (
