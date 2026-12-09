@@ -14,6 +14,7 @@ and get a risk classification from models running on a small inference server.
 
 ## Contents
 
+- [Recent changes](#recent-changes)
 - [Every screen](#every-screen)
 - [How a test works](#how-a-test-works)
 - [Architecture](#architecture)
@@ -41,11 +42,15 @@ flutter test test/screens_golden_test.dart --update-goldens --run-skipped
 
 | Sign in | Sign up | Verify email |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/login.png" width="230" alt="Sign in screen: ZMEN wordmark above email and password fields, a Log In button, and a Sign Up link"> | <img src="docs/screenshots/signup.png" width="230" alt="Sign up screen with username, email, password and confirm password fields"> | <img src="docs/screenshots/verify_email.png" width="230" alt="Verify your email screen with resend and sign out options"> |
+| <img src="docs/screenshots/login.png" width="230" alt="Sign in screen: ZMEN wordmark above email and password fields, a Log In button, and a Sign Up link"> | <img src="docs/screenshots/signup.png" width="230" alt="Sign up screen with username, email, password and confirm password fields"> | <img src="docs/screenshots/verify_email.png" width="230" alt="Verify your email screen with Open my email app, Resend email and Sign out options, and no waiting spinner"> |
 
 Email verification is not cosmetic: the Firestore rules require a verified
 address before any result can be written, so an unverified account genuinely
 cannot complete a test.
+
+The verify screen no longer shows a "Waiting for verification" spinner or
+text. It now tells the user to open the link in their email, with resend and
+sign-out actions (ELE-141).
 
 ### Home and history
 
@@ -83,6 +88,23 @@ exists yet and pretending otherwise would be dishonest.
 The Maps shot above is the permission-refused state on purpose — it is the one
 users actually hit when they decline the prompt, and the recovery path matters
 more than a happy-path map.
+
+---
+
+## Recent changes
+
+- **One-result trend cards (ELE-140):** a trend card with a single result shows
+  a first-result note instead of a one-dot chart.
+- **Verify email (ELE-141):** the waiting spinner and text are removed. See
+  the screenshot above.
+- **Firebase dev project (ELE-127):** `firebase.json` records `zmen-live` as the
+  configured dev project.
+- **Phone testing setup:** emulator phone config and a `connect-phone.ps1`
+  script that copies the AI test images onto the device.
+- **QA tests:** added for the Verify Email change and the trend-card note.
+
+The screenshots above were regenerated from the current code. Trend cards have
+no golden screenshot yet, so the one-result note is described here, not shown.
 
 ---
 
