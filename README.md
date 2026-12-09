@@ -42,7 +42,7 @@ flutter test test/screens_golden_test.dart --update-goldens --run-skipped
 
 | Sign in | Sign up | Verify email |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/login.png?v=2" width="230" alt="Sign in screen: ZMEN wordmark above email and password fields, a Log In button, and a Sign Up link"> | <img src="docs/screenshots/signup.png?v=2" width="230" alt="Sign up screen with username, email, password and confirm password fields"> | <img src="docs/screenshots/verify_email.png?v=2" width="230" alt="Verify your email screen with Open my email app, Resend email and Sign out options, and no waiting spinner"> |
+| <img src="docs/screens/login.png" width="230" alt="Sign in screen: ZMEN wordmark above email and password fields, a Log In button, and a Sign Up link"> | <img src="docs/screens/signup.png" width="230" alt="Sign up screen with username, email, password and confirm password fields"> | <img src="docs/screens/verify_email.png" width="230" alt="Verify your email screen with Open my email app, Resend email and Sign out options, and no waiting spinner"> |
 
 Email verification is not cosmetic: the Firestore rules require a verified
 address before any result can be written, so an unverified account genuinely
@@ -56,7 +56,7 @@ sign-out actions (ELE-141).
 
 | Home | History | A past report |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/shell_home.png?v=2" width="230" alt="Home screen with a greeting, a Start a Test Now card, a Previous Tests preview, and the five-slot navigation bar"> | <img src="docs/screenshots/history.png?v=2" width="230" alt="History screen grouped into Zmen Mobile App Results and Zmen Device Kit Results"> | <img src="docs/screenshots/result_normal.png?v=2" width="230" alt="ZMEN Analysis Report showing sperm count, viscosity, pH and a Normal diagnosis"> |
+| <img src="docs/screens/shell_home.png" width="230" alt="Home screen with a greeting, a Start a Test Now card, a Previous Tests preview, and the five-slot navigation bar"> | <img src="docs/screens/history.png" width="230" alt="History screen grouped into Zmen Mobile App Results and Zmen Device Kit Results"> | <img src="docs/screens/result_normal.png" width="230" alt="ZMEN Analysis Report showing sperm count, viscosity, pH and a Normal diagnosis"> |
 
 Home shows the four most recent results; History shows twenty. Tapping any row
 reopens that test's full report, dated when it was taken. The device-kit
@@ -67,23 +67,23 @@ exists yet and pretending otherwise would be dishonest.
 
 | Reminders | Phase one — pH | Phase two — semen |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/start_test.png?v=2" width="230" alt="Before You Begin: four pre-test protocol cards (abstinence window, clean collection, liquefaction time, lighting) and a confirm checkbox"> | <img src="docs/screenshots/ph_test.png?v=2" width="230" alt="Phase one pH testing with an explainer and a capture button"> | <img src="docs/screenshots/semen_test.png?v=2" width="230" alt="Phase two semen image processing with an explainer and a capture button"> |
+| <img src="docs/screens/start_test.png" width="230" alt="Before You Begin: four pre-test protocol cards (abstinence window, clean collection, liquefaction time, lighting) and a confirm checkbox"> | <img src="docs/screens/ph_test.png" width="230" alt="Phase one pH testing with an explainer and a capture button"> | <img src="docs/screens/semen_test.png" width="230" alt="Phase two semen image processing with an explainer and a capture button"> |
 
 | Phase three — viscosity | Normal result | BPH result |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/viscosity.png?v=2" width="230" alt="Phase three viscosity with a slider and a skip option"> | <img src="docs/screenshots/result_normal.png?v=2" width="230" alt="Report with a Normal diagnosis"> | <img src="docs/screenshots/result_bph.png?v=2" width="230" alt="Report with a BPH diagnosis and abnormal metrics"> |
+| <img src="docs/screens/viscosity.png" width="230" alt="Phase three viscosity with a slider and a skip option"> | <img src="docs/screens/result_normal.png" width="230" alt="Report with a Normal diagnosis"> | <img src="docs/screens/result_bph.png" width="230" alt="Report with a BPH diagnosis and abnormal metrics"> |
 
 ### Care and settings
 
 | Call a doctor | Find a hospital | Account settings |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/call_doctor.png?v=2" width="230" alt="Call a Doctor screen with call and find-a-hospital actions above a disclaimer"> | <img src="docs/screenshots/maps.png?v=2" width="230" alt="Nearby Care showing the location permission required state with a Try Again button"> | <img src="docs/screenshots/account.png?v=2" width="230" alt="Account Settings with a profile card and links to privacy, terms, help and log out"> |
+| <img src="docs/screens/call_doctor.png" width="230" alt="Call a Doctor screen with call and find-a-hospital actions above a disclaimer"> | <img src="docs/screens/maps.png" width="230" alt="Nearby Care showing the location permission required state with a Try Again button"> | <img src="docs/screens/account.png" width="230" alt="Account Settings with a profile card and links to privacy, terms, help and log out"> |
 
 | Edit profile | Help and guides | Privacy |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/edit_profile.png?v=2" width="230" alt="Edit Profile with username, age and address fields"> | <img src="docs/screenshots/help.png?v=2" width="230" alt="Help and Guides with a featured video and a tutorial list"> | <img src="docs/screenshots/privacy.png?v=2" width="230" alt="Privacy page describing what the app collects"> |
+| <img src="docs/screens/edit_profile.png" width="230" alt="Edit Profile with username, age and address fields"> | <img src="docs/screens/help.png" width="230" alt="Help and Guides with a featured video and a tutorial list"> | <img src="docs/screens/privacy.png" width="230" alt="Privacy page describing what the app collects"> |
 
-[Terms](docs/screenshots/terms.png) is in the same place.
+[Terms](docs/screens/terms.png) is in the same place.
 
 The Maps shot above is the permission-refused state on purpose — it is the one
 users actually hit when they decline the prompt, and the recovery path matters
